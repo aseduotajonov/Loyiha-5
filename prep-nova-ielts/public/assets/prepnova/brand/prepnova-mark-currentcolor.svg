@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="124" height="124" viewBox="-6 -12 124 124" role="img" aria-labelledby="title desc">
+  <title id="title">PrepNova single-colour mark</title>
+  <desc id="desc">A letter P with a graduation cap floating above it and a compact upward flight gesture.</desc>
+  <path d="M23 101V38.5A6.5 6.5 0 0 1 29.5 32H57c20.8 0 33 10.4 33 28 0 17.8-13.1 28.5-33.1 28.5H43V101H23Zm20-52v22.5h13.7c8.5 0 13.3-4.2 13.3-11.3C70 53.2 65.2 49 56.7 49H43Z" fill="currentColor" fill-rule="evenodd"/>
+  <g transform="translate(0 -17)" aria-label="Floating graduation cap">
+    <path d="M35 34v4c5.7 3.3 12.7 5 21 5 8.5 0 15.7-1.7 21.5-5V34H35Z" fill="currentColor" opacity=".82"/>
+    <path d="m14.5 27 41-16.3L97 27 55.5 43.3 14.5 27Z" fill="currentColor"/>
+    <circle cx="97" cy="27" r="2.7" fill="currentColor"/>
+  </g>
+  <path d="M97 10c5.1-1.2 7.1-4.5 5-7.8-1.8-2.8-.5-5.6 3.5-7.3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="m102.7-4.3 7.3-4.1-2.1 8-1.8-2.5-3.4-1.4Z" fill="currentColor"/>
+</svg>

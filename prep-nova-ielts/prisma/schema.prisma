@@ -1,0 +1,780 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id                  String               @id @default(cuid())
+  name                String?
+  email               String               @unique
+  emailVerified       DateTime?
+  image               String?
+  stripeCustomerId    String?              @unique
+  passwordHash        String?
+  role                UserRole             @default(STUDENT)
+  status              UserStatus           @default(ACTIVE)
+  profile             Profile?
+  accounts            Account[]
+  sessions            Session[]
+  subscriptions       Subscription[]
+  payments            Payment[]
+  testsCreated        Test[]               @relation("TestCreator")
+  attempts            Attempt[]
+  writingSubmissions  WritingSubmission[]
+  speakingSubmissions SpeakingSubmission[]
+  aiEvaluations       AIEvaluation[]
+  studyPlans          StudyPlan[]
+  vocabularyItems     VocabularyItem[]
+  mistakeItems        MistakeItem[]
+  adminLogs           AdminLog[]           @relation("AdminLogActor")
+  notifications       Notification[]
+  couponRedemptions   CouponRedemption[]
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+}
+
+model Profile {
+  id                  String     @id @default(cuid())
+  userId              String     @unique
+  currentIeltsLevel   Float?
+  targetBand          Float?
+  examDate            DateTime?
+  weakestSkill        SkillType?
+  studyTimePerDay     Int?
+  preferredLanguage   String?
+  goal                String?
+  onboardingCompleted Boolean    @default(false)
+  createdAt           DateTime   @default(now())
+  updatedAt           DateTime   @updatedAt
+  user                User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model Plan {
+  id              String          @id @default(cuid())
+  name            String          @unique
+  slug            String          @unique
+  description     String?
+  priceCents      Int             @default(0)
+  currency        String          @default("USD")
+  interval        BillingInterval @default(MONTHLY)
+  features        String[]        @default([])
+  entitlements    Json?
+  stripeProductId String?
+  stripePriceId   String?         @unique
+  sortOrder       Int             @default(0)
+  isPopular       Boolean         @default(false)
+  isActive        Boolean         @default(true)
+  subscriptions   Subscription[]
+  payments        Payment[]
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+}
+
+model Subscription {
+  id                 String             @id @default(cuid())
+  userId             String
+  planId             String
+  status             SubscriptionStatus @default(ACTIVE)
+  currentPeriodStart DateTime           @default(now())
+  currentPeriodEnd   DateTime?
+  cancelAtPeriodEnd  Boolean            @default(false)
+  provider           String?
+  providerCustomerId String?
+  providerSubId      String?            @unique
+  providerPriceId    String?
+  source             SubscriptionSource @default(MANUAL)
+  endedAt            DateTime?
+  user               User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan               Plan               @relation(fields: [planId], references: [id], onDelete: Restrict)
+  payments           Payment[]
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  @@index([userId, status])
+}
+
+model Payment {
+  id                String        @id @default(cuid())
+  userId            String
+  planId            String?
+  subscriptionId    String?
+  amountCents       Int
+  currency          String        @default("USD")
+  status            PaymentStatus @default(PENDING)
+  provider          String?
+  providerPaymentId String?       @unique
+  providerInvoiceId String?       @unique
+  checkoutSessionId String?       @unique
+  receiptUrl        String?
+  failureMessage    String?       @db.Text
+  paidAt            DateTime?
+  refundedAt        DateTime?
+  metadata          Json?
+  user              User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan              Plan?         @relation(fields: [planId], references: [id], onDelete: SetNull)
+  subscription      Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+}
+
+model Coupon {
+  id                    String             @id @default(cuid())
+  code                  String             @unique
+  name                  String
+  description           String?
+  discountType          CouponDiscountType
+  percentOff            Int?
+  amountOffCents        Int?
+  currency              String             @default("USD")
+  duration              CouponDuration     @default(ONCE)
+  durationInMonths      Int?
+  maxRedemptions        Int?
+  redemptionCount       Int                @default(0)
+  expiresAt             DateTime?
+  isActive              Boolean            @default(true)
+  stripeCouponId        String?            @unique
+  stripePromotionCodeId String?            @unique
+  redemptions           CouponRedemption[]
+  createdAt             DateTime           @default(now())
+  updatedAt             DateTime           @updatedAt
+}
+
+model CouponRedemption {
+  id                      String   @id @default(cuid())
+  couponId                String
+  userId                  String
+  stripeCheckoutSessionId String   @unique
+  coupon                  Coupon   @relation(fields: [couponId], references: [id], onDelete: Restrict)
+  user                    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  redeemedAt              DateTime @default(now())
+
+  @@index([couponId, userId])
+}
+
+model StripeWebhookEvent {
+  id          String                  @id @default(cuid())
+  eventId     String                  @unique
+  type        String
+  livemode    Boolean                 @default(false)
+  status      WebhookProcessingStatus @default(PENDING)
+  error       String?                 @db.Text
+  processedAt DateTime?
+  createdAt   DateTime                @default(now())
+  updatedAt   DateTime                @updatedAt
+}
+
+model Test {
+  id              String        @id @default(cuid())
+  title           String
+  slug            String        @unique
+  description     String?
+  type            TestType      @default(FULL)
+  status          ContentStatus @default(DRAFT)
+  durationMinutes Int?
+  isPremium       Boolean       @default(false)
+  tags            String[]      @default([])
+  createdById     String?
+  createdBy       User?         @relation("TestCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  sections        TestSection[]
+  attempts        Attempt[]
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+}
+
+model TestSection {
+  id                String             @id @default(cuid())
+  testId            String
+  skill             SkillType
+  title             String
+  instructions      String?
+  order             Int
+  durationMinutes   Int?
+  test              Test               @relation(fields: [testId], references: [id], onDelete: Cascade)
+  questions         Question[]
+  listeningAudio    ListeningAudio?
+  readingPassages   ReadingPassage[]
+  writingTasks      WritingTask[]
+  speakingQuestions SpeakingQuestion[]
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  @@unique([testId, order])
+}
+
+model Question {
+  id                 String            @id @default(cuid())
+  sectionId          String
+  readingPassageId   String?
+  listeningAudioId   String?
+  writingTaskId      String?
+  speakingQuestionId String?
+  prompt             String            @db.Text
+  questionType       QuestionType
+  order              Int
+  points             Float             @default(1)
+  difficulty         DifficultyLevel   @default(MEDIUM)
+  correctAnswer      String?
+  explanation        String?           @db.Text
+  section            TestSection       @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  readingPassage     ReadingPassage?   @relation(fields: [readingPassageId], references: [id], onDelete: SetNull)
+  listeningAudio     ListeningAudio?   @relation(fields: [listeningAudioId], references: [id], onDelete: SetNull)
+  writingTask        WritingTask?      @relation(fields: [writingTaskId], references: [id], onDelete: SetNull)
+  speakingQuestion   SpeakingQuestion? @relation(fields: [speakingQuestionId], references: [id], onDelete: SetNull)
+  options            QuestionOption[]
+  attemptAnswers     AttemptAnswer[]
+  mistakeItems       MistakeItem[]
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+
+  @@unique([sectionId, order])
+}
+
+model QuestionOption {
+  id         String          @id @default(cuid())
+  questionId String
+  text       String
+  isCorrect  Boolean         @default(false)
+  order      Int
+  question   Question        @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  answers    AttemptAnswer[]
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+
+  @@unique([questionId, order])
+}
+
+model Attempt {
+  id                   String               @id @default(cuid())
+  userId               String
+  testId               String
+  status               AttemptStatus        @default(IN_PROGRESS)
+  startedAt            DateTime             @default(now())
+  completedAt          DateTime?
+  currentQuestionIndex Int                  @default(0)
+  timeRemainingSec     Int?
+  user                 User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  test                 Test                 @relation(fields: [testId], references: [id], onDelete: Cascade)
+  answers              AttemptAnswer[]
+  result               TestResult?
+  writingSubmissions   WritingSubmission[]
+  speakingSubmissions  SpeakingSubmission[]
+  createdAt            DateTime             @default(now())
+  updatedAt            DateTime             @updatedAt
+
+  @@index([userId, updatedAt])
+}
+
+model AttemptAnswer {
+  id               String          @id @default(cuid())
+  attemptId        String
+  questionId       String
+  selectedOptionId String?
+  textAnswer       String?         @db.Text
+  isCorrect        Boolean?
+  score            Float?
+  feedback         String?         @db.Text
+  markedForReview  Boolean         @default(false)
+  attempt          Attempt         @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  question         Question        @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  selectedOption   QuestionOption? @relation(fields: [selectedOptionId], references: [id], onDelete: SetNull)
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  @@unique([attemptId, questionId])
+}
+
+model TestResult {
+  id              String   @id @default(cuid())
+  attemptId       String   @unique
+  totalScore      Float?
+  bandScore       Float?
+  listeningScore  Float?
+  readingScore    Float?
+  writingScore    Float?
+  speakingScore   Float?
+  strongAreas     String[] @default([])
+  weakAreas       String[] @default([])
+  recommendations String[] @default([])
+  reportData      Json?
+  summary         String?  @db.Text
+  attempt         Attempt  @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model ListeningAudio {
+  id          String      @id @default(cuid())
+  sectionId   String      @unique
+  title       String?
+  audioUrl    String
+  durationSec Int?
+  transcript  String?     @db.Text
+  section     TestSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  questions   Question[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+}
+
+model ReadingPassage {
+  id        String      @id @default(cuid())
+  sectionId String
+  title     String
+  content   String      @db.Text
+  order     Int
+  section   TestSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  questions Question[]
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  @@unique([sectionId, order])
+}
+
+model WritingTask {
+  id          String              @id @default(cuid())
+  sectionId   String
+  taskType    WritingTaskType
+  title       String?
+  prompt      String              @db.Text
+  category    String?
+  topic       String?
+  difficulty  DifficultyLevel     @default(MEDIUM)
+  imageUrl    String?
+  modelAnswer String?             @db.Text
+  status      ContentStatus       @default(DRAFT)
+  order       Int
+  wordMin     Int?
+  section     TestSection         @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  questions   Question[]
+  submissions WritingSubmission[]
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  @@unique([sectionId, order])
+}
+
+model WritingSubmission {
+  id            String           @id @default(cuid())
+  userId        String
+  attemptId     String?
+  writingTaskId String
+  content       String           @db.Text
+  wordCount     Int?
+  timeSpentSec  Int?
+  status        SubmissionStatus @default(SUBMITTED)
+  submittedAt   DateTime         @default(now())
+  user          User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  attempt       Attempt?         @relation(fields: [attemptId], references: [id], onDelete: SetNull)
+  writingTask   WritingTask      @relation(fields: [writingTaskId], references: [id], onDelete: Cascade)
+  aiEvaluation  AIEvaluation?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  @@index([userId, updatedAt])
+}
+
+model SpeakingQuestion {
+  id                 String               @id @default(cuid())
+  sectionId          String
+  title              String?
+  prompt             String               @db.Text
+  cuePoints          String[]             @default([])
+  topic              String?
+  part               Int
+  order              Int
+  difficulty         DifficultyLevel      @default(MEDIUM)
+  sampleAnswer       String?              @db.Text
+  status             ContentStatus        @default(DRAFT)
+  preparationSeconds Int?
+  answerSeconds      Int?
+  section            TestSection          @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  questions          Question[]
+  submissions        SpeakingSubmission[]
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+
+  @@unique([sectionId, order])
+  @@index([part, status])
+}
+
+model SpeakingSubmission {
+  id                 String           @id @default(cuid())
+  userId             String
+  attemptId          String?
+  speakingQuestionId String
+  audioUrl           String?
+  transcript         String?          @db.Text
+  transcriptSource   TranscriptSource @default(NONE)
+  durationSec        Int?
+  preparationSec     Int?
+  status             SubmissionStatus @default(SUBMITTED)
+  submittedAt        DateTime         @default(now())
+  user               User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  attempt            Attempt?         @relation(fields: [attemptId], references: [id], onDelete: SetNull)
+  speakingQuestion   SpeakingQuestion @relation(fields: [speakingQuestionId], references: [id], onDelete: Cascade)
+  aiEvaluation       AIEvaluation?
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([userId, updatedAt])
+}
+
+model AIEvaluation {
+  id                   String              @id @default(cuid())
+  userId               String
+  writingSubmissionId  String?             @unique
+  speakingSubmissionId String?             @unique
+  provider             String?
+  model                String?
+  overallBand          Float?
+  criteria             Json?
+  feedback             String              @db.Text
+  createdAt            DateTime            @default(now())
+  user                 User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  writingSubmission    WritingSubmission?  @relation(fields: [writingSubmissionId], references: [id], onDelete: Cascade)
+  speakingSubmission   SpeakingSubmission? @relation(fields: [speakingSubmissionId], references: [id], onDelete: Cascade)
+}
+
+model StudyPlan {
+  id                String       @id @default(cuid())
+  userId            String
+  title             String
+  currentBand       Float?
+  targetBand        Float?
+  dailyStudyMinutes Int?
+  weakSkills        SkillType[]  @default([])
+  mockTestSchedule  String?      @db.Text
+  vocabularyPlan    String?      @db.Text
+  writingPlan       String?      @db.Text
+  speakingPlan      String?      @db.Text
+  generationContext Json?
+  startDate         DateTime     @default(now())
+  endDate           DateTime?
+  generatedAt       DateTime     @default(now())
+  isActive          Boolean      @default(true)
+  user              User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dailyTasks        DailyTask[]
+  weeklyGoals       WeeklyGoal[]
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  @@index([userId, isActive])
+}
+
+model DailyTask {
+  id              String        @id @default(cuid())
+  studyPlanId     String
+  title           String
+  description     String?
+  skill           SkillType?
+  taskType        StudyTaskType @default(PRACTICE)
+  weekNumber      Int?
+  order           Int           @default(0)
+  actionUrl       String?
+  metadata        Json?
+  dueDate         DateTime?
+  durationMinutes Int?
+  status          TaskStatus    @default(PENDING)
+  completedAt     DateTime?
+  studyPlan       StudyPlan     @relation(fields: [studyPlanId], references: [id], onDelete: Cascade)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@index([studyPlanId, dueDate, status])
+}
+
+model WeeklyGoal {
+  id          String     @id @default(cuid())
+  studyPlanId String
+  weekNumber  Int
+  title       String
+  description String?    @db.Text
+  target      String?
+  skill       SkillType?
+  status      TaskStatus @default(PENDING)
+  dueDate     DateTime?
+  studyPlan   StudyPlan  @relation(fields: [studyPlanId], references: [id], onDelete: Cascade)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@unique([studyPlanId, weekNumber])
+}
+
+model VocabularyItem {
+  id                 String     @id @default(cuid())
+  userId             String
+  word               String
+  meaning            String
+  example            String?    @db.Text
+  topic              String?
+  synonyms           String[]   @default([])
+  collocations       String[]   @default([])
+  source             String?
+  skill              SkillType?
+  mastery            Int        @default(0)
+  reviewCount        Int        @default(0)
+  correctReviewCount Int        @default(0)
+  lastReviewedAt     DateTime?
+  nextReviewAt       DateTime   @default(now())
+  user               User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+
+  @@unique([userId, word])
+  @@index([userId, nextReviewAt])
+}
+
+model MistakeItem {
+  id            String        @id @default(cuid())
+  userId        String
+  questionId    String?
+  skill         SkillType?
+  source        MistakeSource @default(MANUAL)
+  sourceId      String?
+  category      String?
+  questionType  String?
+  questionText  String?       @db.Text
+  note          String        @db.Text
+  userAnswer    String?       @db.Text
+  correctAnswer String?       @db.Text
+  explanation   String?       @db.Text
+  correction    String?       @db.Text
+  retryUrl      String?
+  fingerprint   String?
+  metadata      Json?
+  status        MistakeStatus @default(OPEN)
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  question      Question?     @relation(fields: [questionId], references: [id], onDelete: SetNull)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@unique([userId, fingerprint])
+  @@index([userId, status, skill])
+}
+
+model AdminLog {
+  id         String   @id @default(cuid())
+  adminId    String?
+  action     String
+  entityType String?
+  entityId   String?
+  metadata   Json?
+  admin      User?    @relation("AdminLogActor", fields: [adminId], references: [id], onDelete: SetNull)
+  createdAt  DateTime @default(now())
+}
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  type      NotificationType @default(INFO)
+  title     String
+  message   String           @db.Text
+  readAt    DateTime?
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime         @default(now())
+}
+
+enum UserRole {
+  STUDENT
+  TEACHER
+  ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  BANNED
+}
+
+enum SkillType {
+  LISTENING
+  READING
+  WRITING
+  SPEAKING
+}
+
+enum BillingInterval {
+  MONTHLY
+  YEARLY
+  LIFETIME
+}
+
+enum SubscriptionSource {
+  STRIPE
+  MANUAL
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  TRIALING
+  PAST_DUE
+  CANCELED
+  EXPIRED
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+enum CouponDiscountType {
+  PERCENT
+  FIXED_AMOUNT
+}
+
+enum CouponDuration {
+  ONCE
+  FOREVER
+  REPEATING
+}
+
+enum WebhookProcessingStatus {
+  PENDING
+  PROCESSED
+  FAILED
+}
+
+enum TestType {
+  FULL
+  SECTION
+  PRACTICE
+  DIAGNOSTIC
+}
+
+enum ContentStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum QuestionType {
+  MULTIPLE_CHOICE
+  TRUE_FALSE_NOT_GIVEN
+  YES_NO_NOT_GIVEN
+  MATCHING
+  MATCHING_HEADINGS
+  MATCHING_INFORMATION
+  MATCHING_FEATURES
+  MATCHING_SENTENCE_ENDINGS
+  FILL_BLANK
+  FORM_COMPLETION
+  NOTE_COMPLETION
+  TABLE_COMPLETION
+  SUMMARY_COMPLETION
+  FLOW_CHART_COMPLETION
+  SENTENCE_COMPLETION
+  SHORT_ANSWER
+  MAP_LABELLING
+  DIAGRAM_LABELLING
+  PLAN_LABELLING
+  ESSAY
+  SPEAKING
+}
+
+enum DifficultyLevel {
+  EASY
+  MEDIUM
+  HARD
+}
+
+enum AttemptStatus {
+  IN_PROGRESS
+  SUBMITTED
+  SCORED
+  ABANDONED
+}
+
+enum WritingTaskType {
+  TASK_1
+  TASK_2
+}
+
+enum SubmissionStatus {
+  DRAFT
+  SUBMITTED
+  EVALUATED
+}
+
+enum TranscriptSource {
+  NONE
+  MANUAL
+  OPENAI
+}
+
+enum TaskStatus {
+  PENDING
+  IN_PROGRESS
+  DONE
+  SKIPPED
+}
+
+enum StudyTaskType {
+  PRACTICE
+  VOCABULARY
+  WRITING
+  SPEAKING
+  MOCK_TEST
+  REVIEW
+}
+
+enum MistakeStatus {
+  OPEN
+  REVIEWING
+  RESOLVED
+}
+
+enum MistakeSource {
+  LISTENING
+  READING
+  WRITING
+  SPEAKING
+  MANUAL
+}
+
+enum NotificationType {
+  INFO
+  SUCCESS
+  WARNING
+  BILLING
+}

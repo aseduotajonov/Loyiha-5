@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-labelledby="title desc">
+  <title id="title">PrepNova favicon</title>
+  <desc id="desc">A compact white P with a graduation cap floating just above it on the PrepNova blue and violet field.</desc>
+  <defs>
+    <linearGradient id="bg" x1="5" y1="4" x2="60" y2="61" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#43D5FF"/><stop offset=".43" stop-color="#2F5BFF"/><stop offset="1" stop-color="#7857F6"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="17" fill="url(#bg)"/>
+  <path d="M19 54V25.5h17.4c9.1 0 14.6 4.6 14.6 12.3 0 7.9-5.8 12.7-14.7 12.7H28V54h-9Zm9-20.6v9h8.1c3.8 0 5.9-1.7 5.9-4.6 0-2.8-2.1-4.4-5.9-4.4H28Z" fill="#FFFFFF" fill-rule="evenodd"/>
+  <g transform="translate(0 -7)" aria-label="Floating graduation cap">
+    <path d="m10.2 20.7 21.9-8.6 21.8 8.6-21.8 8.7-21.9-8.7Z" fill="#FFFFFF"/>
+    <path d="M21.3 25.1v2.2c6.2 2.7 15.2 2.7 21.6 0v-2.2" fill="none" stroke="#DCE8FF" stroke-width="2.2" stroke-linecap="round"/>
+  </g>
+  <path d="M53.8 13.8c3.3-1 4.2-3.2 2.6-5.3" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+</svg>
