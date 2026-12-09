@@ -3,10 +3,10 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
+import { SPEAKING_ENABLED } from "@/constants/speaking";
 import { buttonVariants } from "@/components/ui/button";
 import {
   PrepNovaIcon,
-  PrepNovaIllustration,
   PrepNovaSkillIcon,
   PrepNovaStateIllustration,
   type PrepNovaSkillIconName,
@@ -28,6 +28,7 @@ import { cn } from "@/lib/utils";
 
 type PracticeLibraryProps = {
   items: LearnerLibraryItem[];
+  stats?: LearnerLibraryData["stats"];
   skill?: LearnerLibrarySkill;
   searchPlaceholder?: string;
   summary?: ReactNode;
@@ -37,7 +38,7 @@ const skills: LearnerLibrarySkill[] = [
   "Listening",
   "Reading",
   "Writing",
-  "Speaking",
+  ...(SPEAKING_ENABLED ? (["Speaking"] as const) : []),
   "All skills",
 ];
 const difficulties: Array<"All" | LearnerLibraryDifficulty> = [
@@ -59,25 +60,25 @@ const statuses: Array<"All" | LearnerLibraryStatus> = [
 const skillStyle = {
   Listening: {
     skillIcon: "listening" as PrepNovaSkillIconName,
-    iconClass: "bg-listening-subtle text-listening",
+    iconClass: "bg-listening-subtle text-listening-strong",
     buttonVariant: "skillListening" as const,
     cardClass: "skill-card--listening",
   },
   Reading: {
     skillIcon: "reading" as PrepNovaSkillIconName,
-    iconClass: "bg-reading-subtle text-reading",
+    iconClass: "bg-reading-subtle text-reading-strong",
     buttonVariant: "skillReading" as const,
     cardClass: "skill-card--reading",
   },
   Writing: {
     skillIcon: "writing" as PrepNovaSkillIconName,
-    iconClass: "bg-writing-subtle text-writing",
+    iconClass: "bg-writing-subtle text-writing-strong",
     buttonVariant: "skillWriting" as const,
     cardClass: "skill-card--writing",
   },
   Speaking: {
     skillIcon: "speaking" as PrepNovaSkillIconName,
-    iconClass: "bg-speaking-subtle text-speaking",
+    iconClass: "bg-speaking-subtle text-speaking-strong",
     buttonVariant: "skillSpeaking" as const,
     cardClass: "skill-card--speaking",
   },
@@ -175,72 +176,117 @@ export function LibrarySummaryCards({
     );
   }
 
-  const recommended =
-    items.find(
-      (item) =>
-        item.kind === "full-mock" &&
-        item.status !== "locked" &&
-        item.status === "in-progress",
-    ) ??
-    items.find(
-      (item) => item.kind === "full-mock" && item.status !== "locked",
-    ) ??
-    nextItem;
-  const recommendationLabel =
-    recommended?.status === "in-progress"
-      ? "Continue where you left off"
-      : recommended?.kind === "full-mock"
-        ? "Featured full mock"
-        : "Next available practice";
+  return (
+    <section className="grid gap-3 lg:grid-cols-3" aria-label="Skill focus">
+      {(["Listening", "Reading", "Writing"] as const).map((focusSkill) => (
+        <SkillFocusCard
+          key={focusSkill}
+          skill={focusSkill}
+          items={items.filter((item) => item.skill === focusSkill)}
+        />
+      ))}
+    </section>
+  );
+}
+
+function SkillFocusCard({
+  skill,
+  items,
+}: {
+  skill: "Listening" | "Reading" | "Writing";
+  items: LearnerLibraryItem[];
+}) {
+  const visual = skillStyle[skill];
+  const current =
+    items.find((item) => item.status === "in-progress") ??
+    items.find((item) => item.status === "not-started") ??
+    items.find((item) => item.status !== "locked") ??
+    null;
+  const completed = items.filter(
+    (item) => item.status === "completed" || item.status === "evaluated",
+  ).length;
+  const scores = items.flatMap((item) =>
+    item.score == null ? [] : [item.score],
+  );
+  const average = scores.length
+    ? scores.reduce((total, score) => total + score, 0) / scores.length
+    : null;
 
   return (
-    <section
-      className="library-focus glass-panel grid gap-4 overflow-hidden rounded-[20px] border p-4 sm:grid-cols-[minmax(0,1fr)_10rem] sm:items-center sm:p-5"
-      aria-label="Your next practice action"
+    <article
+      className={`glass-card ${visual.cardClass} flex min-w-0 flex-col rounded-[18px] border p-4`}
     >
-      <div className="relative z-10 min-w-0">
-        <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-primary">
-          {recommendationLabel}
-        </p>
-        <h2 className="mt-1 max-w-2xl text-lg font-bold tracking-tight text-foreground sm:text-xl">
-          {recommended?.title ?? "Choose a published IELTS activity"}
-        </h2>
-        <p className="mt-1.5 line-clamp-2 max-w-2xl text-xs leading-5 text-muted-foreground sm:text-sm">
-          {recommended?.description ??
-            "Select a skill below to find the next activity that supports your IELTS goal."}
-        </p>
-        <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-[11px] font-semibold text-muted-foreground">
-          <span>{data.stats.total} available</span>
-          <span>{data.stats.inProgress} in progress</span>
-          <span>{data.stats.completed} completed</span>
+      <div className="flex min-w-0 items-center gap-3">
+        <span
+          className={`skill-icon-tile flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${visual.iconClass}`}
+        >
+          <PrepNovaSkillIcon name={visual.skillIcon} className="h-8 w-8" />
+        </span>
+        <div className="min-w-0">
+          <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-muted-foreground">
+            Focus
+          </p>
+          <h2 className="text-sm font-bold text-foreground">{skill}</h2>
         </div>
-        {recommended ? (
+      </div>
+
+      <h3 className="mt-3 line-clamp-2 min-h-10 text-sm font-semibold leading-5 text-foreground">
+        {current?.title ?? "No activities yet"}
+      </h3>
+
+      <dl className="mt-3 grid grid-cols-3 gap-2 border-y border-border/60 py-3 text-center">
+        <div>
+          <dt className="text-[9px] font-semibold uppercase tracking-wide text-muted-foreground">
+            Available
+          </dt>
+          <dd className="mt-0.5 text-sm font-bold text-foreground">
+            {items.length}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-[9px] font-semibold uppercase tracking-wide text-muted-foreground">
+            Completed
+          </dt>
+          <dd className="mt-0.5 text-sm font-bold text-foreground">
+            {completed}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-[9px] font-semibold uppercase tracking-wide text-muted-foreground">
+            Average score
+          </dt>
+          <dd className="mt-0.5 text-sm font-bold text-foreground">
+            {average == null ? "—" : average.toFixed(1)}
+          </dd>
+        </div>
+      </dl>
+
+      <div className="mt-3 flex min-h-11 items-center">
+        {current ? (
           <Link
-            href={recommended.href}
+            href={current.href}
             prefetch={false}
             className={cn(
-              buttonVariants({
-                variant: skillStyle[recommended.skill].buttonVariant,
-              }),
-              "mt-3 min-h-11",
+              buttonVariants({ variant: visual.buttonVariant, size: "sm" }),
+              "min-h-10 w-full",
             )}
           >
-            {recommended.actionLabel}
-            <PrepNovaIcon name="arrow-right" className="h-4 w-4" />
+            {current.status === "in-progress" ? "Continue" : "Start task"}
+            <PrepNovaIcon name="arrow-right" className="h-3.5 w-3.5" />
           </Link>
-        ) : null}
+        ) : (
+          <span className="inline-flex min-h-9 items-center rounded-lg bg-muted px-3 text-[11px] font-semibold text-muted-foreground">
+            Coming soon
+          </span>
+        )}
       </div>
-      <PrepNovaIllustration
-        route="all-tests"
-        priority
-        className="relative z-10 hidden max-h-36 w-full sm:block"
-      />
-    </section>
+    </article>
   );
 }
 
 export function LearnerPracticeLibrary({
   items,
+  stats,
   skill,
   searchPlaceholder,
   summary,
@@ -307,6 +353,32 @@ export function LearnerPracticeLibrary({
       <h2 id="practice-library-title" className="sr-only">
         Practice sets
       </h2>
+
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h3 className="text-lg font-bold text-foreground">
+            Available practice
+          </h3>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Only published activities from the PrepNova content library are
+            shown.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-semibold text-muted-foreground">
+          {stats ? (
+            <>
+              <span>{stats.total} available</span>
+              <span>{stats.inProgress} in progress</span>
+              <span>{stats.completed} completed</span>
+            </>
+          ) : null}
+          <span>
+            {filtered.length} {filtered.length === 1 ? "result" : "results"}
+          </span>
+        </div>
+      </div>
+
+      {summary}
 
       <div className="library-toolbar glass-panel grid gap-3 rounded-[20px] border p-3 sm:p-4">
         <label className="relative">
@@ -382,23 +454,6 @@ export function LearnerPracticeLibrary({
             Reset
           </button>
         </div>
-      </div>
-
-      {summary}
-
-      <div className="flex items-end justify-between gap-4">
-        <div>
-          <h3 className="text-lg font-bold text-foreground">
-            Available practice
-          </h3>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Only published activities from the PrepNova content library are
-            shown.
-          </p>
-        </div>
-        <span className="shrink-0 text-xs font-semibold text-muted-foreground">
-          {filtered.length} {filtered.length === 1 ? "result" : "results"}
-        </span>
       </div>
 
       <p className="sr-only" role="status">

@@ -1,10 +1,19 @@
+import Link from "next/link";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { AdminReadingManager } from "@/components/reading/admin-reading-manager";
 import { getAdminReadingTests } from "@/lib/reading";
+import { requireRole } from "@/lib/rbac";
 
 export const dynamic = "force-dynamic";
-export default async function AdminReadingPage() {
-  const tests = await getAdminReadingTests();
+export default async function AdminReadingPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
+  const query = await searchParams;
+  const page = Math.max(1, Math.min(10000, Number(query.page) || 1));
+  const session = await requireRole(["ADMIN"]);
+  const tests = await getAdminReadingTests(page);
 
   return (
     <>
@@ -12,7 +21,16 @@ export default async function AdminReadingPage() {
         title="Reading content"
         description="Create, edit, publish, and manage IELTS Reading tests from database-backed content."
       />
-      <AdminReadingManager initialTests={tests} />
+      <AdminReadingManager initialTests={tests} ownerId={session.user.id} />
+      <nav className="flex gap-4 text-sm">
+        {page > 1 && (
+          <Link href={`/admin/reading?page=${page - 1}`}>Previous page</Link>
+        )}
+        <span>Page {page}</span>
+        {tests.length === 25 && (
+          <Link href={`/admin/reading?page=${page + 1}`}>Next page</Link>
+        )}
+      </nav>
     </>
   );
 }

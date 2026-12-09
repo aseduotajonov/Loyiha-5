@@ -28,9 +28,15 @@ import {
 } from "@/hooks/attempt-request";
 import { useAttemptAutosave } from "@/hooks/use-attempt-autosave";
 import { useAttemptCountdown } from "@/hooks/use-attempt-countdown";
+import {
+  GroupRenderer,
+  type PublicQuestion,
+} from "@/components/ielts/group-renderer";
+import type { Group } from "@/lib/ielts/model";
 import { isUnsupportedRichMediaQuestionType } from "@/lib/question-capabilities";
 
 type ReadingRunnerProps = {
+  preview?: boolean;
   mode: "practice";
   test: {
     id: string;
@@ -40,9 +46,17 @@ type ReadingRunnerProps = {
       id: string;
       title: string;
       content: string;
+      formatting?: {
+        start: number;
+        end: number;
+        bold: boolean;
+        italic: boolean;
+      }[];
       instructions: string;
       order: number;
+      groups?: Group[];
       questions: {
+        authored?: Partial<PublicQuestion>;
         id: string;
         prompt: string;
         questionType: string;
@@ -91,6 +105,7 @@ type ReadingScrollPositions = Record<
 
 export function ReadingTestRunner({
   mode,
+  preview = false,
   test,
   initialAttemptId,
   initialCurrentQuestionIndex,
@@ -113,7 +128,7 @@ export function ReadingTestRunner({
   const [result, setResult] = useState<SubmitResult | null>(null);
   const secondsRemaining = useAttemptCountdown(
     initialTimeRemainingSec ?? test.durationMinutes * 60,
-    !result,
+    !preview && !result,
   );
   const [notes, setNotes] = useState<Record<number, string>>({});
   const [highlights, setHighlights] = useState<
@@ -196,7 +211,7 @@ export function ReadingTestRunner({
   const autosave = useAttemptAutosave({
     endpoint: "/api/reading/attempts",
     initialAttemptId,
-    enabled: Boolean(questions.length) && !result,
+    enabled: !preview && Boolean(questions.length) && !result,
     payload: {
       testId: test.id,
       currentQuestionIndex: safeCurrentIndex,
@@ -410,6 +425,10 @@ export function ReadingTestRunner({
   }
 
   function submit(options: { force?: boolean } = {}) {
+    if (preview) {
+      setError("Preview only: answers are not submitted.");
+      return;
+    }
     if (result || isPending || submitInFlightRef.current) return;
     if (!options.force) {
       setReviewOpen(true);
@@ -478,6 +497,10 @@ export function ReadingTestRunner({
   }, [secondsRemaining, result]);
 
   function requestExit(destination: string) {
+    if (preview) {
+      setError("Use Return to Review above the preview.");
+      return;
+    }
     setExitDestination(destination);
     setExitSaveFailed(false);
     setExitOpen(true);
@@ -772,13 +795,14 @@ export function ReadingTestRunner({
               {renderHighlightedText(
                 currentPassage.content,
                 highlights[currentPassage.order] ?? [],
+                currentPassage.formatting,
               )}
             </article>
           </div>
           <details className="group border-t border-border bg-white">
             <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <span className="inline-flex items-center gap-2">
-                <PrepNovaIcon name="edit" className="h-4 w-4 text-reading" />
+                <PrepNovaIcon name="edit" className="h-4 w-4 text-reading-strong" />
                 Notes and highlights
               </span>
               <span className="text-xs font-medium text-muted-foreground">
@@ -892,7 +916,7 @@ export function ReadingTestRunner({
           className={`${activePane === "questions" ? "block" : "hidden"} min-w-0 min-h-[68vh] overflow-hidden rounded-[18px] border border-border bg-white shadow-card lg:block lg:rounded-l-none`}
         >
           <div className="flex items-center gap-3 border-b border-border bg-white px-4 py-3">
-            <span className="rounded-full bg-reading-subtle px-3 py-1 text-xs font-bold text-reading">
+            <span className="rounded-full bg-reading-subtle px-3 py-1 text-xs font-bold text-reading-strong">
               Questions{" "}
               {getQuestionNumber(questions, currentPassageQuestions[0].id)}-
               {getQuestionNumber(
@@ -921,14 +945,42 @@ export function ReadingTestRunner({
               <legend className="sr-only">
                 Passage {currentPassage.order} answer controls
               </legend>
-              <ReadingQuestionGroup
-                questions={currentPassageQuestions}
-                allQuestions={questions}
-                answers={answers}
-                currentIndex={safeCurrentIndex}
-                onAnswer={setAnswer}
-                onJump={setCurrentIndex}
-              />
+              {currentPassage.groups?.length ? (
+                <div className="space-y-4 p-3">
+                  {currentPassage.groups!.map((group) => (
+                    <GroupRenderer
+                      key={group.id}
+                      group={group}
+                      questions={currentPassageQuestions.map((q) => ({
+                        id: q.id,
+                        prompt: q.prompt,
+                        groupId: q.authored?.groupId ?? "",
+                        number: q.authored?.number ?? q.order,
+                        options: q.authored?.options ?? [],
+                      }))}
+                      values={Object.fromEntries(
+                        Object.entries(answers).map(([id, answer]) => [
+                          id,
+                          answer.value,
+                        ]),
+                      )}
+                      onChange={(id, value) => setAnswer(id, value, null)}
+                      onFocus={(id) =>
+                        setCurrentIndex(questions.findIndex((q) => q.id === id))
+                      }
+                    />
+                  ))}
+                </div>
+              ) : (
+                <ReadingQuestionGroup
+                  questions={currentPassageQuestions}
+                  allQuestions={questions}
+                  answers={answers}
+                  currentIndex={safeCurrentIndex}
+                  onAnswer={setAnswer}
+                  onJump={setCurrentIndex}
+                />
+              )}
             </fieldset>
           </div>
         </section>
@@ -1506,7 +1558,44 @@ function isReadingScrollPositions(
 function renderHighlightedText(
   content: string,
   highlights: PassageHighlight[],
+  formatting: {
+    start: number;
+    end: number;
+    bold: boolean;
+    italic: boolean;
+  }[] = [],
 ) {
+  if (formatting.length) {
+    const boundaries = [
+      ...new Set([
+        0,
+        content.length,
+        ...formatting.flatMap((f) => [f.start, f.end]),
+        ...highlights.flatMap((h) => [h.start, h.end]),
+      ]),
+    ]
+      .filter((n) => n >= 0 && n <= content.length)
+      .sort((a, b) => a - b);
+    return boundaries.slice(0, -1).map((start, i) => {
+      const end = boundaries[i + 1];
+      const format = formatting.find((f) => f.start <= start && f.end >= end);
+      const highlight = highlights.some(
+        (h) => h.start <= start && h.end >= end,
+      );
+      return (
+        <span
+          key={start}
+          style={{
+            fontWeight: format?.bold ? 700 : undefined,
+            fontStyle: format?.italic ? "italic" : undefined,
+          }}
+          className={highlight ? "bg-warning-subtle" : undefined}
+        >
+          {content.slice(start, end)}
+        </span>
+      );
+    });
+  }
   const valid = highlights
     .filter(
       (highlight) =>

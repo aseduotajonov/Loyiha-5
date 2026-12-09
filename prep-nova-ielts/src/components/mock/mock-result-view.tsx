@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowLeft, Download, RotateCcw, Target } from "lucide-react";
+import { SPEAKING_ENABLED } from "@/constants/speaking";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -39,7 +40,10 @@ export function MockResultView({
     { label: "Listening", value: result.listeningScore },
     { label: "Reading", value: result.readingScore },
     { label: "Writing", value: result.writingScore },
-    { label: "Speaking", value: result.speakingScore },
+    // Speaking is paused: hide its tile unless an older attempt has a score.
+    ...(SPEAKING_ENABLED || result.speakingScore != null
+      ? [{ label: "Speaking", value: result.speakingScore }]
+      : []),
   ];
 
   return (
@@ -78,7 +82,7 @@ export function MockResultView({
           </div>
         </div>
 
-        <section className="glass-panel grid overflow-hidden rounded-[24px] border sm:grid-cols-2 md:grid-cols-5">
+        <section className={`glass-panel grid overflow-hidden rounded-[24px] border sm:grid-cols-2 ${scores.length === 5 ? "md:grid-cols-5" : "md:grid-cols-4"}`}>
           {scores.map((score) => (
             <div
               key={score.label}

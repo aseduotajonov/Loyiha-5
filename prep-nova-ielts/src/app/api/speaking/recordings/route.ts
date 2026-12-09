@@ -1,3 +1,4 @@
+import { SPEAKING_ENABLED, speakingComingSoonMessage } from "@/constants/speaking";
 import { TranscriptSource } from "@prisma/client";
 import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
@@ -29,6 +30,10 @@ const allowedTypes = new Set([
 ]);
 
 export async function POST(request: Request) {
+  if (!SPEAKING_ENABLED) {
+    return NextResponse.json({ error: speakingComingSoonMessage }, { status: 503 });
+  }
+
   const session = await getServerSession(authOptions);
 
   if (!session?.user?.id) {

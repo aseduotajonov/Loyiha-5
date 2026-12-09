@@ -10,6 +10,7 @@ import {
   buildTrendSeries,
   calculateStudyStreak,
   getRecentBandChange,
+  getPointBandChange,
   isDateInCurrentUtcWeek,
   type DashboardConfidence,
   type DashboardEvaluationMethod,
@@ -178,6 +179,7 @@ export type DashboardRecommendation = {
 };
 
 export type DashboardRecentAttempt = {
+  change?: number | null;
   id: string;
   title: string;
   skill: string;
@@ -323,7 +325,22 @@ export async function getDashboardData(
     weakness,
     now,
   });
-  const recentAttempts = buildRecentAttempts(attempts, writing, speaking);
+  const recentAttempts = buildRecentAttempts(attempts, writing, speaking).map(
+    (row) => {
+      const skill = row.skill.toLowerCase();
+      const point = rawTrendPoints.find(
+        (item) =>
+          (item.id === row.id || item.attemptId === row.id) &&
+          item.skill ===
+            (skillKeys[skill.toUpperCase() as SkillType] ?? "overall") &&
+          item.band === row.band,
+      );
+      return {
+        ...row,
+        change: point ? getPointBandChange(point, rawTrendPoints) : null,
+      };
+    },
+  );
   const activity = buildActivitySummary({
     attempts,
     writing,

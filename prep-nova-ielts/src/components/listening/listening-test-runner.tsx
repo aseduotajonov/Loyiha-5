@@ -18,9 +18,15 @@ import {
 } from "@/hooks/attempt-request";
 import { useAttemptAutosave } from "@/hooks/use-attempt-autosave";
 import { useAttemptCountdown } from "@/hooks/use-attempt-countdown";
+import {
+  GroupRenderer,
+  type PublicQuestion,
+} from "@/components/ielts/group-renderer";
+import type { Group } from "@/lib/ielts/model";
 import { isUnsupportedRichMediaQuestionType } from "@/lib/question-capabilities";
 
 type ListeningRunnerProps = {
+  preview?: boolean;
   mode: "practice";
   test: {
     id: string;
@@ -34,8 +40,12 @@ type ListeningRunnerProps = {
       audio: {
         title: string;
         url: string;
+        start?: number;
+        end?: number | null;
       } | null;
+      groups?: Group[];
       questions: {
+        authored?: Partial<PublicQuestion>;
         id: string;
         prompt: string;
         questionType: string;
@@ -79,6 +89,7 @@ type AudioPreflightState = "unchecked" | "checking" | "ready" | "error";
 
 export function ListeningTestRunner({
   mode,
+  preview = false,
   test,
   initialAttemptId,
   initialCurrentQuestionIndex,
@@ -88,6 +99,8 @@ export function ListeningTestRunner({
   const router = useRouter();
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const activeAudioPartRef = useRef<number | null>(null);
+  const activeAudioUrlRef = useRef<string | undefined>(undefined);
+  const activeAudioIsFullTestRef = useRef(false);
   const audioPositionsRef = useRef<Record<number, number>>({});
   const pendingAudioPositionRef = useRef(0);
   const audioPlayRequestRef = useRef(0);
@@ -98,7 +111,7 @@ export function ListeningTestRunner({
   const [result, setResult] = useState<SubmitResult | null>(null);
   const secondsRemaining = useAttemptCountdown(
     initialTimeRemainingSec ?? test.durationMinutes * 60,
-    !result,
+    !preview && !result,
   );
   const [audioStarted, setAudioStarted] = useState(false);
   const [audioCurrentTime, setAudioCurrentTime] = useState(0);
@@ -122,16 +135,23 @@ export function ListeningTestRunner({
 
   const questions = useMemo(
     () =>
-      test.parts.flatMap((part) =>
-        part.questions.map((question) => ({
+      test.parts.flatMap((part) => {
+        const partNumberMatch =
+          test.parts.length === 1
+            ? part.title.match(/^Part\s+(\d+)\b/i)
+            : null;
+        const displayPartOrder = partNumberMatch
+          ? Number(partNumberMatch[1])
+          : part.order;
+        return part.questions.map((question) => ({
           ...question,
           partId: part.id,
-          partOrder: part.order,
+          partOrder: displayPartOrder,
           partTitle: part.title,
           instructions: part.instructions,
           audio: part.audio,
-        })),
-      ),
+        }));
+      }),
     [test.parts],
   );
 
@@ -176,7 +196,7 @@ export function ListeningTestRunner({
   const autosave = useAttemptAutosave({
     endpoint: "/api/listening/attempts",
     initialAttemptId,
-    enabled: Boolean(questions.length) && !result,
+    enabled: !preview && Boolean(questions.length) && !result,
     payload: {
       testId: test.id,
       currentQuestionIndex: safeCurrentIndex,
@@ -251,7 +271,20 @@ export function ListeningTestRunner({
       audioPositionsRef.current[previousPart] = audio.currentTime;
     }
 
-    const restoredPosition = audioPositionsRef.current[nextPart] ?? 0;
+    const fullTestAudio =
+      !currentQuestion.audio?.start && currentQuestion.audio?.end == null;
+    const keepPlaying =
+      previousPart != null &&
+      activeAudioUrlRef.current === currentQuestion.audio?.url &&
+      activeAudioIsFullTestRef.current &&
+      fullTestAudio;
+    activeAudioUrlRef.current = currentQuestion.audio?.url;
+    activeAudioIsFullTestRef.current = fullTestAudio;
+    activeAudioPartRef.current = nextPart;
+    if (keepPlaying) return;
+
+    const restoredPosition =
+      audioPositionsRef.current[nextPart] ?? currentQuestion.audio?.start ?? 0;
     activeAudioPartRef.current = nextPart;
     pendingAudioPositionRef.current = restoredPosition;
     audioPlayRequestRef.current += 1;
@@ -263,7 +296,12 @@ export function ListeningTestRunner({
     setPreflightState("unchecked");
     setAudioState(currentQuestion.audio?.url ? "loading" : "error");
     audio.load();
-  }, [currentQuestion?.audio?.url, currentQuestion?.partOrder]);
+  }, [
+    currentQuestion?.audio?.url,
+    currentQuestion?.audio?.start,
+    currentQuestion?.audio?.end,
+    currentQuestion?.partOrder,
+  ]);
 
   useEffect(() => {
     const mediaDevices = navigator.mediaDevices;
@@ -310,6 +348,10 @@ export function ListeningTestRunner({
   }
 
   function submit(options: { force?: boolean } = {}) {
+    if (preview) {
+      setError("Preview only: answers are not submitted.");
+      return;
+    }
     if (result || isPending || submitInFlightRef.current) return;
     if (!options.force) {
       setReviewOpen(true);
@@ -379,6 +421,10 @@ export function ListeningTestRunner({
   }, [secondsRemaining, result]);
 
   function requestExit(destination: string) {
+    if (preview) {
+      setError("Use Return to Review above the preview.");
+      return;
+    }
     setExitDestination(destination);
     setExitSaveFailed(false);
     setExitOpen(true);
@@ -432,7 +478,7 @@ export function ListeningTestRunner({
     }
 
     if (audio.ended) {
-      audio.currentTime = 0;
+      audio.currentTime = currentQuestion?.audio?.start ?? 0;
       setAudioCurrentTime(0);
     }
 
@@ -477,6 +523,11 @@ export function ListeningTestRunner({
   }
 
   function handleAudioTimeUpdate(value: number) {
+    if (
+      currentQuestion?.audio?.end != null &&
+      value >= currentQuestion.audio.end
+    )
+      audioRef.current?.pause();
     setAudioCurrentTime(value);
     if (currentQuestion)
       audioPositionsRef.current[currentQuestion.partOrder] = value;
@@ -506,7 +557,10 @@ export function ListeningTestRunner({
   function seekAudio(value: number) {
     const audio = audioRef.current;
     if (!audio || !Number.isFinite(value)) return;
-    const nextTime = Math.min(Math.max(value, 0), audioDuration || 0);
+    const nextTime = Math.min(
+      Math.max(value, currentQuestion?.audio?.start ?? 0),
+      currentQuestion?.audio?.end ?? audioDuration ?? 0,
+    );
     audio.currentTime = nextTime;
     setAudioCurrentTime(nextTime);
     if (currentQuestion)
@@ -516,7 +570,7 @@ export function ListeningTestRunner({
   async function replayAudio() {
     const audio = audioRef.current;
     if (!audio || !audioOutputConfirmed || preflightState !== "ready") return;
-    audio.currentTime = 0;
+    audio.currentTime = currentQuestion?.audio?.start ?? 0;
     setAudioCurrentTime(0);
     if (currentQuestion)
       audioPositionsRef.current[currentQuestion.partOrder] = 0;
@@ -739,7 +793,7 @@ export function ListeningTestRunner({
 
           <section className="overflow-hidden rounded-[18px] border border-border bg-white shadow-card">
             <div className="flex flex-wrap items-center gap-3 border-b border-border bg-white px-5 py-3">
-              <span className="rounded-full bg-listening-subtle px-3 py-1 text-xs font-bold text-listening">
+              <span className="rounded-full bg-listening-subtle px-3 py-1 text-xs font-bold text-listening-strong">
                 Part {currentQuestion.partOrder}
               </span>
               <p className="text-sm font-semibold text-foreground">
@@ -756,14 +810,47 @@ export function ListeningTestRunner({
               <legend className="sr-only">
                 Part {currentQuestion.partOrder} answer controls
               </legend>
-              <ListeningQuestionGroup
-                questions={currentPartQuestions}
-                allQuestions={questions}
-                answers={answers}
-                currentIndex={safeCurrentIndex}
-                onAnswer={setAnswer}
-                onJump={setCurrentIndex}
-              />
+              {test.parts.find((part) => part.id === currentQuestion.partId)
+                ?.groups?.length ? (
+                <div className="space-y-4 p-3">
+                  {(
+                    test.parts.find(
+                      (part) => part.id === currentQuestion.partId,
+                    )?.groups ?? []
+                  ).map((group) => (
+                    <GroupRenderer
+                      key={group.id}
+                      group={group}
+                      questions={currentPartQuestions.map((q) => ({
+                        id: q.id,
+                        prompt: q.prompt,
+                        groupId: q.authored?.groupId ?? "",
+                        number: q.authored?.number ?? q.order,
+                        options: q.authored?.options ?? [],
+                      }))}
+                      values={Object.fromEntries(
+                        Object.entries(answers).map(([id, answer]) => [
+                          id,
+                          answer.value,
+                        ]),
+                      )}
+                      onChange={(id, value) => setAnswer(id, value, null)}
+                      onFocus={(id) =>
+                        setCurrentIndex(questions.findIndex((q) => q.id === id))
+                      }
+                    />
+                  ))}
+                </div>
+              ) : (
+                <ListeningQuestionGroup
+                  questions={currentPartQuestions}
+                  allQuestions={questions}
+                  answers={answers}
+                  currentIndex={safeCurrentIndex}
+                  onAnswer={setAnswer}
+                  onJump={setCurrentIndex}
+                />
+              )}
             </fieldset>
           </section>
         </div>
@@ -991,13 +1078,14 @@ function ListeningAudioCard({
             >
               Audio player
             </h2>
-            <span className="rounded-full bg-listening-subtle px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-listening">
+            <span className="rounded-full bg-listening-subtle px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-listening-strong">
               {mode === "practice" ? "Practice audio" : mode}
             </span>
           </div>
           <p className="text-sm text-muted-foreground">
-            Part {partOrder}
-            {audioTitle ? ` - ${audioTitle}` : ""}
+            {audioTitle && new RegExp(`^Part\\s+${partOrder}\\b`, "i").test(audioTitle)
+              ? audioTitle
+              : `Part ${partOrder}${audioTitle ? ` - ${audioTitle}` : ""}`}
           </p>
         </div>
         <p className="text-xs font-medium text-muted-foreground">
@@ -1074,13 +1162,13 @@ function ListeningAudioCard({
         ) : (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-listening/20 bg-listening-subtle/45 px-3 py-2.5">
             <span className="inline-flex items-center gap-2 text-xs font-semibold text-foreground">
-              <PrepNovaIcon name="check" className="h-4 w-4 text-listening" />
+              <PrepNovaIcon name="check" className="h-4 w-4 text-listening-strong" />
               Audio setup confirmed
             </span>
             <button
               type="button"
               onClick={onRunPreflight}
-              className="min-h-9 rounded-lg px-3 text-xs font-bold text-listening hover:bg-white/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="min-h-9 rounded-lg px-3 text-xs font-bold text-listening-strong hover:bg-white/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               Check again
             </button>

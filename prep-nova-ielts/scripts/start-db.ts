@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import fs from "node:fs/promises";
 import { createConnection } from "node:net";
+import type { Client } from "pg";
 
 const databaseName = "prepnova_ielts";
 const databaseDir = ".postgres/data";
@@ -9,7 +10,7 @@ const databaseDir = ".postgres/data";
 type LocalPostgres = {
   initialise(): Promise<void>;
   start(): Promise<void>;
-  createDatabase(name: string): Promise<void>;
+  getPgClient(): Client;
   stop(): Promise<void>;
 };
 
@@ -102,6 +103,7 @@ async function main() {
     password: "postgres",
     port: 5432,
     persistent: true,
+    initdbFlags: ["--encoding=UTF8"],
   });
 
   clearStalePostmasterPid();
@@ -112,8 +114,13 @@ async function main() {
 
   await pg.start();
 
+  const databaseClient = pg.getPgClient();
+  await databaseClient.connect();
   try {
-    await pg.createDatabase(databaseName);
+    // template1 can inherit a Windows code page on older local clusters.
+    await databaseClient.query(
+      `CREATE DATABASE "${databaseName}" TEMPLATE template0 ENCODING 'UTF8' LC_COLLATE 'C' LC_CTYPE 'C'`,
+    );
     console.log(`Created PostgreSQL database "${databaseName}".`);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
@@ -121,6 +128,8 @@ async function main() {
     if (!message.toLowerCase().includes("already exists")) {
       throw error;
     }
+  } finally {
+    await databaseClient.end();
   }
 
   console.log(

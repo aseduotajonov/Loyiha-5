@@ -151,7 +151,7 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
             <p className="mt-1 truncate text-xs text-muted-foreground">
               {user.email}
             </p>
-            <p className="mt-2 inline-flex items-center gap-2 rounded-full bg-writing-subtle px-3 py-1 text-[11px] font-bold text-writing">
+            <p className="mt-2 inline-flex items-center gap-2 rounded-full bg-writing-subtle px-3 py-1 text-[11px] font-bold text-writing-strong">
               <PrepNovaIcon name="premium" className="h-3.5 w-3.5" />
               {access.plan.name} · {accessStatus}
             </p>
@@ -172,7 +172,7 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
               aria-labelledby="current-plan-title"
             >
               <div className="flex items-start gap-3">
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-writing-subtle text-writing">
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-writing-subtle text-writing-strong">
                   <PrepNovaIcon name="premium" className="h-5 w-5" />
                 </span>
                 <div>
@@ -352,7 +352,7 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
               aria-labelledby="sign-in-method-title"
             >
               <div className="flex items-center gap-3">
-                <span className="grid h-10 w-10 place-items-center rounded-xl bg-reading-subtle text-reading">
+                <span className="grid h-10 w-10 place-items-center rounded-xl bg-reading-subtle text-reading-strong">
                   <PrepNovaIcon name="account" className="h-5 w-5" />
                 </span>
                 <h2 id="sign-in-method-title" className="text-base font-bold">
@@ -366,7 +366,7 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
                     {user.email}
                   </p>
                 </div>
-                <span className="rounded-full bg-reading-subtle px-3 py-1 text-[10px] font-bold text-reading">
+                <span className="rounded-full bg-reading-subtle px-3 py-1 text-[10px] font-bold text-reading-strong">
                   Connected
                 </span>
               </div>

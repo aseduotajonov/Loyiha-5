@@ -31,7 +31,6 @@ export function AppChrome({ children }: AppChromeProps) {
       "/tests",
       "/onboarding",
       "/profile",
-      "/settings",
       "/notifications",
       "/progress",
       "/study-plan",

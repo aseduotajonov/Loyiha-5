@@ -8,10 +8,10 @@ const badgeVariants = cva(
     variants: {
       variant: {
         neutral: "border-transparent bg-muted text-muted-foreground",
-        listening: "border-listening/15 bg-listening-subtle text-listening",
-        reading: "border-reading/15 bg-reading-subtle text-reading",
-        writing: "border-writing/15 bg-writing-subtle text-writing",
-        speaking: "border-speaking/15 bg-speaking-subtle text-speaking",
+        listening: "border-listening/15 bg-listening-subtle text-listening-strong",
+        reading: "border-reading/15 bg-reading-subtle text-reading-strong",
+        writing: "border-writing/15 bg-writing-subtle text-writing-strong",
+        speaking: "border-speaking/15 bg-speaking-subtle text-speaking-strong",
         mock: "border-[#6548e8]/15 bg-[#eee9ff]/85 text-[#6548e8]",
         success: "border-success/15 bg-success-subtle text-success",
         warning: "border-warning/15 bg-warning-subtle text-warning",

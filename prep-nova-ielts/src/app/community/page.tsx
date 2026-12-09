@@ -41,7 +41,7 @@ export default async function CommunityPage() {
         aria-labelledby="community-introduction-title"
       >
         <div className="relative z-10 max-w-2xl">
-          <p className="inline-flex items-center gap-2 rounded-full bg-speaking-subtle px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-speaking">
+          <p className="inline-flex items-center gap-2 rounded-full bg-speaking-subtle px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-speaking-strong">
             <PrepNovaIcon name="community" className="h-3.5 w-3.5" />
             New community state
           </p>
@@ -114,7 +114,7 @@ export default async function CommunityPage() {
           aria-labelledby="community-safeguards-title"
         >
           <div className="flex items-center gap-3">
-            <span className="grid h-10 w-10 place-items-center rounded-xl bg-reading-subtle text-reading">
+            <span className="grid h-10 w-10 place-items-center rounded-xl bg-reading-subtle text-reading-strong">
               <PrepNovaIcon name="shield" className="h-5 w-5" />
             </span>
             <h2 id="community-safeguards-title" className="text-base font-bold">
@@ -152,7 +152,7 @@ function Safeguard({ children }: { children: React.ReactNode }) {
     <li className="flex gap-2.5">
       <PrepNovaIcon
         name="check"
-        className="mt-0.5 h-4 w-4 shrink-0 text-reading"
+        className="mt-0.5 h-4 w-4 shrink-0 text-reading-strong"
       />
       <span>{children}</span>
     </li>

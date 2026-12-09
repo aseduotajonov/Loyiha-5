@@ -20,6 +20,7 @@ export default async function TestsPage() {
       <div className="w-full">
         <LearnerPracticeLibrary
           items={data.items}
+          stats={data.stats}
           searchPlaceholder="Search tests"
           summary={<LibrarySummaryCards key="library-summary" data={data} />}
         />

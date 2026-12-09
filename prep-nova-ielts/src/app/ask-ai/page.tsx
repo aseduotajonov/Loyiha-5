@@ -14,21 +14,21 @@ const connectedStudyTools = [
     title: "Explain a Reading answer",
     description:
       "Open a published Reading test and use its supported review flow.",
-    tone: "bg-reading-subtle text-reading",
+    tone: "bg-reading-subtle text-reading-strong",
   },
   {
     href: "/writing",
     icon: "writing" as const,
     title: "Review a Writing plan",
     description: "Practise a real task and receive feedback after submission.",
-    tone: "bg-writing-subtle text-writing",
+    tone: "bg-writing-subtle text-writing-strong",
   },
   {
     href: "/speaking",
     icon: "speaking" as const,
     title: "Practise Speaking follow-ups",
     description: "Use the connected recording and evaluation workspace.",
-    tone: "bg-speaking-subtle text-speaking",
+    tone: "bg-speaking-subtle text-speaking-strong",
   },
   {
     href: "/vocabulary",
@@ -57,7 +57,7 @@ export default async function AskAiPage() {
           aria-labelledby="chat-history-title"
         >
           <div className="flex items-center gap-3">
-            <span className="grid h-10 w-10 place-items-center rounded-xl bg-writing-subtle text-writing">
+            <span className="grid h-10 w-10 place-items-center rounded-xl bg-writing-subtle text-writing-strong">
               <PrepNovaIcon name="history" className="h-5 w-5" />
             </span>
             <h2 id="chat-history-title" className="text-sm font-bold">
@@ -88,7 +88,7 @@ export default async function AskAiPage() {
             priority
           />
           <div className="relative z-10">
-            <span className="grid h-12 w-12 place-items-center rounded-2xl bg-writing-subtle text-writing shadow-sm">
+            <span className="grid h-12 w-12 place-items-center rounded-2xl bg-writing-subtle text-writing-strong shadow-sm">
               <PrepNovaIcon name="ask-ai" className="h-6 w-6" />
             </span>
             <h2
@@ -146,7 +146,7 @@ export default async function AskAiPage() {
           <dl className="mt-5 grid gap-5">
             <div className="border-b border-border/70 pb-5">
               <dt className="flex items-center gap-2 text-xs font-bold text-muted-foreground">
-                <PrepNovaIcon name="target" className="h-4 w-4 text-writing" />
+                <PrepNovaIcon name="target" className="h-4 w-4 text-writing-strong" />
                 Target band
               </dt>
               <dd className="mt-2 text-2xl font-bold text-primary">
@@ -160,7 +160,7 @@ export default async function AskAiPage() {
               <dt className="flex items-center gap-2 text-xs font-bold text-muted-foreground">
                 <PrepNovaIcon
                   name="learning"
-                  className="h-4 w-4 text-reading"
+                  className="h-4 w-4 text-reading-strong"
                 />
                 Study focus
               </dt>

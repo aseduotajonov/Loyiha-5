@@ -14,7 +14,7 @@
   --secondary: #f4f3ff;
   --secondary-foreground: #5925dc;
   --muted: #f2f4f7;
-  --muted-foreground: #68739a;
+  --muted-foreground: #5d6890;
   --accent: #e0e7ff;
   --accent-foreground: #2445c4;
   --success: #039855;
@@ -42,6 +42,12 @@
   --writing-subtle: #f0edff;
   --speaking: #f28c45;
   --speaking-subtle: #fff1e8;
+  /* Darker skill tones for text: the base skill colours are for fills,
+     bars and icons and fall below 4.5:1 as text on white. */
+  --listening-strong: #1f5fd1;
+  --reading-strong: #137a4c;
+  --writing-strong: #5b3bd6;
+  --speaking-strong: #b4500f;
   --radius: 0.875rem;
 }
 
@@ -82,6 +88,10 @@
   --color-writing-subtle: var(--writing-subtle);
   --color-speaking: var(--speaking);
   --color-speaking-subtle: var(--speaking-subtle);
+  --color-listening-strong: var(--listening-strong);
+  --color-reading-strong: var(--reading-strong);
+  --color-writing-strong: var(--writing-strong);
+  --color-speaking-strong: var(--speaking-strong);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -313,7 +323,7 @@ button {
 
 .learner-app {
   --pn-ink: #17213f;
-  --pn-muted: #68739a;
+  --pn-muted: #5d6890;
   --pn-canvas: #f4f7ff;
   --pn-border: #e2e8f7;
   --pn-blue: #3b82f6;
@@ -378,8 +388,8 @@ button {
   --writing-subtle: rgba(240, 237, 255, 0.86);
   --speaking: #f28c45;
   --speaking-subtle: rgba(255, 239, 226, 0.86);
-  --mock: #6548e8;
-  --mock-subtle: rgba(238, 233, 255, 0.84);
+  --mock: #17213f;
+  --mock-subtle: rgba(232, 236, 246, 0.86);
   position: relative;
   isolation: isolate;
   overflow-x: clip;
@@ -535,19 +545,19 @@ button {
 
 .skill-card--writing {
   background:
-    radial-gradient(circle at 9% 4%, rgba(242, 106, 22, 0.1), transparent 35%),
+    radial-gradient(circle at 9% 4%, rgba(124, 92, 252, 0.1), transparent 35%),
     linear-gradient(150deg, var(--glass-card-top), var(--glass-card-bottom));
 }
 
 .skill-card--speaking {
   background:
-    radial-gradient(circle at 9% 4%, rgba(233, 75, 102, 0.1), transparent 35%),
+    radial-gradient(circle at 9% 4%, rgba(242, 140, 69, 0.11), transparent 35%),
     linear-gradient(150deg, var(--glass-card-top), var(--glass-card-bottom));
 }
 
 .skill-card--mock {
   background:
-    radial-gradient(circle at 9% 4%, rgba(101, 72, 232, 0.11), transparent 35%),
+    radial-gradient(circle at 9% 4%, rgba(23, 33, 63, 0.08), transparent 35%),
     linear-gradient(150deg, var(--glass-card-top), var(--glass-card-bottom));
 }
 
@@ -562,14 +572,14 @@ button {
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.92),
     var(--shadow-glass-card-hover),
-    0 0 22px rgba(242, 106, 22, 0.05);
+    0 0 22px rgba(124, 92, 252, 0.05);
 }
 
 .skill-card--speaking:hover {
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.92),
     var(--shadow-glass-card-hover),
-    0 0 22px rgba(233, 75, 102, 0.05);
+    0 0 22px rgba(242, 140, 69, 0.05);
 }
 
 .skill-card--mock:hover {
@@ -1190,19 +1200,31 @@ button {
 }
 
 .learner-atmosphere--writing {
-  --ambient-a: rgba(243, 121, 44, 0.13);
-  --ambient-b: rgba(131, 91, 242, 0.14);
-  --ambient-c: rgba(247, 162, 73, 0.09);
-  --motif-stroke: rgba(194, 91, 31, 0.1);
-  --motif-stroke-strong: rgba(220, 92, 25, 0.15);
-  --type-color: rgba(230, 95, 27, 0.18);
-  --type-color-alt: rgba(133, 78, 224, 0.13);
-  --word-stroke: rgba(204, 83, 27, 0.19);
-  --tile-fill: rgba(241, 116, 42, 0.07);
-  --near-color: rgba(229, 97, 29, 0.18);
+  --ambient-a: rgba(124, 92, 252, 0.14);
+  --ambient-b: rgba(91, 59, 214, 0.1);
+  --ambient-c: rgba(34, 199, 232, 0.08);
+  --motif-stroke: rgba(91, 59, 214, 0.1);
+  --motif-stroke-strong: rgba(110, 76, 236, 0.15);
+  --type-color: rgba(110, 76, 236, 0.17);
+  --type-color-alt: rgba(59, 130, 246, 0.12);
+  --word-stroke: rgba(91, 59, 214, 0.18);
+  --tile-fill: rgba(124, 92, 252, 0.07);
+  --near-color: rgba(110, 76, 236, 0.17);
 }
 
-.learner-atmosphere--speaking,
+.learner-atmosphere--speaking {
+  --ambient-a: rgba(242, 140, 69, 0.14);
+  --ambient-b: rgba(247, 176, 92, 0.1);
+  --ambient-c: rgba(45, 188, 209, 0.08);
+  --motif-stroke: rgba(180, 80, 15, 0.1);
+  --motif-stroke-strong: rgba(210, 100, 30, 0.15);
+  --type-color: rgba(225, 110, 35, 0.18);
+  --type-color-alt: rgba(242, 140, 69, 0.12);
+  --word-stroke: rgba(196, 88, 24, 0.19);
+  --tile-fill: rgba(242, 140, 69, 0.07);
+  --near-color: rgba(220, 105, 30, 0.18);
+}
+
 .learner-atmosphere--connection {
   --ambient-a: rgba(232, 79, 126, 0.12);
   --ambient-b: rgba(120, 87, 238, 0.145);
@@ -1457,17 +1479,17 @@ button {
 
 .artwork-tile--writing {
   color: var(--writing);
-  background: linear-gradient(145deg, #fffdfb, rgba(255, 232, 210, 0.86));
+  background: linear-gradient(145deg, #fdfcff, rgba(233, 226, 255, 0.86));
 }
 
 .artwork-tile--speaking {
   color: var(--speaking);
-  background: linear-gradient(145deg, #fffafb, rgba(255, 222, 230, 0.86));
+  background: linear-gradient(145deg, #fffdfb, rgba(255, 232, 210, 0.86));
 }
 
 .artwork-tile--mock {
   color: var(--mock);
-  background: linear-gradient(145deg, #fdfcff, rgba(229, 221, 255, 0.86));
+  background: linear-gradient(145deg, #fbfcff, rgba(222, 228, 243, 0.86));
 }
 
 .state-artwork {

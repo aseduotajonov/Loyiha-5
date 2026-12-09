@@ -48,7 +48,7 @@ const skills = [
     title: "Listening",
     href: "/tests/listening",
     icon: Headphones,
-    tone: "bg-listening-subtle text-listening",
+    tone: "bg-listening-subtle text-listening-strong",
     detail:
       "Audio-led practice with saved answers, review flags, and raw-score feedback.",
     points: [
@@ -61,7 +61,7 @@ const skills = [
     title: "Reading",
     href: "/tests/reading",
     icon: BookOpenCheck,
-    tone: "bg-reading-subtle text-reading",
+    tone: "bg-reading-subtle text-reading-strong",
     detail:
       "Focused passage practice with question-type analysis and evidence-led review.",
     points: [
@@ -74,7 +74,7 @@ const skills = [
     title: "Writing",
     href: "/writing",
     icon: PenLine,
-    tone: "bg-writing-subtle text-writing",
+    tone: "bg-writing-subtle text-writing-strong",
     detail:
       "Task 1 and Task 2 drafting with recovery, criterion feedback, and revision guidance.",
     points: [
@@ -87,7 +87,7 @@ const skills = [
     title: "Speaking",
     href: "/speaking",
     icon: Mic2,
-    tone: "bg-speaking-subtle text-speaking",
+    tone: "bg-speaking-subtle text-speaking-strong",
     detail:
       "Part 1, 2, and 3 recording practice with transcript and structured feedback.",
     points: [
@@ -283,7 +283,7 @@ function Hero() {
             <span className="block text-primary">smarter practice.</span>
           </h1>
 
-          <p className="pn-hero-enter pn-hero-enter--three mt-5 max-w-[610px] text-base leading-7 text-[#617097] sm:mt-6 sm:text-lg sm:leading-8 lg:text-[19px]">
+          <p className="pn-hero-enter pn-hero-enter--three mt-5 max-w-[610px] text-base leading-7 text-muted-foreground sm:mt-6 sm:text-lg sm:leading-8 lg:text-[19px]">
             Practise Listening, Reading, Writing, and Speaking with realistic
             tests, focused feedback, and a clear view of what to improve next.
           </p>
@@ -337,8 +337,8 @@ function DashboardPreview() {
       status: "Objective score",
       progress: "78%",
       icon: Headphones,
-      tone: "bg-[#eaf2ff] text-[#2563eb]",
-      bar: "bg-[#3b82f6]",
+      tone: "bg-listening-subtle text-listening-strong",
+      bar: "bg-listening",
     },
     {
       label: "Reading",
@@ -346,8 +346,8 @@ function DashboardPreview() {
       status: "Objective score",
       progress: "72%",
       icon: BookOpenCheck,
-      tone: "bg-[#e9f8f1] text-[#16875a]",
-      bar: "bg-[#20a66a]",
+      tone: "bg-reading-subtle text-reading-strong",
+      bar: "bg-reading",
     },
     {
       label: "Writing",
@@ -355,8 +355,8 @@ function DashboardPreview() {
       status: "AI estimate",
       progress: "67%",
       icon: PenLine,
-      tone: "bg-[#fff1e8] text-[#d85f19]",
-      bar: "bg-[#f28c45]",
+      tone: "bg-writing-subtle text-writing-strong",
+      bar: "bg-writing",
     },
     {
       label: "Speaking",
@@ -364,8 +364,8 @@ function DashboardPreview() {
       status: "AI estimate",
       progress: "72%",
       icon: Mic2,
-      tone: "bg-[#f0edff] text-[#6941c6]",
-      bar: "bg-[#7c5cfc]",
+      tone: "bg-speaking-subtle text-speaking-strong",
+      bar: "bg-speaking",
     },
   ] as const;
 

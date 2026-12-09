@@ -95,7 +95,7 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
             >
               <div className="border-b border-border/70 px-5 py-5 sm:px-7">
                 <div className="flex items-center gap-3">
-                  <span className="grid h-10 w-10 place-items-center rounded-xl bg-reading-subtle text-reading">
+                  <span className="grid h-10 w-10 place-items-center rounded-xl bg-reading-subtle text-reading-strong">
                     <PrepNovaIcon name="learning" className="h-5 w-5" />
                   </span>
                   <div>
@@ -173,7 +173,7 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
             >
               <div className="border-b border-border/70 px-5 py-5 sm:px-7">
                 <div className="flex items-center gap-3">
-                  <span className="grid h-10 w-10 place-items-center rounded-xl bg-writing-subtle text-writing">
+                  <span className="grid h-10 w-10 place-items-center rounded-xl bg-writing-subtle text-writing-strong">
                     <PrepNovaIcon name="shield" className="h-5 w-5" />
                   </span>
                   <div>

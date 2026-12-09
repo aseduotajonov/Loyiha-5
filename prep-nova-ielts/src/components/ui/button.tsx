@@ -21,15 +21,15 @@ const buttonVariants = cva(
         ghost: "text-muted-foreground hover:bg-muted hover:text-foreground",
         dangerGhost: "text-destructive hover:bg-destructive-subtle hover:text-destructive",
         skillListening:
-          "border border-transparent bg-gradient-to-r from-[#245bff] to-[#148cff] text-white shadow-[0_7px_18px_rgba(36,91,255,0.18)] hover:brightness-105",
+          "border border-transparent bg-gradient-to-r from-[#1f5fd1] to-[#2f6ff0] text-white shadow-[0_7px_18px_rgba(31,95,209,0.18)] hover:brightness-105",
         skillReading:
-          "border border-transparent bg-gradient-to-r from-[#0b9d7a] to-[#18b982] text-white shadow-[0_7px_18px_rgba(11,157,122,0.16)] hover:brightness-105",
+          "border border-transparent bg-gradient-to-r from-[#0e7049] to-[#0f7a52] text-white shadow-[0_7px_18px_rgba(15,122,82,0.16)] hover:brightness-105",
         skillWriting:
-          "border border-transparent bg-gradient-to-r from-[#f26322] to-[#ff8a24] text-white shadow-[0_7px_18px_rgba(242,99,34,0.16)] hover:brightness-105",
+          "border border-transparent bg-gradient-to-r from-[#5b3bd6] to-[#7350ea] text-white shadow-[0_7px_18px_rgba(91,59,214,0.17)] hover:brightness-105",
         skillSpeaking:
-          "border border-transparent bg-gradient-to-r from-[#ea4e62] to-[#f24b83] text-white shadow-[0_7px_18px_rgba(234,78,98,0.16)] hover:brightness-105",
+          "border border-transparent bg-gradient-to-r from-[#b4500f] to-[#c2410c] text-white shadow-[0_7px_18px_rgba(180,80,15,0.16)] hover:brightness-105",
         skillMock:
-          "border border-transparent bg-gradient-to-r from-[#5a46e8] to-[#8154ef] text-white shadow-[0_7px_18px_rgba(90,70,232,0.17)] hover:brightness-105",
+          "border border-transparent bg-gradient-to-r from-[#17213f] to-[#33447a] text-white shadow-[0_7px_18px_rgba(23,33,63,0.18)] hover:brightness-105",
         link: "h-auto px-0 text-primary underline-offset-4 hover:underline",
       },
       size: {

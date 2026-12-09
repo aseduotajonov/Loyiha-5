@@ -1,5 +1,7 @@
 import { SpeakingPracticeWorkspace } from "@/components/speaking/speaking-practice-workspace";
 import { getSpeakingPracticeData } from "@/lib/speaking";
+import { redirect } from "next/navigation";
+import { SPEAKING_ENABLED } from "@/constants/speaking";
 import { requireAuth } from "@/lib/rbac";
 
 export const dynamic = "force-dynamic";
@@ -11,6 +13,7 @@ type SpeakingPracticePageProps = {
 export default async function SpeakingPracticePage({
   searchParams,
 }: SpeakingPracticePageProps) {
+  if (!SPEAKING_ENABLED) redirect("/speaking");
   const session = await requireAuth();
   const { questionId } = await searchParams;
   const { questions, usage } = await getSpeakingPracticeData(session.user.id);

@@ -1,3 +1,14 @@
+/**
+ * Speaking practice is paused while AI scoring costs are reviewed.
+ * While false: /speaking shows a "coming soon" page, practice routes redirect
+ * there, speaking items are left out of the practice library, and the
+ * recording/submission APIs refuse new work. Set to true to re-enable.
+ */
+export const SPEAKING_ENABLED = false;
+
+export const speakingComingSoonMessage =
+  "Speaking practice is coming soon. We're preparing it for a future update.";
+
 export const speakingDisclaimer =
   "This is an estimated AI-generated score for practice purposes only. It is not an official IELTS score.";
 

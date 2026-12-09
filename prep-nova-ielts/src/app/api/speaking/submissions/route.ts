@@ -1,3 +1,4 @@
+import { SPEAKING_ENABLED, speakingComingSoonMessage } from "@/constants/speaking";
 import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 import { authOptions } from "@/lib/auth";
@@ -6,6 +7,10 @@ import { SpeakingSubmissionError, submitSpeaking } from "@/lib/speaking";
 import { speakingSubmitSchema } from "@/lib/validations/speaking";
 
 export async function POST(request: Request) {
+  if (!SPEAKING_ENABLED) {
+    return NextResponse.json({ error: speakingComingSoonMessage }, { status: 503 });
+  }
+
   const session = await getServerSession(authOptions);
 
   if (!session?.user?.id) {

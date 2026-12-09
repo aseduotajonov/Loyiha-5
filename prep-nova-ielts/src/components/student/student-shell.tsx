@@ -12,16 +12,18 @@ import {
   type PrepNovaIconName,
 } from "@/components/prepnova/prepnova-assets";
 import { useLearnerContext } from "@/components/student/learner-context-provider";
+import { SPEAKING_ENABLED } from "@/constants/speaking";
 
 type LearnerNavItem = {
   label: string;
   href: string;
   icon: PrepNovaIconName;
   exact?: boolean;
+  badge?: string;
 };
 
 type LearnerNavGroup = {
-  key: "learning" | "community" | "support";
+  key: "learning" | "support";
   label: string;
   icon: PrepNovaIconName;
   items: LearnerNavItem[];
@@ -33,7 +35,12 @@ const primaryNavigation: LearnerNavItem[] = [
   { label: "Listening", href: "/tests/listening", icon: "listening" },
   { label: "Reading", href: "/tests/reading", icon: "reading" },
   { label: "Writing", href: "/writing", icon: "writing" },
-  { label: "Speaking", href: "/speaking", icon: "speaking" },
+  {
+    label: "Speaking",
+    href: "/speaking",
+    icon: "speaking",
+    badge: SPEAKING_ENABLED ? undefined : "Soon",
+  },
   { label: "Full Mock", href: "/full-mock", icon: "full-mock" },
   { label: "Results", href: "/progress", icon: "results" },
 ];
@@ -46,19 +53,13 @@ const groupedNavigation: LearnerNavGroup[] = [
     items: [
       { label: "Learn & Improve", href: "/study-plan", icon: "learn-improve" },
       { label: "Vocabulary", href: "/vocabulary", icon: "vocabulary" },
+      { label: "Mistake Notebook", href: "/mistakes", icon: "bookmark" },
       { label: "Resources", href: "/resources", icon: "resources" },
       { label: "Articles", href: "/articles", icon: "articles" },
     ],
   },
-  {
-    key: "community",
-    label: "Community",
-    icon: "community",
-    items: [
-      { label: "Messages", href: "/messages", icon: "messages" },
-      { label: "Community", href: "/community", icon: "community" },
-    ],
-  },
+  // Messages and Community stay reachable by URL but are hidden from
+  // navigation until they have real content behind them.
   {
     key: "support",
     label: "Support & Settings",
@@ -178,7 +179,7 @@ export function StudentShell({
 
         <main
           id="student-main-content"
-          className="mx-auto grid w-full max-w-[1314px] gap-7 px-4 py-6 sm:px-6 lg:px-7 lg:py-7 xl:px-8 xl:py-8 2xl:px-10"
+          className={`mx-auto grid w-full gap-6 px-4 py-6 sm:px-6 lg:px-7 lg:py-7 xl:px-8 xl:py-8 2xl:px-10 ${dashboardHeader ? "max-w-[1536px]" : "max-w-[1314px]"}`}
         >
           <header
             className={`learner-page-header grid ${dashboardHeader ? "learner-page-header--dashboard gap-4" : "gap-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start"}`}
@@ -330,6 +331,15 @@ function DesktopSidebar({
   onToggle: () => void;
   onExpand: () => void;
 }) {
+  const navRef = useRef<HTMLElement>(null);
+
+  // Keep the current page's link visible when the sidebar has to scroll.
+  useEffect(() => {
+    navRef.current
+      ?.querySelector('[aria-current="page"]')
+      ?.scrollIntoView({ block: "nearest" });
+  }, [pathname]);
+
   return (
     <aside
       className={`glass-sidebar fixed inset-y-0 left-0 z-40 hidden flex-col border-r transition-[width] duration-200 lg:flex ${collapsed ? "w-20" : "w-[17rem]"}`}
@@ -337,6 +347,7 @@ function DesktopSidebar({
     >
       <Brand collapsed={collapsed} onToggle={onToggle} />
       <nav
+        ref={navRef}
         className="scrollbar-thin min-h-0 flex-1 overflow-y-auto px-4 py-3"
         aria-label="Primary learner destinations"
       >
@@ -361,7 +372,7 @@ function Brand({
 }) {
   return (
     <div
-      className={`relative flex h-[102px] items-center ${collapsed ? "justify-center px-3" : "px-8"}`}
+      className={`relative flex h-[88px] items-center ${collapsed ? "justify-center px-3" : "px-8"}`}
     >
       <Link
         href="/dashboard"
@@ -439,7 +450,7 @@ function LearnerNavigation({
       ))}
 
       <div className="my-1 h-px bg-border/70" />
-      {groupedNavigation.slice(0, 2).map((group) => (
+      {groupedNavigation.slice(0, 1).map((group) => (
         <NavigationGroup
           key={group.key}
           group={group}
@@ -458,7 +469,7 @@ function LearnerNavigation({
         onNavigate={onNavigate}
       />
 
-      {groupedNavigation.slice(2).map((group) => (
+      {groupedNavigation.slice(1).map((group) => (
         <NavigationGroup
           key={group.key}
           group={group}
@@ -500,7 +511,7 @@ function NavigationGroup({
         aria-expanded={expanded && !collapsed}
         aria-controls={panelId}
         title={collapsed ? group.label : undefined}
-        className={`flex min-h-[45px] w-full items-center rounded-xl text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${collapsed ? "justify-center px-2" : "gap-3 px-4"} ${active ? "bg-primary-subtle/75 text-primary" : "text-[#344054] hover:bg-white/55 hover:text-foreground"}`}
+        className={`flex min-h-10 w-full items-center rounded-xl text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${collapsed ? "justify-center px-2" : "gap-3 px-4"} ${active ? "bg-primary-subtle/75 text-primary" : "text-[#344054] hover:bg-white/55 hover:text-foreground"}`}
       >
         <PrepNovaIcon
           name={group.icon}
@@ -558,7 +569,7 @@ function LearnerNavLink({
       aria-current={active ? "page" : undefined}
       onClick={onNavigate}
       title={collapsed ? item.label : undefined}
-      className={`relative flex min-h-[45px] items-center overflow-hidden rounded-xl text-[13px] font-semibold transition-colors before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-primary before:opacity-0 before:transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${collapsed ? "justify-center px-2" : child ? "gap-2 px-3" : "gap-3 px-4"} ${
+      className={`relative flex min-h-10 items-center overflow-hidden rounded-xl text-[13px] font-semibold transition-colors before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-primary before:opacity-0 before:transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${collapsed ? "justify-center px-2" : child ? "gap-2 px-3" : "gap-3 px-4"} ${
         active
           ? "bg-primary-subtle text-primary shadow-[0_5px_16px_rgba(36,91,255,0.08)] before:opacity-100"
           : "text-[#344054] hover:bg-white/55 hover:text-foreground"
@@ -568,6 +579,11 @@ function LearnerNavLink({
         <PrepNovaIcon name={item.icon} className="h-[18px] w-[18px] shrink-0" />
       ) : null}
       {!collapsed ? <span className="truncate">{item.label}</span> : null}
+      {!collapsed && item.badge ? (
+        <span className="ml-auto shrink-0 rounded-full bg-speaking-subtle px-2 py-0.5 text-[11px] font-bold text-speaking-strong">
+          {item.badge}
+        </span>
+      ) : null}
     </Link>
   );
 }
@@ -577,7 +593,7 @@ function PlanCard({ collapsed = false }: { collapsed?: boolean }) {
   if (loading)
     return (
       <div
-        className={`mx-4 mb-3 animate-pulse rounded-xl bg-muted ${collapsed ? "h-12" : "h-[7.5rem]"}`}
+        className="mx-4 mb-3 h-12 animate-pulse rounded-xl bg-muted"
       />
     );
   if (!data) return null;
@@ -596,44 +612,30 @@ function PlanCard({ collapsed = false }: { collapsed?: boolean }) {
     );
   }
 
-  if (data.plan.canUpgrade) {
-    return (
-      <div className="mx-4 mb-3 min-h-[7.25rem] rounded-2xl border border-primary/15 bg-primary-subtle p-4">
-        <div className="flex items-center justify-center gap-2 text-xs font-bold text-primary">
-          <PrepNovaIcon name="premium" className="h-4 w-4" />
-          Upgrade to Premium
-        </div>
-        <p className="mt-2 text-[10px] leading-4 text-muted-foreground">
-          Unlock full mocks, detailed reports, and higher feedback limits.
-        </p>
-        <Link
-          href="/pricing"
-          prefetch={false}
-          className="mt-3 flex min-h-11 items-center justify-center rounded-lg bg-primary px-3 text-[10px] font-bold text-white hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-        >
-          Compare plans
-        </Link>
-      </div>
-    );
-  }
-
+  const upgrade = data.plan.canUpgrade;
   return (
-    <div className="mx-4 mb-3 min-h-[7.25rem] rounded-2xl border border-primary/15 bg-primary-subtle/75 p-4">
-      <div className="flex items-center gap-2 text-xs font-bold text-primary">
+    <Link
+      href={upgrade ? "/pricing" : "/billing"}
+      prefetch={false}
+      className={`mx-4 mb-3 flex min-h-12 items-center gap-3 rounded-xl border px-3 py-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+        upgrade
+          ? "border-primary/15 bg-primary-subtle hover:border-primary/30 hover:bg-accent"
+          : "border-primary/15 bg-primary-subtle/75 hover:bg-primary-subtle"
+      }`}
+    >
+      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white text-primary shadow-sm">
         <PrepNovaIcon name="premium" className="h-4 w-4" />
-        {data.plan.name} plan
-      </div>
-      <p className="mt-2 text-[10px] leading-4 text-muted-foreground">
-        Current access plan
-      </p>
-      <Link
-        href="/billing"
-        prefetch={false}
-        className="mt-3 flex min-h-11 items-center justify-center rounded-lg border border-primary/20 bg-white px-3 text-[10px] font-bold text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        Manage plan
-      </Link>
-    </div>
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[13px] font-bold text-primary">
+          {upgrade ? "Upgrade to Premium" : `${data.plan.name} plan`}
+        </span>
+        <span className="block truncate text-xs text-muted-foreground">
+          {upgrade ? "Compare plans" : "Manage plan"}
+        </span>
+      </span>
+      <PrepNovaIcon name="chevron-right" className="h-4 w-4 shrink-0 text-primary" />
+    </Link>
   );
 }
 
@@ -782,7 +784,7 @@ function LearnerUtilities({ guest }: { guest: boolean }) {
           {examValue}
         </span>
       </UtilityLink>
-      <UtilityLink href="/study-plan" icon="streak" tone="text-speaking">
+      <UtilityLink href="/study-plan" icon="streak" tone="text-speaking-strong">
         <span className="block text-xs font-bold text-foreground">
           {loading
             ? "Loading..."
@@ -813,10 +815,9 @@ function UtilityLink({
     <Link
       href={href}
       prefetch={false}
-      className="floating-control flex min-h-[4.75rem] min-w-[14.5rem] items-center gap-4 rounded-2xl border px-5 py-3 transition hover:border-primary/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      style={{ minWidth: 232 }}
+      className="flex min-h-16 min-w-40 items-center gap-3 rounded-xl border border-border/80 bg-white/90 px-4 py-2.5 transition hover:border-primary/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <PrepNovaIcon name={Icon} className={`h-7 w-7 shrink-0 ${tone}`} />
+      <PrepNovaIcon name={Icon} className={`h-5 w-5 shrink-0 ${tone}`} />
       <span>{children}</span>
     </Link>
   );

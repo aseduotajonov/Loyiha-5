@@ -1,3 +1,8 @@
+import {
+  studentGroups,
+  studentScoring,
+  studentFormatting,
+} from "@/lib/ielts/student";
 import { notFound } from "next/navigation";
 import { ReadingTestRunner } from "@/components/reading/reading-test-runner";
 import { getReadingTestForAttempt } from "@/lib/reading";
@@ -8,10 +13,15 @@ type ReadingAttemptPageProps = {
   params: Promise<{ id: string }>;
 };
 
-export default async function ReadingAttemptPage({ params }: ReadingAttemptPageProps) {
+export default async function ReadingAttemptPage({
+  params,
+}: ReadingAttemptPageProps) {
   const session = await requireAuth();
   const { id } = await params;
-  const { test, latestAttempt } = await getReadingTestForAttempt(id, session.user.id);
+  const { test, latestAttempt } = await getReadingTestForAttempt(
+    id,
+    session.user.id,
+  );
 
   if (!test) {
     notFound();
@@ -31,9 +41,12 @@ export default async function ReadingAttemptPage({ params }: ReadingAttemptPageP
             id: section.id,
             title: passage?.title ?? section.title,
             content: passage?.content ?? "",
+            formatting: studentFormatting(test.authoring, section.id),
             instructions: section.instructions ?? "",
             order: section.order,
+            groups: studentGroups(section.questionGroups),
             questions: section.questions.map((question) => ({
+              authored: studentScoring(question.scoring),
               id: question.id,
               prompt: question.prompt,
               questionType: question.questionType,

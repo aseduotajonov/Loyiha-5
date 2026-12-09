@@ -1,8 +1,10 @@
+import { SPEAKING_ENABLED } from "@/constants/speaking";
 import {
   AttemptStatus,
   ContentStatus,
   DifficultyLevel,
   QuestionType,
+  Prisma,
   SkillType,
   SubmissionStatus,
   TestType,
@@ -70,7 +72,8 @@ export async function getLearnerLibrary(
   const includeObjective =
     scope === "all" || scope === "listening" || scope === "reading";
   const includeWriting = scope === "all" || scope === "writing";
-  const includeSpeaking = scope === "all" || scope === "speaking";
+  const includeSpeaking =
+    SPEAKING_ENABLED && (scope === "all" || scope === "speaking");
   const includeMock = scope === "all" || scope === "mock";
   const objectiveSkills =
     scope === "listening"
@@ -90,7 +93,10 @@ export async function getLearnerLibrary(
                 some: { skill: { in: objectiveSkills } },
                 none: {
                   questions: {
-                    some: { questionType: { in: unsupportedQuestionTypes } },
+                    some: {
+                      questionType: { in: unsupportedQuestionTypes },
+                      scoring: { equals: Prisma.DbNull },
+                    },
                   },
                 },
               },
@@ -134,7 +140,7 @@ export async function getLearnerLibrary(
               },
             },
             orderBy: { createdAt: "desc" },
-            take: 200,
+            take: 2000,
           })
         : Promise.resolve([]),
       includeWriting
@@ -281,6 +287,9 @@ export async function getLearnerLibrary(
   const objectiveItems = objectiveTests.flatMap<LearnerLibraryItem>((test) => {
     const section = test.sections[0];
     if (!section) return [];
+    const questions = test.sections.flatMap(
+      (testSection) => testSection.questions,
+    );
     const skill =
       section.skill === SkillType.LISTENING ? "Listening" : "Reading";
     const attempt = test.attempts[0];
@@ -317,19 +326,18 @@ export async function getLearnerLibrary(
         kind: "practice",
         category: test.tags[1] || "Practice test",
         difficulty: resolveDifficulty(
-          section.questions.map((question) => question.difficulty),
+          questions.map((question) => question.difficulty),
         ),
         durationMinutes: duration,
-        questionCount: section.questions.length,
+        questionCount: questions.length,
         sectionCount: test.sections.length,
         status,
         score,
         progressPercent:
-          status === "in-progress" && section.questions.length
+          status === "in-progress" && questions.length
             ? Math.min(
                 Math.round(
-                  (attempt.currentQuestionIndex / section.questions.length) *
-                    100,
+                  (attempt.currentQuestionIndex / questions.length) * 100,
                 ),
                 100,
               )
@@ -458,6 +466,11 @@ export async function getLearnerLibrary(
   );
 
   const mockItems = mockTests.map<LearnerLibraryItem>((test) => {
+    // Paused Speaking sections are hidden from the mock's journey and timing.
+    const sections = SPEAKING_ENABLED
+      ? test.sections
+      : test.sections.filter((section) => section.skill !== SkillType.SPEAKING);
+    const speakingRemoved = sections.length !== test.sections.length;
     const attempt = test.attempts[0];
     const locked =
       test.type === TestType.FULL &&
@@ -480,7 +493,7 @@ export async function getLearnerLibrary(
       : completed
         ? `${base}/${test.id}/result${!isDiagnostic && attempt?.id ? `?attemptId=${encodeURIComponent(attempt.id)}` : ""}`
         : `${base}/${test.id}`;
-    const questionCount = test.sections.reduce(
+    const questionCount = sections.reduce(
       (sum, section) => sum + section._count.questions,
       0,
     );
@@ -498,20 +511,20 @@ export async function getLearnerLibrary(
       category: isDiagnostic ? "Diagnostic" : "Full skills",
       difficulty: "Mixed",
       durationMinutes:
-        test.durationMinutes ??
-        test.sections.reduce(
+        (speakingRemoved ? null : test.durationMinutes) ??
+        sections.reduce(
           (sum, section) => sum + (section.durationMinutes ?? 0),
           0,
         ),
       questionCount: questionCount || null,
-      sectionCount: test.sections.length,
+      sectionCount: sections.length,
       status,
       score: attempt?.result?.bandScore ?? null,
       progressPercent:
-        inProgress && test.sections.length
+        inProgress && sections.length
           ? Math.min(
               Math.round(
-                (attempt.currentQuestionIndex / test.sections.length) * 100,
+                (attempt.currentQuestionIndex / sections.length) * 100,
               ),
               100,
             )
@@ -531,7 +544,7 @@ export async function getLearnerLibrary(
               : "Start practice",
       isPremium: test.isPremium,
       tags: test.tags,
-      journey: test.sections.map((section) => ({
+      journey: sections.map((section) => ({
         skill:
           `${section.skill.slice(0, 1)}${section.skill.slice(1).toLowerCase()}` as LearnerLibrarySkill,
         durationMinutes: section.durationMinutes,

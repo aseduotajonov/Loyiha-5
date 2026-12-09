@@ -16,8 +16,11 @@ async function main() {
     process.env.DATABASE_URL ??
     "postgresql://postgres:postgres@localhost:5432/prepnova_ielts?schema=public";
   const isLocalDatabase = /(?:localhost|127\.0\.0\.1)/i.test(databaseUrl);
-  const adminEmail = (process.env.SEED_ADMIN_EMAIL || "admin@prepnova.test").toLowerCase();
-  const adminPassword = process.env.SEED_ADMIN_PASSWORD || (isLocalDatabase ? "AdminPass123!" : "");
+  const adminEmail = (
+    process.env.SEED_ADMIN_EMAIL || "admin@prepnova.test"
+  ).toLowerCase();
+  const adminPassword =
+    process.env.SEED_ADMIN_PASSWORD || (isLocalDatabase ? "AdminPass123!" : "");
   const adminName = process.env.SEED_ADMIN_NAME || "PrepNova Admin";
   if (adminPassword.length < 12) {
     throw new Error(
@@ -54,7 +57,8 @@ async function main() {
     },
   });
 
-  const seedDemoStudent = isLocalDatabase || process.env.SEED_DEMO_STUDENT === "true";
+  const seedDemoStudent =
+    isLocalDatabase || process.env.SEED_DEMO_STUDENT === "true";
   if (seedDemoStudent) {
     const studentPasswordHash = await hashPassword(
       process.env.SEED_STUDENT_PASSWORD || "StudentPass123!",
@@ -132,7 +136,8 @@ async function main() {
     where: { code: "WELCOME10" },
     update: {
       name: "Welcome 10%",
-      description: "Optional Stripe promotion-code foundation for new learners.",
+      description:
+        "Optional Stripe promotion-code foundation for new learners.",
       discountType: "PERCENT",
       percentOff: 10,
       stripePromotionCodeId: promotionCodeId,
@@ -141,7 +146,8 @@ async function main() {
     create: {
       code: "WELCOME10",
       name: "Welcome 10%",
-      description: "Optional Stripe promotion-code foundation for new learners.",
+      description:
+        "Optional Stripe promotion-code foundation for new learners.",
       discountType: "PERCENT",
       percentOff: 10,
       stripePromotionCodeId: promotionCodeId,
@@ -161,14 +167,14 @@ async function main() {
 
   await prisma.test.create({
     data: {
-      title: "Listening Practice Test 1",
+      title: "IELTS Listening Mock Test 1",
       slug: listeningSlug,
       description:
-        "A demo IELTS Listening test with four parts, local audio placeholders, and original sample questions.",
+        "A complete four-part IELTS-style Listening mock with original audio, 40 questions, autosave, and estimated band scoring.",
       type: TestType.SECTION,
-      // Labelling questions need visual sources that the current question schema cannot store.
-      status: "DRAFT",
+      status: "PUBLISHED",
       durationMinutes: 30,
+      tags: ["listening", "Mock test", "academic"],
       createdById: admin.id,
       sections: {
         create: createListeningSeedParts().map((part) => ({
@@ -181,7 +187,7 @@ async function main() {
             create: {
               title: `${part.title} audio`,
               audioUrl: `/audio/listening-demo-part-${part.order}.wav`,
-              durationSec: 60,
+              durationSec: part.durationSec,
               transcript: part.transcript,
             },
           },
@@ -219,15 +225,14 @@ async function main() {
 
   await prisma.test.create({
     data: {
-      title: "Reading Practice Test 1",
+      title: "IELTS Academic Reading Mock Test 1",
       slug: readingSlug,
       description:
-        "A demo IELTS Reading test with three original passages and 40 database-backed questions.",
+        "A complete three-passage Academic Reading mock with 40 original questions, autosave, and estimated band scoring.",
       type: TestType.SECTION,
-      // Diagram and flow-chart questions remain non-publishable without their source content.
-      status: "DRAFT",
+      status: "PUBLISHED",
       durationMinutes: 60,
-      tags: ["academic", "practice", "demo"],
+      tags: ["reading", "Mock test", "academic"],
       createdById: admin.id,
       sections: {
         create: createReadingSeedPassages().map((passage) => ({
@@ -332,7 +337,9 @@ async function main() {
         status: "PUBLISHED",
         durationMinutes: Math.max(
           1,
-          Math.ceil((question.preparationSeconds + question.answerSeconds) / 60),
+          Math.ceil(
+            (question.preparationSeconds + question.answerSeconds) / 60,
+          ),
         ),
         tags: ["speaking", `part-${question.part}`, question.topic],
         createdById: admin.id,
@@ -342,7 +349,10 @@ async function main() {
             instructions: question.prompt,
             skill: SkillType.SPEAKING,
             order: 1,
-            durationMinutes: Math.max(1, Math.ceil(question.answerSeconds / 60)),
+            durationMinutes: Math.max(
+              1,
+              Math.ceil(question.answerSeconds / 60),
+            ),
             speakingQuestions: {
               create: {
                 title: question.title,
@@ -500,8 +510,8 @@ function createMockTestSeeds() {
           durationMinutes: 30,
           audio: {
             title: "Community learning centre enquiry",
-            audioUrl: "/audio/listening-demo-part-1.wav",
-            durationSec: 60,
+            audioUrl: "/audio/full-mock-listening.wav",
+            durationSec: 15,
             transcript:
               "A caller asks about weekend workshops at a community learning centre. The receptionist explains that the photography class starts at 9:30, the fee is 18 pounds, and the room is on the second floor.",
           },
@@ -515,7 +525,8 @@ function createMockTestSeeds() {
               difficulty: "EASY",
               order: 1,
               correctAnswer: "9:30|nine thirty|9.30",
-              explanation: "The receptionist says the photography class starts at 9:30.",
+              explanation:
+                "The receptionist says the photography class starts at 9:30.",
               options: [],
             },
             {
@@ -524,7 +535,8 @@ function createMockTestSeeds() {
               difficulty: "EASY",
               order: 2,
               correctAnswer: "18 pounds|eighteen pounds|18",
-              explanation: "The fee mentioned for the weekend workshop is 18 pounds.",
+              explanation:
+                "The fee mentioned for the weekend workshop is 18 pounds.",
               options: [],
             },
             {
@@ -533,7 +545,8 @@ function createMockTestSeeds() {
               difficulty: "MEDIUM",
               order: 3,
               correctAnswer: "Second floor",
-              explanation: "The receptionist says the room is on the second floor.",
+              explanation:
+                "The receptionist says the room is on the second floor.",
               options: [
                 { text: "Ground floor", isCorrect: false },
                 { text: "Second floor", isCorrect: true },
@@ -572,7 +585,8 @@ function createMockTestSeeds() {
               ],
             },
             {
-              prompt: "Which group made evening workshops especially popular in one district?",
+              prompt:
+                "Which group made evening workshops especially popular in one district?",
               questionType: "SHORT_ANSWER",
               difficulty: "MEDIUM",
               order: 2,
@@ -586,7 +600,8 @@ function createMockTestSeeds() {
               questionType: "SENTENCE_COMPLETION",
               difficulty: "MEDIUM",
               order: 3,
-              correctAnswer: "calm spaces|silent study areas|focused reading rooms",
+              correctAnswer:
+                "calm spaces|silent study areas|focused reading rooms",
               explanation:
                 "The passage links students and remote workers to calm, silent study spaces.",
               options: [],
@@ -620,7 +635,8 @@ function createMockTestSeeds() {
         },
         {
           title: "Speaking",
-          instructions: "Answer the examiner question and add a transcript for scoring.",
+          instructions:
+            "Answer the examiner question and add a transcript for scoring.",
           skill: SkillType.SPEAKING,
           order: 4,
           durationMinutes: 14,
@@ -629,7 +645,8 @@ function createMockTestSeeds() {
           writing: null,
           speaking: {
             title: "Speaking Part 2 - A useful skill",
-            prompt: "Describe a useful skill you would like to improve in the next year.",
+            prompt:
+              "Describe a useful skill you would like to improve in the next year.",
             cuePoints: [
               "what the skill is",
               "why you want to improve it",
@@ -666,8 +683,8 @@ function createMockTestSeeds() {
           durationMinutes: 5,
           audio: {
             title: "Study group announcement",
-            audioUrl: "/audio/listening-demo-part-2.wav",
-            durationSec: 60,
+            audioUrl: "/audio/diagnostic-listening.wav",
+            durationSec: 8,
             transcript:
               "A tutor announces that the study group will meet on Thursday in Room 14 and students should bring a printed article.",
           },
@@ -681,7 +698,8 @@ function createMockTestSeeds() {
               difficulty: "EASY",
               order: 1,
               correctAnswer: "Thursday",
-              explanation: "The announcement says the study group will meet on Thursday.",
+              explanation:
+                "The announcement says the study group will meet on Thursday.",
               options: [],
             },
             {
@@ -711,7 +729,8 @@ function createMockTestSeeds() {
           speaking: null,
           questions: [
             {
-              prompt: "The project began because residents wanted a cleaner shared space.",
+              prompt:
+                "The project began because residents wanted a cleaner shared space.",
               questionType: "TRUE_FALSE_NOT_GIVEN",
               difficulty: "EASY",
               order: 1,
@@ -729,7 +748,8 @@ function createMockTestSeeds() {
               difficulty: "EASY",
               order: 2,
               correctAnswer: "thirty|30",
-              explanation: "The passage says the group had grown to thirty volunteers.",
+              explanation:
+                "The passage says the group had grown to thirty volunteers.",
               options: [],
             },
           ],
@@ -809,7 +829,8 @@ function createSpeakingSeedQuestions() {
       difficulty: "MEDIUM",
       preparationSeconds: 0,
       answerSeconds: 60,
-      prompt: "Is there a daily habit that helps you study or work more effectively?",
+      prompt:
+        "Is there a daily habit that helps you study or work more effectively?",
       cuePoints: [] as string[],
       sampleAnswer:
         "Yes. Before I start studying, I write down the three most important things I need to finish. This only takes a minute, but it stops me from moving between tasks without completing anything. I usually begin with the most difficult item while I still have plenty of energy. As a result, my study sessions are more focused and less stressful.",
@@ -822,7 +843,8 @@ function createSpeakingSeedQuestions() {
       difficulty: "MEDIUM",
       preparationSeconds: 60,
       answerSeconds: 120,
-      prompt: "Describe a useful skill that you learned outside a school or university class.",
+      prompt:
+        "Describe a useful skill that you learned outside a school or university class.",
       cuePoints: [
         "what the skill was",
         "when and why you learned it",
@@ -840,7 +862,8 @@ function createSpeakingSeedQuestions() {
       difficulty: "MEDIUM",
       preparationSeconds: 60,
       answerSeconds: 120,
-      prompt: "Describe a public place in your town or city that you enjoy visiting.",
+      prompt:
+        "Describe a public place in your town or city that you enjoy visiting.",
       cuePoints: [
         "where it is",
         "what it looks like",
@@ -872,7 +895,8 @@ function createSpeakingSeedQuestions() {
       difficulty: "HARD",
       preparationSeconds: 0,
       answerSeconds: 120,
-      prompt: "Why are public spaces important when cities are growing quickly?",
+      prompt:
+        "Why are public spaces important when cities are growing quickly?",
       cuePoints: [] as string[],
       sampleAnswer:
         "Public spaces are important because rapid growth can make a city crowded and socially fragmented. Parks, libraries, and pedestrian areas give residents somewhere to meet without having to spend money, which supports a sense of community. Green spaces also reduce heat and provide room for exercise, while public buildings can offer services to people who lack space or technology at home. The difficulty is that land becomes more valuable as a city expands. Local authorities therefore need to protect suitable sites early, before every available area is used for housing or commercial development.",
@@ -957,7 +981,12 @@ function createReadingSeedPassages() {
           "discussion",
           "NOTE_COMPLETION",
         ),
-        rq(7, "High-use books are often kept close to ____ rooms.", "teaching", "SHORT_ANSWER"),
+        rq(
+          7,
+          "High-use books are often kept close to ____ rooms.",
+          "teaching",
+          "SHORT_ANSWER",
+        ),
         rq(
           8,
           "Match paragraph A with the heading: changing expectations for libraries.",
@@ -976,8 +1005,18 @@ function createReadingSeedPassages() {
           "C",
           "MATCHING_HEADINGS",
         ),
-        rq(11, "Table: traditional role - printed ____.", "collections", "TABLE_COMPLETION"),
-        rq(12, "Table: new role - research ____.", "planning", "TABLE_COMPLETION"),
+        rq(
+          11,
+          "Table: traditional role - printed ____.",
+          "collections",
+          "TABLE_COMPLETION",
+        ),
+        rq(
+          12,
+          "Table: new role - research ____.",
+          "planning",
+          "TABLE_COMPLETION",
+        ),
         rmc(
           13,
           "What is the writer's main point about modern campus libraries?",
@@ -1035,19 +1074,29 @@ function createReadingSeedPassages() {
           "lines",
           "SUMMARY_COMPLETION",
         ),
-        rq(20, "Young trees need protection from ____.", "traffic", "NOTE_COMPLETION"),
-        rq(21, "Roots may fail when tree pits are too ____.", "narrow", "NOTE_COMPLETION"),
+        rq(
+          20,
+          "Young trees need protection from ____.",
+          "traffic",
+          "NOTE_COMPLETION",
+        ),
+        rq(
+          21,
+          "Roots may fail when tree pits are too ____.",
+          "narrow",
+          "NOTE_COMPLETION",
+        ),
         rq(
           22,
           "Salt on winter roads can affect species ____.",
           "selection",
-          "FLOW_CHART_COMPLETION",
+          "SENTENCE_COMPLETION",
         ),
         rq(
           23,
           "Temperature maps help identify public transport ____ that need shade.",
           "stops",
-          "FLOW_CHART_COMPLETION",
+          "SENTENCE_COMPLETION",
         ),
         rq(
           24,
@@ -1132,18 +1181,28 @@ function createReadingSeedPassages() {
         ),
         rq(
           35,
-          "Flow-chart: company cooperation leads to shared training ____.",
+          "Company cooperation can lead to shared training ____.",
           "centres",
-          "FLOW_CHART_COMPLETION",
+          "SENTENCE_COMPLETION",
         ),
         rq(
           36,
-          "Diagram label: relationship between education and ____.",
+          "Successful schemes require trust between education and ____.",
           "industry",
-          "DIAGRAM_LABELLING",
+          "SENTENCE_COMPLETION",
         ),
-        rq(37, "Small firms may find the ____ difficult.", "paperwork", "SHORT_ANSWER"),
-        rq(38, "Joint standards make qualifications more ____.", "portable", "SHORT_ANSWER"),
+        rq(
+          37,
+          "Small firms may find the ____ difficult.",
+          "paperwork",
+          "SHORT_ANSWER",
+        ),
+        rq(
+          38,
+          "Joint standards make qualifications more ____.",
+          "portable",
+          "SHORT_ANSWER",
+        ),
         rq(
           39,
           "The writer says apprenticeships are simply a cheaper university degree.",
@@ -1191,12 +1250,18 @@ function rq(
     correctAnswer,
     questionType,
     difficulty: order < 14 ? "EASY" : order < 27 ? "MEDIUM" : "HARD",
-    explanation: "The answer can be verified from the relevant paragraph in the passage.",
+    explanation:
+      "The answer can be verified from the relevant paragraph in the passage.",
     options: [],
   };
 }
 
-function rmc(order: number, prompt: string, correctAnswer: string, options: string[]) {
+function rmc(
+  order: number,
+  prompt: string,
+  correctAnswer: string,
+  options: string[],
+) {
   return {
     order,
     prompt,
@@ -1204,7 +1269,10 @@ function rmc(order: number, prompt: string, correctAnswer: string, options: stri
     questionType: "MULTIPLE_CHOICE",
     difficulty: order < 27 ? "MEDIUM" : "HARD",
     explanation: "Choose the option that best matches the writer's meaning.",
-    options: options.map((text) => ({ text, isCorrect: text === correctAnswer })),
+    options: options.map((text) => ({
+      text,
+      isCorrect: text === correctAnswer,
+    })),
   };
 }
 
@@ -1213,16 +1281,27 @@ function createListeningSeedParts() {
     {
       title: "Part 1",
       order: 1,
+      durationSec: 77,
       instructions:
         "Questions 1-10. Complete the notes about a community course booking. Write no more than two words or a number for each answer.",
       transcript:
-        "A caller asks about evening courses at a community centre and books a place on a photography course.",
+        "Receptionist: Good afternoon, Westbridge Community Centre. How can I help? Caller: I would like to join one of your evening courses. I saw something about photography. Receptionist: Yes, Introduction to Photography is open for bookings. It begins on September the fourteenth, and the class starts at six thirty p.m. Caller: That sounds ideal. How much does it cost? Receptionist: The total fee is eighty-five pounds. You do not need professional equipment, but every student should bring a digital camera. Caller: Fine. Who teaches the course? Receptionist: The tutor is Helen Morgan. That is M-O-R-G-A-N. The class meets in room two hundred and four. Caller: Is the centre easy to reach by bus? Receptionist: Yes. The nearest stop is on King Street, directly opposite the centre. I can reserve your place now. Your booking reference is P-C-one-seven. Caller: Thank you. When do I need to pay? Receptionist: Payment must be made by Friday to keep the booking.",
       questions: [
-        q(1, "Name of course selected: Introduction to ____", "photography", "FORM_COMPLETION"),
+        q(
+          1,
+          "Name of course selected: Introduction to ____",
+          "photography",
+          "FORM_COMPLETION",
+        ),
         q(2, "Course begins on: ____ 14", "September", "FORM_COMPLETION"),
         q(3, "Class time: ____ p.m.", "6:30|6.30", "FORM_COMPLETION"),
         q(4, "Total fee: GBP ____", "85", "FORM_COMPLETION"),
-        q(5, "Students should bring a ____ camera.", "digital", "FORM_COMPLETION"),
+        q(
+          5,
+          "Students should bring a ____ camera.",
+          "digital",
+          "FORM_COMPLETION",
+        ),
         q(6, "Tutor's surname: ____", "Morgan", "FORM_COMPLETION"),
         q(7, "Room number: ____", "204", "FORM_COMPLETION"),
         q(8, "Nearest bus stop: ____ Street", "King", "FORM_COMPLETION"),
@@ -1233,75 +1312,155 @@ function createListeningSeedParts() {
     {
       title: "Part 2",
       order: 2,
-      instructions: "Questions 11-20. Answer questions about a short talk on a new public library.",
+      durationSec: 61,
+      instructions:
+        "Questions 11-20. Answer questions about a short talk on a new public library.",
       transcript:
-        "A guide introduces the renovated library and explains the facilities on each floor.",
+        "Welcome to the new Riverside Library. The building reopened last week after eighteen months of renovation. On the ground floor, families will find the children's area beside the indoor garden. Study rooms can be reserved through our online system before you arrive. The local history collection is on the second floor, where staff can help with family research. Our media room is on the first floor. Please remember its main rule: headphones must be used for all audio and video. The cafe closes at five p.m., although the rest of the library stays open until eight. We run free workshops on Saturday mornings, and the quiet zone now contains thirty-two desks. If you need directions, the information desk is opposite the main entrance. After five p.m., visitors should leave through the east exit because the cafe entrance will be locked.",
       questions: [
-        q(11, "The library reopened after ____ months of renovation.", "18", "NOTE_COMPLETION"),
-        q(12, "The children's area is beside the ____ garden.", "indoor", "NOTE_COMPLETION"),
+        q(
+          11,
+          "The library reopened after ____ months of renovation.",
+          "18",
+          "NOTE_COMPLETION",
+        ),
+        q(
+          12,
+          "The children's area is beside the ____ garden.",
+          "indoor",
+          "NOTE_COMPLETION",
+        ),
         q(
           13,
           "Visitors can reserve study rooms using the ____ system.",
           "online",
           "NOTE_COMPLETION",
         ),
-        mc(14, "Which floor contains the local history collection?", "Second floor", [
-          "Ground floor",
-          "First floor",
+        mc(
+          14,
+          "Which floor contains the local history collection?",
           "Second floor",
-        ]),
-        mc(15, "What is the main rule in the media room?", "Headphones must be used", [
-          "Phones must be switched off",
+          ["Ground floor", "First floor", "Second floor"],
+        ),
+        mc(
+          15,
+          "What is the main rule in the media room?",
           "Headphones must be used",
-          "Food is not allowed anywhere",
-        ]),
+          [
+            "Phones must be switched off",
+            "Headphones must be used",
+            "Food is not allowed anywhere",
+          ],
+        ),
         q(16, "The cafe closes at ____ p.m.", "5", "NOTE_COMPLETION"),
-        q(17, "Free workshops are held on ____ mornings.", "Saturday", "NOTE_COMPLETION"),
+        q(
+          17,
+          "Free workshops are held on ____ mornings.",
+          "Saturday",
+          "NOTE_COMPLETION",
+        ),
         q(18, "The quiet zone has ____ desks.", "32", "TABLE_COMPLETION"),
-        q(19, "Map label A: ____ desk", "information", "MAP_LABELLING"),
-        q(20, "Map label B: ____ exit", "east", "MAP_LABELLING"),
+        q(
+          19,
+          "The ____ desk is opposite the main entrance.",
+          "information",
+          "NOTE_COMPLETION",
+        ),
+        q(
+          20,
+          "After 5 p.m., visitors should use the ____ exit.",
+          "east",
+          "NOTE_COMPLETION",
+        ),
       ],
     },
     {
       title: "Part 3",
       order: 3,
+      durationSec: 78,
       instructions:
         "Questions 21-30. Listen to two students discussing a research project and complete the tasks.",
       transcript:
-        "Two students discuss their research into urban gardens and divide tasks for the next stage.",
+        "Maya: We should review our urban gardens project before meeting the tutor. Leo: Good idea. I think choosing urban gardens was sensible because the topic links several course themes, especially planning, health, and community life. Maya: Yes, but our first questionnaire was weak. Some questions were unclear, so the answers were difficult to compare. Leo: We can revise it after we interview the garden coordinator next week. Maya: For the results, shall we arrange the data in a comparison chart? Leo: That will be clearer. We should also divide the remaining work. I will prepare the literature review if you can edit the presentation slides. Maya: Agreed. The tutor also said we need more evidence about social benefits, not only environmental ones. Leo: Right. The final report should be two thousand five hundred words, so we have enough space. Maya: We should include the rainwater system in the case study, especially the water tank. Leo: I will photograph it tomorrow. Our next meeting is in the computer lab on Tuesday, isn't it? Maya: Yes, at eleven.",
       questions: [
-        mc(21, "Why did the students choose urban gardens?", "They link several course themes", [
-          "They are easy to photograph",
+        mc(
+          21,
+          "Why did the students choose urban gardens?",
           "They link several course themes",
-          "They have already collected data",
-        ]),
-        mc(22, "What problem did their first questionnaire have?", "Some questions were unclear", [
-          "Too few people answered",
+          [
+            "They are easy to photograph",
+            "They link several course themes",
+            "They have already collected data",
+          ],
+        ),
+        mc(
+          22,
+          "What problem did their first questionnaire have?",
           "Some questions were unclear",
-          "The topic was too broad",
-        ]),
+          [
+            "Too few people answered",
+            "Some questions were unclear",
+            "The topic was too broad",
+          ],
+        ),
         q(
           23,
           "They will interview the garden ____ next week.",
           "coordinator",
           "SENTENCE_COMPLETION",
         ),
-        q(24, "The data will be arranged in a ____ chart.", "comparison", "TABLE_COMPLETION"),
-        q(25, "Matching: Student A will prepare the ____ review.", "literature", "MATCHING"),
-        q(26, "Matching: Student B will edit the ____ slides.", "presentation", "MATCHING"),
-        q(27, "They need more evidence about ____ benefits.", "social", "NOTE_COMPLETION"),
-        q(28, "The final report should be ____ words.", "2500|2,500", "SHORT_ANSWER"),
-        q(29, "Diagram label C: ____ tank", "water", "DIAGRAM_LABELLING"),
-        q(30, "Their next meeting is in the ____ lab.", "computer", "NOTE_COMPLETION"),
+        q(
+          24,
+          "The data will be arranged in a ____ chart.",
+          "comparison",
+          "TABLE_COMPLETION",
+        ),
+        q(
+          25,
+          "Matching: Student A will prepare the ____ review.",
+          "literature",
+          "MATCHING",
+        ),
+        q(
+          26,
+          "Matching: Student B will edit the ____ slides.",
+          "presentation",
+          "MATCHING",
+        ),
+        q(
+          27,
+          "They need more evidence about ____ benefits.",
+          "social",
+          "NOTE_COMPLETION",
+        ),
+        q(
+          28,
+          "The final report should be ____ words.",
+          "2500|2,500",
+          "SHORT_ANSWER",
+        ),
+        q(
+          29,
+          "The case study includes a ____ tank.",
+          "water",
+          "NOTE_COMPLETION",
+        ),
+        q(
+          30,
+          "Their next meeting is in the ____ lab.",
+          "computer",
+          "NOTE_COMPLETION",
+        ),
       ],
     },
     {
       title: "Part 4",
       order: 4,
+      durationSec: 65,
       instructions:
         "Questions 31-40. Complete the lecture notes about sustainable building materials.",
       transcript:
-        "A lecturer explains how sustainable materials are selected for modern public buildings.",
+        "Today's lecture focuses on building materials with low environmental impact. We will begin with bamboo. It grows quickly because it has a dense root system, which produces new stems without replanting. Recycled steel is another useful option because it reduces demand for raw ore. Straw panels can perform well, but moisture control is their main technical challenge. Cork is commonly used for flooring because it is soft, durable, and renewable. Sheep wool is used inside walls to improve insulation. In public buildings, designers sometimes include a green wall to support plants and reduce heat. Researchers then measure indoor air quality to check the effect of these choices. One case study we will discuss is a community building in Bristol. When you compare materials, do not consider only their purchase price. Check the full life cycle, from production and transport to reuse or disposal.",
       questions: [
         q(
           31,
@@ -1309,13 +1468,48 @@ function createListeningSeedParts() {
           "environmental",
           "NOTE_COMPLETION",
         ),
-        q(32, "Bamboo grows quickly because of its ____ root system.", "dense", "NOTE_COMPLETION"),
-        q(33, "Recycled steel reduces demand for raw ____.", "ore", "SENTENCE_COMPLETION"),
-        q(34, "The main issue with straw panels is ____ control.", "moisture", "NOTE_COMPLETION"),
-        q(35, "Table: cork is commonly used for ____.", "flooring", "TABLE_COMPLETION"),
-        q(36, "Table: sheep wool improves ____.", "insulation", "TABLE_COMPLETION"),
-        q(37, "Plan label D: ____ wall", "green", "PLAN_LABELLING"),
-        q(38, "Researchers measure indoor ____ quality.", "air", "SHORT_ANSWER"),
+        q(
+          32,
+          "Bamboo grows quickly because of its ____ root system.",
+          "dense",
+          "NOTE_COMPLETION",
+        ),
+        q(
+          33,
+          "Recycled steel reduces demand for raw ____.",
+          "ore",
+          "SENTENCE_COMPLETION",
+        ),
+        q(
+          34,
+          "The main issue with straw panels is ____ control.",
+          "moisture",
+          "NOTE_COMPLETION",
+        ),
+        q(
+          35,
+          "Table: cork is commonly used for ____.",
+          "flooring",
+          "TABLE_COMPLETION",
+        ),
+        q(
+          36,
+          "Table: sheep wool improves ____.",
+          "insulation",
+          "TABLE_COMPLETION",
+        ),
+        q(
+          37,
+          "Some public buildings include a ____ wall.",
+          "green",
+          "NOTE_COMPLETION",
+        ),
+        q(
+          38,
+          "Researchers measure indoor ____ quality.",
+          "air",
+          "SHORT_ANSWER",
+        ),
         q(39, "The case study building is in ____.", "Bristol", "SHORT_ANSWER"),
         q(
           40,
@@ -1349,12 +1543,18 @@ function q(
     correctAnswer,
     questionType,
     difficulty: order < 21 ? "EASY" : order < 31 ? "MEDIUM" : "HARD",
-    explanation: "The answer is stated directly in the relevant part of the audio.",
+    explanation:
+      "The answer is stated directly in the relevant part of the audio.",
     options: [],
   };
 }
 
-function mc(order: number, prompt: string, correctAnswer: string, options: string[]) {
+function mc(
+  order: number,
+  prompt: string,
+  correctAnswer: string,
+  options: string[],
+) {
   return {
     order,
     prompt,
@@ -1362,7 +1562,10 @@ function mc(order: number, prompt: string, correctAnswer: string, options: strin
     questionType: "MULTIPLE_CHOICE",
     difficulty: "MEDIUM",
     explanation: "Choose the option that matches the speaker's exact meaning.",
-    options: options.map((text) => ({ text, isCorrect: text === correctAnswer })),
+    options: options.map((text) => ({
+      text,
+      isCorrect: text === correctAnswer,
+    })),
   };
 }
 

@@ -1,3 +1,4 @@
+import { SPEAKING_ENABLED } from "@/constants/speaking";
 import {
   AttemptStatus,
   ContentStatus,
@@ -212,6 +213,20 @@ export async function getMockTestForRunner(input: {
 
   if (!test) return { test: null, attempt: null };
 
+  // While Speaking is paused, mocks run without their Speaking sections and
+  // the timer drops the time those sections would have used.
+  if (!SPEAKING_ENABLED) {
+    const speakingMinutes = test.sections
+      .filter((section) => section.skill === SkillType.SPEAKING)
+      .reduce((sum, section) => sum + (section.durationMinutes ?? 0), 0);
+    test.sections = test.sections.filter(
+      (section) => section.skill !== SkillType.SPEAKING,
+    );
+    if (test.durationMinutes != null) {
+      test.durationMinutes = Math.max(test.durationMinutes - speakingMinutes, 1);
+    }
+  }
+
   const attempt = await startOrResumeMockAttempt({
     userId: input.userId,
     testId: test.id,
@@ -325,7 +340,7 @@ export async function saveMockAttempt(input: MockSaveInput) {
     }
   }
 
-  if (input.speaking?.questionId) {
+  if (SPEAKING_ENABLED && input.speaking?.questionId) {
     const question = await prisma.speakingQuestion.findFirst({
       where: { id: input.speaking.questionId, section: { testId: input.testId } },
       select: { id: true },
@@ -418,7 +433,10 @@ export async function submitMockAttempt(input: MockSaveInput) {
   );
 
   const writing = scoreWriting(loaded.writingSubmissions[0]?.content ?? "");
-  const speaking = scoreSpeaking(loaded.speakingSubmissions[0]?.transcript ?? "");
+  // Speaking is left out of the overall band while the section is paused.
+  const speaking = SPEAKING_ENABLED
+    ? scoreSpeaking(loaded.speakingSubmissions[0]?.transcript ?? "")
+    : null;
   const skillScores = buildSkillScores(scoreRows, writing, speaking);
   const bands = skillScores.map((score) => score.band);
   const overallBand = roundToHalf(bands.reduce((sum, band) => sum + band, 0) / bands.length);
@@ -454,7 +472,7 @@ export async function submitMockAttempt(input: MockSaveInput) {
         listeningScore: scoreRows.listening.band,
         readingScore: scoreRows.reading.band,
         writingScore: writing.band,
-        speakingScore: speaking.band,
+        speakingScore: speaking?.band ?? null,
         strongAreas: analysis.strongAreas,
         weakAreas: analysis.weakAreas,
         recommendations: analysis.recommendations,
@@ -468,7 +486,7 @@ export async function submitMockAttempt(input: MockSaveInput) {
         listeningScore: scoreRows.listening.band,
         readingScore: scoreRows.reading.band,
         writingScore: writing.band,
-        speakingScore: speaking.band,
+        speakingScore: speaking?.band ?? null,
         strongAreas: analysis.strongAreas,
         weakAreas: analysis.weakAreas,
         recommendations: analysis.recommendations,
@@ -486,7 +504,9 @@ export async function submitMockAttempt(input: MockSaveInput) {
       scoredAnswers: scoreRows.answers,
     }),
     finalizeWritingEvaluation(input.userId, loaded.writingSubmissions[0], writing),
-    finalizeSpeakingEvaluation(input.userId, loaded.speakingSubmissions[0], speaking),
+    speaking
+      ? finalizeSpeakingEvaluation(input.userId, loaded.speakingSubmissions[0], speaking)
+      : Promise.resolve(null),
     loaded.test.type === TestType.DIAGNOSTIC
       ? prisma.profile.upsert({
           where: { userId: input.userId },
@@ -731,9 +751,9 @@ function summarizeObjectiveSkill(answers: ScoredObjectiveAnswer[], skill: SkillT
 function buildSkillScores(
   scoreRows: ReturnType<typeof scoreObjectiveSections>,
   writing: ReturnType<typeof scoreWriting>,
-  speaking: ReturnType<typeof scoreSpeaking>,
+  speaking: ReturnType<typeof scoreSpeaking> | null,
 ): SkillScore[] {
-  return [
+  const scores: SkillScore[] = [
     {
       ...scoreRows.listening,
       summary: `${scoreRows.listening.rawScore}/${scoreRows.listening.totalQuestions} correct`,
@@ -748,13 +768,16 @@ function buildSkillScores(
       band: writing.band,
       summary: writing.summary,
     },
-    {
+  ];
+  if (speaking) {
+    scores.push({
       skill: SkillType.SPEAKING,
       label: "Speaking",
       band: speaking.band,
       summary: speaking.summary,
-    },
-  ];
+    });
+  }
+  return scores;
 }
 
 function scoreWriting(content: string) {

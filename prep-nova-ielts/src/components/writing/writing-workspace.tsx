@@ -896,7 +896,7 @@ export function WritingWorkspace({
               >
                 <PrepNovaIcon
                   name="fullscreen"
-                  className="h-4 w-4 text-writing"
+                  className="h-4 w-4 text-writing-strong"
                 />
                 Zoom
               </button>

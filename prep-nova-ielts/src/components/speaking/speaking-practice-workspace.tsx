@@ -596,7 +596,7 @@ export function SpeakingPracticeWorkspace({
         <div className="mx-auto grid max-w-[1440px] gap-3 px-4 py-3 sm:px-6">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div>
-              <p className="text-sm font-medium text-speaking">
+              <p className="text-sm font-medium text-speaking-strong">
                 Speaking practice
               </p>
               <h1 className="text-lg font-semibold text-foreground">
@@ -605,7 +605,7 @@ export function SpeakingPracticeWorkspace({
             </div>
             <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
               <span className="inline-flex items-center gap-1 font-medium text-foreground">
-                <PrepNovaIcon name="timer" className="h-4 w-4 text-speaking" />
+                <PrepNovaIcon name="timer" className="h-4 w-4 text-speaking-strong" />
                 {formatTime(recordingSeconds)} /{" "}
                 {formatTime(question.answerSeconds)}
               </span>
@@ -717,7 +717,7 @@ export function SpeakingPracticeWorkspace({
                     <span className="h-7 w-7 rounded-full bg-white/45 blur-[1px]" />
                   </span>
                   <div>
-                    <p className="text-sm font-semibold text-speaking">
+                    <p className="text-sm font-semibold text-speaking-strong">
                       AI examiner
                     </p>
                     <p className="text-xs text-muted-foreground">
@@ -785,7 +785,7 @@ export function SpeakingPracticeWorkspace({
                 <p className="inline-flex items-center gap-2 text-sm font-medium text-foreground">
                   <PrepNovaIcon
                     name="check"
-                    className="h-4 w-4 text-speaking"
+                    className="h-4 w-4 text-speaking-strong"
                   />
                   Preparation complete. Start speaking when ready.
                 </p>

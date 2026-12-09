@@ -204,6 +204,7 @@ model StripeWebhookEvent {
 }
 
 model Test {
+  authoring       Json?
   id              String        @id @default(cuid())
   title           String
   slug            String        @unique
@@ -222,6 +223,7 @@ model Test {
 }
 
 model TestSection {
+  questionGroups    Json?
   id                String             @id @default(cuid())
   testId            String
   skill             SkillType
@@ -242,6 +244,7 @@ model TestSection {
 }
 
 model Question {
+  scoring            Json?
   id                 String            @id @default(cuid())
   sectionId          String
   readingPassageId   String?
@@ -343,6 +346,8 @@ model TestResult {
 }
 
 model ListeningAudio {
+  startSec    Float?   @default(0)
+  endSec      Float?
   id          String      @id @default(cuid())
   sectionId   String      @unique
   title       String?
@@ -777,4 +782,26 @@ enum NotificationType {
   SUCCESS
   WARNING
   BILLING
+}
+
+model ImportJob {
+  id        String   @id @default(cuid())
+  ownerId   String
+  filename  String
+  hash      String
+  pdf       Bytes
+  answerPdf Bytes?
+  status    String   @default("queued")
+  page      Int      @default(0)
+  pageCount Int      @default(0)
+  progress  Int      @default(0)
+  document  Json?
+  error     String?
+  testId    String?
+  revision  Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([ownerId, hash])
+  @@index([ownerId, updatedAt])
 }

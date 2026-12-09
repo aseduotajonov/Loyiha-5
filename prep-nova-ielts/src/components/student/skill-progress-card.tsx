@@ -54,21 +54,21 @@ const skillAccents = {
   LISTENING: {
     border: "border-t-listening",
     dot: "bg-listening",
-    badge: "bg-listening-subtle text-listening",
+    badge: "bg-listening-subtle text-listening-strong",
   },
   READING: {
     border: "border-t-reading",
     dot: "bg-reading",
-    badge: "bg-reading-subtle text-reading",
+    badge: "bg-reading-subtle text-reading-strong",
   },
   WRITING: {
     border: "border-t-writing",
     dot: "bg-writing",
-    badge: "bg-writing-subtle text-writing",
+    badge: "bg-writing-subtle text-writing-strong",
   },
   SPEAKING: {
     border: "border-t-speaking",
     dot: "bg-speaking",
-    badge: "bg-speaking-subtle text-speaking",
+    badge: "bg-speaking-subtle text-speaking-strong",
   },
 } as const;

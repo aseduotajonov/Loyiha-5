@@ -1,3 +1,4 @@
+import { studentGroups, studentScoring } from "@/lib/ielts/student";
 import { notFound } from "next/navigation";
 import { ListeningTestRunner } from "@/components/listening/listening-test-runner";
 import { getListeningTestForAttempt } from "@/lib/listening";
@@ -8,10 +9,15 @@ type ListeningAttemptPageProps = {
   params: Promise<{ id: string }>;
 };
 
-export default async function ListeningAttemptPage({ params }: ListeningAttemptPageProps) {
+export default async function ListeningAttemptPage({
+  params,
+}: ListeningAttemptPageProps) {
   const session = await requireAuth();
   const { id } = await params;
-  const { test, latestAttempt } = await getListeningTestForAttempt(id, session.user.id);
+  const { test, latestAttempt } = await getListeningTestForAttempt(
+    id,
+    session.user.id,
+  );
 
   if (!test) {
     notFound();
@@ -33,9 +39,13 @@ export default async function ListeningAttemptPage({ params }: ListeningAttemptP
             ? {
                 title: section.listeningAudio.title ?? section.title,
                 url: section.listeningAudio.audioUrl,
+                start: section.listeningAudio.startSec ?? 0,
+                end: section.listeningAudio.endSec,
               }
             : null,
+          groups: studentGroups(section.questionGroups),
           questions: section.questions.map((question) => ({
+            authored: studentScoring(question.scoring),
             id: question.id,
             prompt: question.prompt,
             questionType: question.questionType,

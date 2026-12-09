@@ -1,3 +1,7 @@
+import { checkIeltsAnswer } from "@/lib/ielts/answers";
+import { scoringMetadata } from "@/lib/ielts/student";
+import { documentSchema } from "@/lib/ielts/model";
+import { validateDocument } from "@/lib/ielts/validation";
 import {
   AttemptStatus,
   ContentStatus,
@@ -77,8 +81,10 @@ export function estimateListeningBand(rawScore: number) {
   return rawScore > 0 ? 2 : 0;
 }
 
-export async function getAdminListeningTests() {
+export async function getAdminListeningTests(page = 1) {
   return prisma.test.findMany({
+    take: 25,
+    skip: (Math.max(1, Math.floor(page)) - 1) * 25,
     where: {
       sections: {
         some: { skill: SkillType.LISTENING },
@@ -111,7 +117,10 @@ export async function getPublishedListeningTests(userId?: string) {
         none: {
           skill: SkillType.LISTENING,
           questions: {
-            some: { questionType: { in: unsupportedRichMediaTypes } },
+            some: {
+              questionType: { in: unsupportedRichMediaTypes },
+              scoring: { equals: Prisma.DbNull },
+            },
           },
         },
       },
@@ -150,7 +159,10 @@ export async function getListeningTestForAttempt(
           none: {
             skill: SkillType.LISTENING,
             questions: {
-              some: { questionType: { in: unsupportedRichMediaTypes } },
+              some: {
+                questionType: { in: unsupportedRichMediaTypes },
+                scoring: { equals: Prisma.DbNull },
+              },
             },
           },
         },
@@ -243,6 +255,15 @@ export async function updateListeningTest(
   testId: string,
   input: ListeningTestInput,
 ) {
+  const original = await prisma.test.findUnique({
+    where: { id: testId },
+    include: { _count: { select: { attempts: true } } },
+  });
+  if (original?._count.attempts)
+    return createListeningTest(
+      { ...input, status: "DRAFT", slug: null },
+      original.createdById ?? undefined,
+    );
   const slug = input.slug ? slugify(input.slug) : undefined;
 
   return prisma.$transaction(async (tx) => {
@@ -298,6 +319,11 @@ export async function updateListeningTest(
 }
 
 export async function deleteListeningTest(testId: string) {
+  if (await prisma.attempt.count({ where: { testId } }))
+    return prisma.test.update({
+      where: { id: testId },
+      data: { status: ContentStatus.ARCHIVED },
+    });
   return prisma.test.delete({ where: { id: testId } });
 }
 
@@ -306,10 +332,23 @@ export async function setListeningTestStatus(
   status: ContentStatus,
 ) {
   if (status === ContentStatus.PUBLISHED) {
+    const saved = await prisma.test.findUnique({
+      where: { id: testId },
+      select: { authoring: true },
+    });
+    if (saved?.authoring) {
+      const parsed = documentSchema.safeParse(saved.authoring);
+      if (
+        !parsed.success ||
+        validateDocument(parsed.data).some((w) => w.critical)
+      )
+        throw new QuestionCapabilityError();
+    }
     const unsupportedQuestion = await prisma.question.findFirst({
       where: {
         section: { testId, skill: SkillType.LISTENING },
         questionType: { in: unsupportedRichMediaTypes },
+        scoring: { equals: Prisma.DbNull },
       },
       select: { questionType: true },
     });
@@ -367,7 +406,10 @@ export async function saveListeningAttempt(input: {
               none: {
                 skill: SkillType.LISTENING,
                 questions: {
-                  some: { questionType: { in: unsupportedRichMediaTypes } },
+                  some: {
+                    questionType: { in: unsupportedRichMediaTypes },
+                    scoring: { equals: Prisma.DbNull },
+                  },
                 },
               },
             },
@@ -386,7 +428,10 @@ export async function saveListeningAttempt(input: {
               none: {
                 skill: SkillType.LISTENING,
                 questions: {
-                  some: { questionType: { in: unsupportedRichMediaTypes } },
+                  some: {
+                    questionType: { in: unsupportedRichMediaTypes },
+                    scoring: { equals: Prisma.DbNull },
+                  },
                 },
               },
             },
@@ -411,7 +456,10 @@ export async function saveListeningAttempt(input: {
           none: {
             skill: SkillType.LISTENING,
             questions: {
-              some: { questionType: { in: unsupportedRichMediaTypes } },
+              some: {
+                questionType: { in: unsupportedRichMediaTypes },
+                scoring: { equals: Prisma.DbNull },
+              },
             },
           },
         },
@@ -528,8 +576,14 @@ export async function submitListeningAttempt(input: {
     );
     const submittedValue = selectedOption?.text ?? answer?.textAnswer;
     const answered = Boolean(submittedValue?.trim());
-    const correct =
-      question.questionType === QuestionType.MULTIPLE_CHOICE && selectedOption
+    const metadata = scoringMetadata(question.scoring);
+    const correct = metadata
+      ? checkIeltsAnswer(
+          answer?.textAnswer,
+          metadata.accepted,
+          metadata.restriction,
+        )
+      : question.questionType === QuestionType.MULTIPLE_CHOICE && selectedOption
         ? selectedOption.isCorrect
         : isAnswerCorrect(submittedValue, question.correctAnswer);
 
@@ -604,7 +658,15 @@ export async function submitListeningAttempt(input: {
     ]);
   }
 
-  const bandScore = estimateListeningBand(rawScore);
+  const authoredTest = await prisma.test.findUnique({
+    where: { id: input.testId },
+    select: { authoring: true },
+  });
+  const authoring = documentSchema.safeParse(authoredTest?.authoring);
+  const bandScore =
+    authoring.success && questions.length !== 40
+      ? null
+      : estimateListeningBand(rawScore);
 
   const [updatedAttempt, result] = await prisma.$transaction([
     prisma.attempt.update({
@@ -622,14 +684,14 @@ export async function submitListeningAttempt(input: {
         totalScore: rawScore,
         bandScore,
         listeningScore: bandScore,
-        summary: `Listening raw score ${rawScore}/${questions.length}. Estimated band ${bandScore.toFixed(1)}.`,
+        summary: `Listening raw score ${rawScore}/${questions.length}. ${bandScore === null ? "Raw-score practice; no band estimate." : `Estimated band ${bandScore.toFixed(1)}.`}`,
       },
       create: {
         attemptId: attempt.id,
         totalScore: rawScore,
         bandScore,
         listeningScore: bandScore,
-        summary: `Listening raw score ${rawScore}/${questions.length}. Estimated band ${bandScore.toFixed(1)}.`,
+        summary: `Listening raw score ${rawScore}/${questions.length}. ${bandScore === null ? "Raw-score practice; no band estimate." : `Estimated band ${bandScore.toFixed(1)}.`}`,
       },
     }),
   ]);

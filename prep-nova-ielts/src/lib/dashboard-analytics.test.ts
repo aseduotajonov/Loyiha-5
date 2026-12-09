@@ -4,6 +4,7 @@ import {
   buildTrendSeries,
   calculateStudyStreak,
   getRecentBandChange,
+  getPointBandChange,
   selectComparableTrend,
   type DashboardTrendPoint,
 } from "@/lib/dashboard-analytics";
@@ -43,6 +44,18 @@ test("keeps only the latest comparable assessment cohort", () => {
   );
 });
 
+test("attempt changes exclude other assessment types and later results", () => {
+  const current = point("current", "2026-01-05T00:00:00Z", 6);
+  const history = [
+    point("earlier", "2026-01-01T00:00:00Z", 5),
+    point("different", "2026-01-04T00:00:00Z", 8, "reading:diagnostic"),
+    current,
+    point("later", "2026-01-06T00:00:00Z", 7),
+  ];
+  assert.equal(getPointBandChange(current, history), 1);
+  assert.equal(getPointBandChange(history[0], history), null);
+});
+
 test("does not imply a trend from one result", () => {
   const series = buildTrendSeries("reading", "Reading", [
     point("1", "2026-01-01T00:00:00.000Z", 6),
@@ -64,7 +77,10 @@ test("describes the change between recent comparable bands", () => {
 test("keeps a streak alive when the latest activity was yesterday", () => {
   const now = new Date("2026-08-06T12:00:00.000Z");
   const streak = calculateStudyStreak(
-    [new Date("2026-08-05T09:00:00.000Z"), new Date("2026-08-04T17:00:00.000Z")],
+    [
+      new Date("2026-08-05T09:00:00.000Z"),
+      new Date("2026-08-04T17:00:00.000Z"),
+    ],
     now,
   );
   assert.equal(streak, 2);

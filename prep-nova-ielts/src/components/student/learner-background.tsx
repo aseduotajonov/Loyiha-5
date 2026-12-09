@@ -44,11 +44,7 @@ const routeMatchers: Array<{
   { route: "ask-ai", matches: (path) => path.startsWith("/ask-ai") },
   { route: "help-center", matches: (path) => path.startsWith("/help") },
   { route: "account-plan", matches: (path) => path.startsWith("/billing") },
-  {
-    route: "settings",
-    matches: (path) =>
-      path.startsWith("/profile") || path.startsWith("/settings"),
-  },
+  { route: "settings", matches: (path) => path.startsWith("/profile") },
 ];
 
 export function LearnerBackground({ pathname }: { pathname: string }) {

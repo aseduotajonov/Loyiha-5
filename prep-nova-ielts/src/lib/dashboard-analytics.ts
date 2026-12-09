@@ -1,6 +1,8 @@
-export type DashboardTrendSkill = "overall" | "listening" | "reading" | "writing" | "speaking";
+export type DashboardTrendSkill =
+  "overall" | "listening" | "reading" | "writing" | "speaking";
 
-export type DashboardEvaluationMethod = "objective_conversion" | "ai" | "human" | "combined";
+export type DashboardEvaluationMethod =
+  "objective_conversion" | "ai" | "human" | "combined";
 
 export type DashboardConfidence = "high" | "medium" | "low";
 
@@ -27,9 +29,13 @@ export type DashboardTrendSeries = {
   comparisonLabel: string | null;
 };
 
-export function selectComparableTrend(points: DashboardTrendPoint[], limit = 8) {
+export function selectComparableTrend(
+  points: DashboardTrendPoint[],
+  limit = 8,
+) {
   const chronological = [...points].sort(
-    (left, right) => new Date(left.date).getTime() - new Date(right.date).getTime(),
+    (left, right) =>
+      new Date(left.date).getTime() - new Date(right.date).getTime(),
   );
   const latest = chronological.at(-1);
   if (!latest) return [];
@@ -61,6 +67,22 @@ export function getRecentBandChange(points: DashboardTrendPoint[]) {
   return roundToHalf(points.at(-1)!.band - points.at(-2)!.band);
 }
 
+// Compare only earlier results of the same skill and assessment type.
+export function getPointBandChange(
+  point: DashboardTrendPoint,
+  history: DashboardTrendPoint[],
+) {
+  const previous = history
+    .filter(
+      (item) =>
+        item.skill === point.skill &&
+        item.comparisonKey === point.comparisonKey &&
+        new Date(item.date).getTime() < new Date(point.date).getTime(),
+    )
+    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0];
+  return previous ? roundToHalf(point.band - previous.band) : null;
+}
+
 export function describeTrend(label: string, points: DashboardTrendPoint[]) {
   if (!points.length) {
     return `No comparable ${label.toLowerCase()} results are available yet.`;
@@ -71,8 +93,10 @@ export function describeTrend(label: string, points: DashboardTrendPoint[]) {
 
   const change = getRecentBandChange(points) ?? 0;
   const period = `across ${points.length} comparable results`;
-  if (change > 0) return `${label} improved by ${change.toFixed(1)} band ${period}.`;
-  if (change < 0) return `${label} decreased by ${Math.abs(change).toFixed(1)} band ${period}.`;
+  if (change > 0)
+    return `${label} improved by ${change.toFixed(1)} band ${period}.`;
+  if (change < 0)
+    return `${label} decreased by ${Math.abs(change).toFixed(1)} band ${period}.`;
   return `${label} remained stable at Band ${points.at(-1)!.band.toFixed(1)} ${period}.`;
 }
 
@@ -107,7 +131,9 @@ function roundToHalf(value: number) {
 }
 
 function startOfUtcDay(value: Date) {
-  return new Date(Date.UTC(value.getUTCFullYear(), value.getUTCMonth(), value.getUTCDate()));
+  return new Date(
+    Date.UTC(value.getUTCFullYear(), value.getUTCMonth(), value.getUTCDate()),
+  );
 }
 
 function toUtcDateKey(value: Date) {
