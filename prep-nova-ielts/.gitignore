@@ -1,0 +1,28 @@
+# Dependencies and framework/build output.
+/node_modules/
+/.next/
+/out/
+/tsconfig.tsbuildinfo
+
+# Local environment and database state. Keep these on disk, never in Git.
+/.env
+/.env.local
+/.env.*.local
+/.postgres/
+/.postgres.task.log
+
+# Generated QA/debug output.
+/dashboard-debug/
+/tmp/
+/playwright-report/
+/test-results/
+
+# Generated locally by prepare:ielts; use package-lock.json to reproduce.
+/public/ielts-vendor/
+
+# OS/editor noise.
+.DS_Store
+Thumbs.db
+
+# User-uploaded media (kept on disk, not in Git).
+/public/uploads/
