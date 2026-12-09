@@ -16,7 +16,7 @@ export default async function DiagnosticPage() {
   return (
     <StudentShell
       title="Focused Diagnostic"
-      description="Take a short four-skill IELTS diagnostic and save a current-band estimate to your dashboard."
+      description="Take a short IELTS diagnostic and save a current-band estimate to your dashboard."
     >
       <section className="grid gap-6 lg:grid-cols-[1fr_0.65fr]">
         <div className="grid gap-5">

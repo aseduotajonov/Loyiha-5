@@ -149,8 +149,7 @@ export function ProfileForm({ user, mode }: ProfileFormProps) {
             />
           </Field>
           <p className="rounded-xl bg-muted px-4 py-3 text-xs leading-5 text-muted-foreground">
-            Changing your email updates the address used to sign in. PrepNova
-            does not currently provide a profile-photo upload flow.
+            Changing your email also changes the address you use to sign in.
           </p>
         </div>
       ) : (

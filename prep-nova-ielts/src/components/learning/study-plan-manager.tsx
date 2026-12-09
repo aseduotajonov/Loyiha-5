@@ -250,8 +250,41 @@ export function StudyPlanManager({
     );
   }
 
+  const planEnded = plan.endDate
+    ? new Date(plan.endDate) < startOfToday()
+    : false;
+  const weekDone = weekTasks.filter((task) => task.status === "DONE").length;
+
   return (
     <div className="grid gap-6">
+      {planEnded ? (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-warning/25 bg-warning-subtle px-5 py-4"
+        >
+          <p className="text-sm text-foreground">
+            <strong>This plan ended on {formatDate(plan.endDate)}.</strong>{" "}
+            {canGenerate
+              ? "Refresh it to get new tasks based on your latest results."
+              : "Upgrade to Premium to build a fresh plan from your latest results."}
+          </p>
+          {canGenerate ? (
+            <Button
+              type="button"
+              size="sm"
+              disabled={isPending}
+              onClick={generatePlan}
+            >
+              <PrepNovaIcon name="refresh" className="h-4 w-4" />
+              Refresh plan
+            </Button>
+          ) : (
+            <Button asChild size="sm">
+              <Link href="/pricing?required=aiStudyPlan">See Premium</Link>
+            </Button>
+          )}
+        </div>
+      ) : null}
       <section className="grid gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(19rem,0.8fr)]">
         <article className="action-spotlight glass-panel relative overflow-hidden rounded-[22px] border p-5 sm:p-6">
           <div className="relative z-10 max-w-2xl">
@@ -284,7 +317,10 @@ export function StudyPlanManager({
                     />
                     {dateKey(nextTask.dueDate) === today
                       ? "Planned for today"
-                      : formatDate(nextTask.dueDate)}
+                      : nextTask.dueDate &&
+                          new Date(nextTask.dueDate) < startOfToday()
+                        ? `Missed · ${formatDate(nextTask.dueDate)}`
+                        : formatDate(nextTask.dueDate)}
                   </span>
                   <span>{formatTaskType(nextTask.taskType)}</span>
                 </div>
@@ -330,27 +366,21 @@ export function StudyPlanManager({
               {activeGoal.description}
             </p>
           ) : null}
-          <div className="mt-5 h-2 overflow-hidden rounded-full bg-muted">
-            <span
-              className="block h-full rounded-full bg-primary"
-              style={{
-                width: `${
-                  weekTasks.length
-                    ? Math.round(
-                        (weekTasks.filter((task) => task.status === "DONE")
-                          .length /
-                          weekTasks.length) *
-                          100,
-                      )
-                    : 0
-                }%`,
-              }}
-            />
-          </div>
+          {weekTasks.length ? (
+            <div className="mt-5 h-2 overflow-hidden rounded-full bg-muted">
+              <span
+                className="block h-full rounded-full bg-primary"
+                style={{
+                  width: `${Math.round((weekDone / weekTasks.length) * 100)}%`,
+                }}
+              />
+            </div>
+          ) : null}
           <div className="mt-2 flex items-center justify-between text-xs text-muted-foreground">
             <span>
-              {weekTasks.filter((task) => task.status === "DONE").length} of{" "}
-              {weekTasks.length} tasks
+              {weekTasks.length
+                ? `${weekDone} of ${weekTasks.length} tasks this week`
+                : "No tasks scheduled this week"}
             </span>
             <span>{plan.dailyStudyMinutes ?? 0} min/day</span>
           </div>
@@ -369,7 +399,7 @@ export function StudyPlanManager({
             ) : (
               <Button asChild size="sm" variant="outline">
                 <Link href="/pricing?required=aiStudyPlan">
-                  Premium plan tools
+                  Get a new plan with Premium
                 </Link>
               </Button>
             )}

@@ -1,6 +1,7 @@
 import { AttemptStatus } from "@prisma/client";
 import { calculateStudyStreak } from "@/lib/dashboard-analytics";
 import { prisma } from "@/lib/prisma";
+import type { BooleanEntitlement } from "@/constants/billing";
 import { getSubscriptionAccess } from "@/lib/subscription";
 
 export type LearnerContextData = {
@@ -19,6 +20,8 @@ export type LearnerContextData = {
     slug: string;
     isPremium: boolean;
     canUpgrade: boolean;
+    /** Plan features this learner does not have yet; the sidebar marks them locked. */
+    locked: BooleanEntitlement[];
   };
   timezone: null;
 };
@@ -91,10 +94,17 @@ export async function getLearnerContext(userId: string): Promise<LearnerContextD
       slug: access.plan.slug,
       isPremium: access.isPremium,
       canUpgrade: !access.isPremium,
+      locked: lockableFeatures.filter((feature) => !access.entitlements[feature]),
     },
     timezone: null,
   };
 }
+
+const lockableFeatures: BooleanEntitlement[] = [
+  "progressTracking",
+  "vocabularyNotebook",
+  "mistakeNotebook",
+];
 
 function differenceInUtcDays(future: Date, now: Date) {
   const futureDay = Date.UTC(future.getUTCFullYear(), future.getUTCMonth(), future.getUTCDate());

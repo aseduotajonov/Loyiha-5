@@ -79,7 +79,7 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
                     <p className="mt-1 text-xs leading-5 text-muted-foreground">
                       {user.image
                         ? "This image comes from your existing account record."
-                        : "Profile photo upload is not connected, so your initials are shown instead."}
+                        : "Your initials are shown as your profile picture."}
                     </p>
                   </div>
                 </div>

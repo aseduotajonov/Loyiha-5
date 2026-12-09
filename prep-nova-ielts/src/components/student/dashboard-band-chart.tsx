@@ -629,7 +629,7 @@ function CompactBandChart({
           </p>
           <p className="mt-2 text-xs leading-5 text-muted-foreground">
             {points.length === 0
-              ? "Your first scored result will appear here. Overall progress needs a complete four-skill test."
+              ? "Your first scored result will appear here. Your overall band appears after a full mock test."
               : points.length === 1
                 ? "First result recorded. Complete another comparable activity to see how your score changes."
                 : "Each line connects the same skill and assessment type. Select a skill to focus on its progress."}

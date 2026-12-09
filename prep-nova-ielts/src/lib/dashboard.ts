@@ -982,7 +982,7 @@ function buildRecommendation(input: {
     reason:
       "Not enough comparable evidence is available for a personalized recommendation.",
     expectedOutcome:
-      "Create a four-skill baseline and identify where more evidence is needed.",
+      "Create a baseline across skills and see where to focus first.",
     estimatedMinutes: 25,
     targetRoute: "/tests/diagnostic",
     progressPercent: null,

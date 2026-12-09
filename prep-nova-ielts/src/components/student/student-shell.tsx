@@ -12,6 +12,7 @@ import {
   type PrepNovaIconName,
 } from "@/components/prepnova/prepnova-assets";
 import { useLearnerContext } from "@/components/student/learner-context-provider";
+import type { BooleanEntitlement } from "@/constants/billing";
 import { SPEAKING_ENABLED } from "@/constants/speaking";
 
 type LearnerNavItem = {
@@ -20,6 +21,8 @@ type LearnerNavItem = {
   icon: PrepNovaIconName;
   exact?: boolean;
   badge?: string;
+  /** Plan feature the page needs; shown with a lock when the learner lacks it. */
+  requires?: BooleanEntitlement;
 };
 
 type LearnerNavGroup = {
@@ -42,7 +45,7 @@ const primaryNavigation: LearnerNavItem[] = [
     badge: SPEAKING_ENABLED ? undefined : "Soon",
   },
   { label: "Full Mock", href: "/full-mock", icon: "full-mock" },
-  { label: "Results", href: "/progress", icon: "results" },
+  { label: "Results", href: "/progress", icon: "results", requires: "progressTracking" },
 ];
 
 const groupedNavigation: LearnerNavGroup[] = [
@@ -52,8 +55,8 @@ const groupedNavigation: LearnerNavGroup[] = [
     icon: "learning",
     items: [
       { label: "Learn & Improve", href: "/study-plan", icon: "learn-improve" },
-      { label: "Vocabulary", href: "/vocabulary", icon: "vocabulary" },
-      { label: "Mistake Notebook", href: "/mistakes", icon: "bookmark" },
+      { label: "Vocabulary", href: "/vocabulary", icon: "vocabulary", requires: "vocabularyNotebook" },
+      { label: "Mistake Notebook", href: "/mistakes", icon: "bookmark", requires: "mistakeNotebook" },
       { label: "Resources", href: "/resources", icon: "resources" },
       { label: "Articles", href: "/articles", icon: "articles" },
     ],
@@ -334,10 +337,16 @@ function DesktopSidebar({
   const navRef = useRef<HTMLElement>(null);
 
   // Keep the current page's link visible when the sidebar has to scroll.
+  // Scroll only the nav itself: scrollIntoView would also scroll clipped
+  // ancestors and shift the page content sideways.
   useEffect(() => {
-    navRef.current
-      ?.querySelector('[aria-current="page"]')
-      ?.scrollIntoView({ block: "nearest" });
+    const nav = navRef.current;
+    const link = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!nav || !link) return;
+    const navBox = nav.getBoundingClientRect();
+    const linkBox = link.getBoundingClientRect();
+    if (linkBox.bottom > navBox.bottom) nav.scrollTop += linkBox.bottom - navBox.bottom + 8;
+    else if (linkBox.top < navBox.top) nav.scrollTop -= navBox.top - linkBox.top + 8;
   }, [pathname]);
 
   return (
@@ -562,13 +571,15 @@ function LearnerNavLink({
   onNavigate?: () => void;
 }) {
   const active = isActive(pathname, item.href, item.exact);
+  const { data } = useLearnerContext();
+  const locked = Boolean(item.requires && data?.plan.locked?.includes(item.requires));
   return (
     <Link
       href={item.href}
       prefetch={false}
       aria-current={active ? "page" : undefined}
       onClick={onNavigate}
-      title={collapsed ? item.label : undefined}
+      title={collapsed ? item.label : locked ? "Available on a paid plan" : undefined}
       className={`relative flex min-h-10 items-center overflow-hidden rounded-xl text-[13px] font-semibold transition-colors before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-primary before:opacity-0 before:transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${collapsed ? "justify-center px-2" : child ? "gap-2 px-3" : "gap-3 px-4"} ${
         active
           ? "bg-primary-subtle text-primary shadow-[0_5px_16px_rgba(36,91,255,0.08)] before:opacity-100"
@@ -579,6 +590,12 @@ function LearnerNavLink({
         <PrepNovaIcon name={item.icon} className="h-[18px] w-[18px] shrink-0" />
       ) : null}
       {!collapsed ? <span className="truncate">{item.label}</span> : null}
+      {!collapsed && locked ? (
+        <span className="ml-auto shrink-0 text-muted-foreground">
+          <PrepNovaIcon name="lock" className="h-3.5 w-3.5" />
+          <span className="sr-only">(paid plan)</span>
+        </span>
+      ) : null}
       {!collapsed && item.badge ? (
         <span className="ml-auto shrink-0 rounded-full bg-speaking-subtle px-2 py-0.5 text-[11px] font-bold text-speaking-strong">
           {item.badge}
@@ -758,7 +775,7 @@ function LearnerUtilities({ guest }: { guest: boolean }) {
     days == null
       ? "Not set"
       : days < 0
-        ? "Date passed"
+        ? "Passed · update date"
         : days === 0
           ? "Today"
           : `${days} days left`;

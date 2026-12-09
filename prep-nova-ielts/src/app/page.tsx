@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { visiblePlanFeatures } from "@/constants/speaking";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -869,7 +870,7 @@ function PricingPreview() {
                 <ul
                   className={`grid gap-3 text-sm ${plan.isPopular ? "text-white/70" : "text-muted-foreground"}`}
                 >
-                  {plan.features.map((feature) => (
+                  {visiblePlanFeatures(plan.features).map((feature) => (
                     <li key={feature} className="flex items-start gap-2">
                       <CheckCircle2
                         className={`mt-0.5 h-4 w-4 shrink-0 ${plan.isPopular ? "text-[#b9c7ff]" : "text-success"}`}

@@ -37,3 +37,10 @@ export function getDefaultSpeakingTiming(part: number) {
 
   return { preparationSeconds: 0, answerSeconds: part === 3 ? 120 : 60 };
 }
+
+/** Drops plan-feature lines that advertise Speaking while it is switched off. */
+export function visiblePlanFeatures(features: readonly string[]) {
+  return SPEAKING_ENABLED
+    ? [...features]
+    : features.filter((feature) => !/speaking/i.test(feature));
+}

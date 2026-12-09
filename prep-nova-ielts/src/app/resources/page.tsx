@@ -19,19 +19,19 @@ const liveLearningTools: Array<{
     href: "/study-plan",
     icon: "learn-improve",
     title: "Follow your study plan",
-    description: "Open the personalized tasks and weekly checkpoints already available to you.",
+    description: "Pick up today's tasks and weekly checkpoints built for your target band.",
   },
   {
     href: "/tests",
     icon: "all-tests",
     title: "Practise with published tests",
-    description: "Browse the real Listening, Reading, Writing, Speaking, and mock tests in the library.",
+    description: "Choose from hundreds of Listening, Reading and Writing tests, plus full mocks.",
   },
   {
     href: "/vocabulary",
     icon: "vocabulary",
     title: "Review vocabulary",
-    description: "Continue with saved words, due reviews, and learning-signal suggestions.",
+    description: "Revisit saved words and learn new ones from your practice.",
   },
 ];
 
@@ -41,22 +41,21 @@ export default async function ResourcesPage() {
   return (
     <StudentShell
       title="Resources"
-      description="Practical IELTS materials, kept separate from tests and editorial articles."
+      description="Guides, worksheets and checklists to support your IELTS practice."
     >
       <div className="grid gap-6">
         <section className="action-spotlight glass-panel grid overflow-hidden rounded-[22px] border lg:grid-cols-[minmax(0,1.08fr)_minmax(18rem,0.72fr)]">
           <div className="relative z-10 p-6 sm:p-8 lg:py-10">
             <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.12em] text-primary">
               <PrepNovaIcon name="resources" className="h-4 w-4" />
-              Resource library
+              Coming soon
             </div>
             <h2 className="mt-3 max-w-xl text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-              No study resources have been published here yet
+              Study guides and worksheets are on their way
             </h2>
             <p className="mt-4 max-w-xl text-sm leading-6 text-muted-foreground sm:text-base sm:leading-7">
-              This version of PrepNova has no resource catalog, file-delivery flow, or video library
-              to search. The page stays honest and empty until those real systems and access rules
-              are connected.
+              We are preparing downloadable guides, model answers and checklists for every skill.
+              Until they arrive, your study plan and practice tests are the fastest way to improve.
             </p>
             <Button asChild className="mt-6 min-h-11">
               <Link href="/study-plan">
@@ -76,7 +75,7 @@ export default async function ResourcesPage() {
               Available now
             </p>
             <h2 id="resources-live-tools" className="mt-1 text-xl font-bold text-foreground">
-              Keep learning with live PrepNova tools
+              Keep learning in the meantime
             </h2>
           </div>
           <div className="mt-4 grid gap-4 md:grid-cols-3">
@@ -102,10 +101,10 @@ export default async function ResourcesPage() {
 
         <section className="state-panel grid justify-items-center rounded-[22px] border border-dashed border-border p-7 text-center sm:p-9">
           <PrepNovaStateIllustration name="empty-resources" className="h-32 w-40" />
-          <h2 className="mt-3 text-lg font-bold text-foreground">The catalog is empty</h2>
+          <h2 className="mt-3 text-lg font-bold text-foreground">Nothing here yet</h2>
           <p className="mt-2 max-w-lg text-sm leading-6 text-muted-foreground">
-            When real guides, worksheets, videos, templates, or checklists are published, their
-            format, skill, level, and access status can be shown here without invented placeholders.
+            New guides, worksheets and checklists will appear here, sorted by skill and level, as
+            soon as they are published.
           </p>
         </section>
       </div>

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { visiblePlanFeatures } from "@/constants/speaking";
 import Link from "next/link";
 import { ArrowRight, CheckCircle2, LockKeyhole, Sparkles } from "lucide-react";
 import { getServerSession } from "next-auth";
@@ -116,7 +117,7 @@ export default async function PricingPage({ searchParams }: PricingPageProps) {
                 <ul
                   className={`grid gap-3 text-sm ${plan.isPopular ? "text-white/80" : "text-muted-foreground"}`}
                 >
-                  {plan.features.map((feature) => (
+                  {visiblePlanFeatures(plan.features).map((feature) => (
                     <li key={feature} className="flex gap-2">
                       <CheckCircle2
                         className={`mt-0.5 h-4 w-4 shrink-0 ${

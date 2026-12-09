@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { prepnovaBrand } from "@/components/prepnova/prepnova-assets";
+import { SPEAKING_ENABLED } from "@/constants/speaking";
 import { getPublicSiteConfiguration } from "@/lib/public-site";
 
 export function Footer() {
@@ -49,7 +50,7 @@ export function Footer() {
                 ["Listening", "/tests/listening"],
                 ["Reading", "/tests/reading"],
                 ["Writing", "/writing"],
-                ["Speaking", "/speaking"],
+                ...(SPEAKING_ENABLED ? [["Speaking", "/speaking"] as [string, string]] : []),
               ]}
             />
             <FooterGroup

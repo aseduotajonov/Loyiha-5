@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { PrepNovaIcon } from "@/components/prepnova/prepnova-assets";
 import { DashboardBandChart } from "@/components/student/dashboard-band-chart";
 import { StudentShell } from "@/components/student/student-shell";
+import { SPEAKING_ENABLED } from "@/constants/speaking";
 import {
   getDashboardData,
   type DashboardRecentAttempt,
@@ -22,6 +23,10 @@ export default async function DashboardPage() {
   const session = await requireAuth("/dashboard");
   if (!session.user.onboardingCompleted) redirect("/onboarding");
   const data = await getDashboardData(session.user.id);
+  // While Speaking is closed, its card would only show a frozen old score.
+  const skills = data.skills.filter(
+    (skill) => SPEAKING_ENABLED || skill.skill !== "speaking",
+  );
   return (
     <StudentShell
       title={`${timeGreeting()}, ${data.user.displayName.trim().split(/\s+/)[0] || "Student"}!`}
@@ -53,9 +58,15 @@ export default async function DashboardPage() {
             <PrepNovaIcon name="arrow-right" className="h-4 w-4" />
           </Link>
         </div>
-        <div className="grid grid-cols-2 gap-3 xl:grid-cols-[1.4fr_repeat(4,minmax(0,1fr))]">
+        <div
+          className={`grid grid-cols-2 gap-3 ${
+            skills.length === 4
+              ? "xl:grid-cols-[1.4fr_repeat(4,minmax(0,1fr))]"
+              : "xl:grid-cols-[1.4fr_repeat(3,minmax(0,1fr))]"
+          }`}
+        >
           <OverallBandCard data={data} />
-          {data.skills.map((skill) => (
+          {skills.map((skill) => (
             <SkillCard key={skill.skill} skill={skill} />
           ))}
         </div>
@@ -89,7 +100,7 @@ function OverallBandCard({ data }: { data: DashboardData }) {
         <div className="my-4">
           <p className="text-2xl font-bold tracking-tight">Not assessed yet</p>
           <p className="mt-2 text-xs leading-5 text-muted-foreground">
-            Complete a scored four-skill test to establish your overall band.
+            Take a full mock test to establish your overall band.
           </p>
         </div>
       ) : (

@@ -4,40 +4,48 @@ import {
   PrepNovaIllustration,
 } from "@/components/prepnova/prepnova-assets";
 import { StudentShell } from "@/components/student/student-shell";
+import { SPEAKING_ENABLED } from "@/constants/speaking";
 import { requireAuth } from "@/lib/rbac";
 import { getStudentProfile, skillLabels } from "@/lib/student-dashboard";
 
-const connectedStudyTools = [
+const studyTools = [
   {
     href: "/tests/reading",
     icon: "reading" as const,
     title: "Explain a Reading answer",
     description:
-      "Open a published Reading test and use its supported review flow.",
+      "Take a Reading test and see why each answer is right or wrong.",
     tone: "bg-reading-subtle text-reading-strong",
   },
   {
     href: "/writing",
     icon: "writing" as const,
     title: "Review a Writing plan",
-    description: "Practise a real task and receive feedback after submission.",
+    description: "Write a Task 1 or Task 2 answer and get band feedback.",
     tone: "bg-writing-subtle text-writing-strong",
   },
   {
     href: "/speaking",
     icon: "speaking" as const,
     title: "Practise Speaking follow-ups",
-    description: "Use the connected recording and evaluation workspace.",
+    description: "Record answers and get feedback on fluency and vocabulary.",
     tone: "bg-speaking-subtle text-speaking-strong",
+  },
+  {
+    href: "/tests/listening",
+    icon: "listening" as const,
+    title: "Check a Listening answer",
+    description: "Take a Listening test and review every answer you missed.",
+    tone: "bg-listening-subtle text-listening-strong",
   },
   {
     href: "/vocabulary",
     icon: "vocabulary" as const,
     title: "Build vocabulary recall",
-    description: "Review your saved words and real spaced-practice state.",
+    description: "Review saved words at the right time so they stick.",
     tone: "bg-primary-subtle text-primary",
   },
-];
+].filter((tool) => SPEAKING_ENABLED || tool.href !== "/speaking").slice(0, 4);
 
 export default async function AskAiPage() {
   const session = await requireAuth("/ask-ai");
@@ -49,7 +57,7 @@ export default async function AskAiPage() {
   return (
     <StudentShell
       title="Ask AI"
-      description="Use PrepNova's connected IELTS feedback tools with clear limits and context."
+      description="Get IELTS feedback tailored to your target band."
     >
       <div className="grid gap-5 xl:grid-cols-[14rem_minmax(0,1fr)_17rem]">
         <aside
@@ -65,16 +73,17 @@ export default async function AskAiPage() {
             </h2>
           </div>
           <div className="mt-5 rounded-2xl border border-dashed border-border bg-white/55 p-4 text-center">
-            <p className="text-sm font-bold">No saved chats</p>
+            <p className="text-sm font-bold">No chats yet</p>
             <p className="mt-2 text-xs leading-5 text-muted-foreground">
-              A learner-chat history model is not connected, so no sample
-              conversations are shown.
+              Your conversations with the AI coach will appear here once chat
+              launches.
             </p>
           </div>
           <p className="mt-4 flex items-start gap-2 text-[11px] leading-5 text-muted-foreground">
             <PrepNovaIcon name="info" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-            Writing and Speaking feedback remain available in their dedicated
-            workflows.
+            {SPEAKING_ENABLED
+              ? "Writing and Speaking feedback are already available in their own sections."
+              : "Writing feedback is already available in the Writing section."}
           </p>
         </aside>
 
@@ -95,17 +104,15 @@ export default async function AskAiPage() {
               id="ask-ai-starter-title"
               className="mt-5 max-w-2xl text-2xl font-bold tracking-tight sm:text-3xl"
             >
-              Choose a connected way to improve
+              Where do you want to improve today?
             </h2>
             <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
-              General AI chat, streaming, attachments, and source-aware chat
-              answers are not available in this build. These starters open real
-              PrepNova practice and review tools instead of pretending to send a
-              chat message.
+              An AI chat coach is coming soon. Until then, pick a skill below:
+              each one gives you instant, AI-assisted feedback on your work.
             </p>
 
             <div className="mt-7 grid gap-3 sm:grid-cols-2">
-              {connectedStudyTools.map((tool) => (
+              {studyTools.map((tool) => (
                 <Link
                   key={tool.href}
                   href={tool.href}
@@ -123,7 +130,7 @@ export default async function AskAiPage() {
                     {tool.description}
                   </p>
                   <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-primary">
-                    Open workflow
+                    Start
                     <PrepNovaIcon name="arrow-right" className="h-3.5 w-3.5" />
                   </span>
                 </Link>
