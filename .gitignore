@@ -1,0 +1,6 @@
+# Local editor and assistant settings
+.claude/
+.vscode/
+
+# Local handoff material (not part of the app)
+.handoff-staging/
