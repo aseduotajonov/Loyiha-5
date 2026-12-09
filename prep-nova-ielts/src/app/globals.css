@@ -1933,33 +1933,6 @@ button {
   opacity: 0.42;
 }
 
-.pn-dashboard-word {
-  position: absolute;
-  right: -1.25rem;
-  top: 2rem;
-  color: rgba(47, 91, 255, 0.055);
-  font-family: var(--font-manrope), Manrope, sans-serif;
-  font-size: clamp(7rem, 12vw, 11.5rem);
-  font-weight: 750;
-  letter-spacing: -0.08em;
-  line-height: 1;
-}
-
-.pn-dashboard-grid {
-  position: absolute;
-  left: calc(17rem + 45%);
-  top: 2.2rem;
-  width: 7rem;
-  height: 6rem;
-  opacity: 0.52;
-  background-image: radial-gradient(
-    circle,
-    rgba(47, 91, 255, 0.17) 0 3px,
-    transparent 3.5px
-  );
-  background-size: 28px 28px;
-}
-
 .pn-atmosphere--dashboard .pn-route-motif {
   -webkit-mask-image: linear-gradient(90deg, transparent 0 28%, #000 42% 100%);
   mask-image: linear-gradient(90deg, transparent 0 28%, #000 42% 100%);

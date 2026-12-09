@@ -1,5 +1,6 @@
 "use client";
 
+import { SPEAKING_ENABLED } from "@/constants/speaking";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
@@ -253,6 +254,7 @@ export function StudyPlanManager({
   const planEnded = plan.endDate
     ? new Date(plan.endDate) < startOfToday()
     : false;
+  const showSpeakingPlan = SPEAKING_ENABLED && Boolean(plan.speakingPlan);
   const weekDone = weekTasks.filter((task) => task.status === "DONE").length;
 
   return (
@@ -539,14 +541,22 @@ export function StudyPlanManager({
         <summary className="flex min-h-11 cursor-pointer list-none items-center font-bold text-foreground">
           Plan structure and schedule
           <span className="ml-2 text-xs font-normal text-muted-foreground">
-            Mock, vocabulary, Writing, and Speaking
+            {showSpeakingPlan
+              ? "Mock, vocabulary, Writing, and Speaking"
+              : "Mock, vocabulary, and Writing"}
           </span>
         </summary>
-        <div className="mt-5 grid gap-4 text-sm leading-6 text-muted-foreground sm:grid-cols-2 lg:grid-cols-4">
+        <div
+          className={`mt-5 grid gap-4 text-sm leading-6 text-muted-foreground sm:grid-cols-2 ${
+            showSpeakingPlan ? "lg:grid-cols-4" : "lg:grid-cols-3"
+          }`}
+        >
           <PlanLine label="Mock tests" value={plan.mockTestSchedule} />
           <PlanLine label="Vocabulary" value={plan.vocabularyPlan} />
           <PlanLine label="Writing" value={plan.writingPlan} />
-          <PlanLine label="Speaking" value={plan.speakingPlan} />
+          {showSpeakingPlan ? (
+            <PlanLine label="Speaking" value={plan.speakingPlan} />
+          ) : null}
         </div>
       </details>
 

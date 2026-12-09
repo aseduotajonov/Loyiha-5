@@ -63,12 +63,6 @@ export function LearnerBackground({ pathname }: { pathname: string }) {
       <span className="pn-atmosphere__field pn-atmosphere__field--primary" />
       <span className="pn-atmosphere__field pn-atmosphere__field--secondary" />
       <span className="pn-atmosphere__field pn-atmosphere__field--lower" />
-      {route === "dashboard" ? (
-        <>
-          <span className="pn-dashboard-word">IELTS</span>
-          <span className="pn-dashboard-grid" />
-        </>
-      ) : null}
       <div className={`pn-route-motif-host pn-route-motif-host--${route}`}>
         <Image
           src={motif}

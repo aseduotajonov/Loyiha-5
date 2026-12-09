@@ -1,12 +1,14 @@
 import { MistakeStatus, Prisma, SkillType, StudyTaskType, TaskStatus } from "@prisma/client";
+import { SPEAKING_ENABLED } from "@/constants/speaking";
 import { prisma } from "@/lib/prisma";
 
-const skillOrder = [
+// While Speaking is closed, plans neither focus on it nor schedule it.
+const skillOrder: SkillType[] = [
   SkillType.LISTENING,
   SkillType.READING,
   SkillType.WRITING,
-  SkillType.SPEAKING,
-] as const;
+  ...(SPEAKING_ENABLED ? [SkillType.SPEAKING] : []),
+];
 
 const skillLabels: Record<SkillType, string> = {
   LISTENING: "Listening",
@@ -22,7 +24,11 @@ export async function getActiveLearningPlan(userId: string) {
     where: { userId, isActive: true },
     include: {
       weeklyGoals: { orderBy: { weekNumber: "asc" } },
-      dailyTasks: { orderBy: [{ dueDate: "asc" }, { order: "asc" }] },
+      dailyTasks: {
+        // Plans made before Speaking closed may still hold Speaking tasks.
+        where: SPEAKING_ENABLED ? undefined : { taskType: { not: StudyTaskType.SPEAKING } },
+        orderBy: [{ dueDate: "asc" }, { order: "asc" }],
+      },
     },
     orderBy: { createdAt: "desc" },
   });
@@ -63,7 +69,7 @@ export async function generatePersonalizedStudyPlan(userId: string) {
           : "Complete one diagnostic test during this plan and review every mistake within 24 hours.",
         vocabularyPlan: `Review due flashcards daily and add ${summary.vocabularyWordsPerWeek} topic words each week from mistakes and practice passages.`,
         writingPlan: `Complete at least one timed Writing task each week. ${writingProblems.length ? `Prioritize: ${writingProblems.join("; ")}.` : "Use feedback to track grammar, cohesion, and repeated vocabulary."}`,
-        speakingPlan: `Record at least one Speaking answer each week. ${speakingProblems.length ? `Prioritize: ${speakingProblems.join("; ")}.` : "Retry weak answers after reviewing fluency, relevance, and repetition feedback."}`,
+        speakingPlan: !SPEAKING_ENABLED ? null : `Record at least one Speaking answer each week. ${speakingProblems.length ? `Prioritize: ${speakingProblems.join("; ")}.` : "Retry weak answers after reviewing fluency, relevance, and repetition feedback."}`,
         generationContext: toJson({
           currentBand: summary.currentBand,
           targetBand: summary.targetBand,
@@ -187,12 +193,12 @@ function summarizeSignals(signals: StudySignals) {
     SPEAKING: 0,
   };
 
-  if (profile?.weakestSkill) {
+  if (profile?.weakestSkill && skillOrder.includes(profile.weakestSkill)) {
     weaknessScores.set(profile.weakestSkill, 6);
   }
 
   for (const mistake of signals.mistakes) {
-    if (!mistake.skill) continue;
+    if (!mistake.skill || !skillOrder.includes(mistake.skill)) continue;
     mistakeCounts[mistake.skill] += 1;
     weaknessScores.set(
       mistake.skill,
@@ -217,7 +223,7 @@ function summarizeSignals(signals: StudySignals) {
     signals.writingEvaluations.map((item) => item.overallBand),
     targetBand,
   );
-  addEvaluationWeakness(
+  if (SPEAKING_ENABLED) addEvaluationWeakness(
     weaknessScores,
     SkillType.SPEAKING,
     signals.speakingEvaluations.map((item) => item.overallBand),
@@ -258,7 +264,10 @@ function buildWeeklyGoals(
     return {
       weekNumber,
       title: `Week ${weekNumber}: ${skillLabels[focus]} focus`,
-      description: `Build ${skillLabels[focus].toLowerCase()} accuracy while maintaining Writing, Speaking, vocabulary review, and mistake correction.`,
+      description: `Build ${skillLabels[focus].toLowerCase()} accuracy while maintaining ${[
+        ...skillOrder.filter((skill) => skill !== focus).map((skill) => skillLabels[skill]),
+        "vocabulary review",
+      ].join(", ")}, and mistake correction.`,
       target: `Complete at least 6 scheduled tasks, learn ${summary.vocabularyWordsPerWeek} words, and resolve 3 mistakes.`,
       skill: focus,
       dueDate,
@@ -355,7 +364,7 @@ function createPrimaryTask(input: {
     };
   }
 
-  if (input.scheduleIndex === 4) {
+  if (input.scheduleIndex === 4 && SPEAKING_ENABLED) {
     return {
       ...common,
       title: "Recorded Speaking practice",

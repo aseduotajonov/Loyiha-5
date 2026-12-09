@@ -29,14 +29,13 @@ export function CheckoutButton({
   recurring?: boolean;
 }) {
   const [couponCode, setCouponCode] = useState("");
+  const [promoOpen, setPromoOpen] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
-  const actionVariant = contrastOnDark
-    ? "pricingContrast"
-    : planSlug === "premium"
-      ? "default"
-      : "outline";
+  // Only the highlighted (popular) plan gets the strong button, so the page
+  // recommends one plan instead of two.
+  const actionVariant = contrastOnDark ? "pricingContrast" : "outline";
 
   if (currentPlanSlug === planSlug || manageExistingSubscription) {
     return (
@@ -104,6 +103,7 @@ export function CheckoutButton({
 
   return (
     <div className="grid gap-3">
+      {promoOpen ? (
       <div className="grid gap-2">
         <label
           htmlFor={`promotion-code-${planSlug}`}
@@ -123,8 +123,10 @@ export function CheckoutButton({
               ? "border-white/40 bg-white text-[#111827] placeholder:text-[#667085] focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#111827]"
               : undefined
           }
+          autoFocus
         />
       </div>
+      ) : null}
       <Button
         type="button"
         className="w-full"
@@ -140,6 +142,17 @@ export function CheckoutButton({
         )}
         {isPending ? "Opening Stripe Checkout..." : "Review purchase"}
       </Button>
+      {!promoOpen ? (
+        <button
+          type="button"
+          onClick={() => setPromoOpen(true)}
+          className={`justify-self-center rounded text-xs font-medium underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+            contrastOnDark ? "text-white/75" : "text-muted-foreground"
+          }`}
+        >
+          Have a promotion code?
+        </button>
+      ) : null}
       {message ? (
         <p
           className={contrastOnDark ? "text-sm text-[#fecaca]" : "text-sm text-destructive"}

@@ -367,7 +367,6 @@ export function LearnerPracticeLibrary({
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-semibold text-muted-foreground">
           {stats ? (
             <>
-              <span>{stats.total} available</span>
               <span>{stats.inProgress} in progress</span>
               <span>{stats.completed} completed</span>
             </>

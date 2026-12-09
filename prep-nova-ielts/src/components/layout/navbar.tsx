@@ -23,7 +23,7 @@ export function Navbar() {
     status === "authenticated" && Boolean(session?.user?.id);
   const workspaceHref =
     session?.user?.role === "ADMIN" ? "/admin" : "/dashboard";
-  const workspaceLabel = session?.user?.role === "ADMIN" ? "Admin" : "Today";
+  const workspaceLabel = session?.user?.role === "ADMIN" ? "Admin" : "Dashboard";
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -144,15 +144,15 @@ export function Navbar() {
               className={cn(
                 isLandingHome
                   ? "hidden items-center gap-2 lg:flex"
-                  : "hidden h-10 w-40 rounded-lg bg-muted md:block",
+                  : "hidden h-10 w-40 md:block",
               )}
               role="status"
               aria-label="Loading account menu"
             >
               {isLandingHome ? (
                 <>
-                  <span className="h-10 w-[70px] rounded-lg bg-muted/75" />
-                  <span className="h-11 w-[112px] rounded-xl bg-muted" />
+                  <span className="h-10 w-[70px]" />
+                  <span className="h-11 w-[112px]" />
                 </>
               ) : null}
             </div>
