@@ -495,7 +495,9 @@ export function StudyPlanManager({
               ))
             ) : (
               <span className="text-sm text-muted-foreground">
-                Balanced practice across all four skills.
+                {SPEAKING_ENABLED
+                  ? "Balanced practice across all four skills."
+                  : "Balanced practice across Listening, Reading, and Writing."}
               </span>
             )}
           </div>

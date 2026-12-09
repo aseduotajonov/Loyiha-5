@@ -28,7 +28,11 @@ export function Footer() {
             </div>
             <p className="leading-6 text-white/60">
               Independent IELTS preparation with focused practice, transparent
-              estimates, and actionable feedback across all four skills.
+              estimates, and actionable feedback across{" "}
+              {SPEAKING_ENABLED
+                ? "all four skills"
+                : "Listening, Reading, and Writing"}
+              .
             </p>
           </div>
           <nav
