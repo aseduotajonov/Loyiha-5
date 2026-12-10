@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SPEAKING_ENABLED } from "@/constants/speaking";
 import { DashboardBandChart } from "@/components/student/dashboard-band-chart";
 import { ResultAttemptSelector } from "@/components/student/result-attempt-selector";
 import {
@@ -131,7 +132,13 @@ export default async function ProgressPage({
                     </p>
                   </div>
                 </div>
-                <div className="grid grid-cols-2 gap-2.5">
+                <div
+                  className={`grid gap-2.5 ${
+                    SPEAKING_ENABLED || selected.result.speakingScore != null
+                      ? "grid-cols-2"
+                      : "grid-cols-1"
+                  }`}
+                >
                   <SelectedSkillSummary
                     name="listening"
                     value={selected.result.listeningScore}
@@ -144,10 +151,12 @@ export default async function ProgressPage({
                     name="writing"
                     value={selected.result.writingScore}
                   />
-                  <SelectedSkillSummary
-                    name="speaking"
-                    value={selected.result.speakingScore}
-                  />
+                  {SPEAKING_ENABLED || selected.result.speakingScore != null ? (
+                    <SelectedSkillSummary
+                      name="speaking"
+                      value={selected.result.speakingScore}
+                    />
+                  ) : null}
                 </div>
               </div>
 
@@ -257,7 +266,7 @@ export default async function ProgressPage({
             </article>
           </section>
 
-          <section className="grid gap-4 rounded-[28px] bg-gradient-to-r from-primary via-[#4f46e5] to-[#7c3aed] p-6 text-white shadow-[0_18px_40px_rgba(79,70,229,0.25)] sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-center sm:p-8 dark:shadow-none">
+          <section className="grid gap-4 rounded-[28px] pn-learner-hero pn-tone-violet p-6 text-white shadow-[0_18px_40px_rgba(79,70,229,0.25)] sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-center sm:p-8 dark:shadow-none">
             <span className="grid h-12 w-12 place-items-center rounded-2xl bg-white/15 text-white">
               <PrepNovaIcon name="target" className="h-6 w-6" />
             </span>

@@ -78,7 +78,7 @@ export function MistakeNotebook({ initialMistakes }: { initialMistakes: Mistake[
 
   return (
     <div className="grid gap-6">
-      <section className="pn-learner-hero rounded-[28px] p-6 sm:p-8">
+      <section className="pn-learner-hero pn-tone-rose rounded-[28px] p-6 sm:p-8">
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
           <div className="min-w-0">
             <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-semibold text-white/85">

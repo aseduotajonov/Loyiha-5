@@ -311,7 +311,7 @@ function WritingFeedback({
         </div>
       ) : null}
 
-      <section className="pn-learner-hero rounded-[28px] p-6 sm:p-8">
+      <section className="pn-learner-hero pn-tone-orange rounded-[28px] p-6 sm:p-8">
         <div className="grid gap-8 lg:grid-cols-[auto_minmax(0,1fr)] lg:items-center">
           <div>
             <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-semibold text-white/85">
@@ -398,7 +398,7 @@ function WritingFeedback({
         </CardContent>
       </Card>
 
-      <section className="grid gap-4 rounded-[28px] bg-gradient-to-r from-primary via-[#4f46e5] to-[#7c3aed] p-6 text-white shadow-[0_18px_40px_rgba(79,70,229,0.25)] sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:p-8 dark:shadow-none">
+      <section className="grid gap-4 rounded-[28px] pn-learner-hero pn-tone-violet p-6 text-white shadow-[0_18px_40px_rgba(79,70,229,0.25)] sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:p-8 dark:shadow-none">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.12em] text-white/70">
             Recommended next action

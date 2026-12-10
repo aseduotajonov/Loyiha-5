@@ -18,7 +18,7 @@ export function CtaBand({
 }: CtaBandProps) {
   return (
     <section className="px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
-      <div className="relative mx-auto max-w-[1200px] overflow-hidden rounded-[32px] bg-[#0d1530] px-6 py-14 text-center text-white sm:px-10 lg:py-16">
+      <div className="pn-learner-hero pn-tone-violet mx-auto max-w-[1200px] rounded-[32px] px-6 py-14 text-center sm:px-10 lg:py-16">
         <div
           className="absolute -left-20 -top-28 h-72 w-72 rounded-full bg-primary/40 blur-[90px]"
           aria-hidden="true"

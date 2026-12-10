@@ -148,7 +148,7 @@ export function MockResultView({
           />
         </section>
 
-        <section className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-primary via-[#4f46e5] to-[#7c3aed] p-6 text-white sm:p-7">
+        <section className="relative overflow-hidden rounded-3xl pn-learner-hero pn-tone-violet p-6 text-white sm:p-7">
           <div className="grid gap-5 lg:grid-cols-[1fr_auto] lg:items-center">
             <div>
               <h2 className="text-xl font-bold">Your dashboard is updated</h2>

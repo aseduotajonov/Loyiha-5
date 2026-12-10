@@ -368,7 +368,7 @@ function HowItWorks() {
       id="how-it-works"
       className="scroll-mt-20 px-4 py-6 sm:px-6 lg:px-8"
     >
-      <div className="relative mx-auto max-w-[1240px] overflow-hidden rounded-[32px] bg-[#0d1530] px-6 py-16 text-white sm:px-10 lg:px-16 lg:py-20">
+      <div className="pn-learner-hero mx-auto max-w-[1240px] rounded-[32px] px-6 py-16 sm:px-10 lg:px-16 lg:py-20">
         <div
           className="absolute -left-24 -top-32 h-80 w-80 rounded-full bg-primary/40 blur-[90px]"
           aria-hidden="true"
@@ -450,7 +450,7 @@ function PricingSection() {
                 key={slug}
                 className={`relative flex flex-col rounded-3xl p-7 ${
                   popular
-                    ? "bg-gradient-to-b from-primary to-[#4338ca] text-white shadow-[0_24px_60px_rgba(49,87,225,0.35)] lg:-my-3 lg:py-10"
+                    ? "pn-learner-hero ring-2 ring-primary/25 lg:-my-3 lg:py-10"
                     : "border border-border bg-white"
                 }`}
               >

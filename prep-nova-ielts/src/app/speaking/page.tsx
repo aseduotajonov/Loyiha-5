@@ -37,7 +37,7 @@ export default async function SpeakingPage() {
       >
         <section
           aria-labelledby="speaking-soon-title"
-          className="pn-learner-hero rounded-[28px] p-6 sm:p-8"
+          className="pn-learner-hero pn-tone-pink rounded-[28px] p-6 sm:p-8"
         >
           <div className="relative grid gap-8 lg:grid-cols-[minmax(0,1fr)_16rem] lg:items-center">
             <div>

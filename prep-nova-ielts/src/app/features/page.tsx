@@ -50,7 +50,7 @@ export default function FeaturesPage() {
       <section className="px-5 py-16 sm:px-6 lg:px-8 lg:py-24">
         <div className="mx-auto grid max-w-[1200px] gap-4 md:grid-cols-6">
           {/* Large: skill practice */}
-          <article className="relative overflow-hidden rounded-[28px] bg-[#0d1530] p-8 text-white md:col-span-4 md:p-10">
+          <article className="pn-learner-hero rounded-[28px] p-8 md:col-span-4 md:p-10">
             <div
               className="absolute -right-20 -top-24 h-72 w-72 rounded-full bg-primary/45 blur-[90px]"
               aria-hidden="true"

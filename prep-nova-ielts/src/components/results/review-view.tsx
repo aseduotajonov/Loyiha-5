@@ -184,13 +184,13 @@ export function ReviewView({
                 }}
                 className={`flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl px-3.5 text-sm font-bold transition disabled:opacity-40 ${
                   active
-                    ? "bg-gradient-to-r from-primary to-[#6366f1] text-white shadow-[0_8px_20px_rgba(49,87,225,0.28)]"
+                    ? "bg-primary/10 text-primary"
                     : "text-muted-foreground hover:bg-muted hover:text-foreground"
                 }`}
               >
                 {item.label}
                 <span
-                  className={`rounded-md px-1.5 text-xs tabular-nums ${active ? "bg-white/20" : "bg-muted"}`}
+                  className={`rounded-md px-1.5 text-xs tabular-nums ${active ? "bg-primary/15" : "bg-muted"}`}
                 >
                   {counts[item.value]}
                 </span>

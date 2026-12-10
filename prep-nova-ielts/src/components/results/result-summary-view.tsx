@@ -234,7 +234,7 @@ export function ResultSummaryView({
           </CardContent>
         </Card>
 
-        <Card className="rounded-3xl border-transparent bg-gradient-to-br from-primary via-[#4f46e5] to-[#7c3aed] text-white shadow-[0_18px_40px_rgba(79,70,229,0.25)] dark:shadow-none">
+        <Card className="rounded-3xl pn-learner-hero pn-tone-violet">
           <CardHeader>
             <CardTitle className="text-white">What to do next</CardTitle>
             <CardDescription className="text-white/75">

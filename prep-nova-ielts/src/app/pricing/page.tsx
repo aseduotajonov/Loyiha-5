@@ -103,7 +103,7 @@ export default async function PricingPage({ searchParams }: PricingPageProps) {
               id={`plan-${plan.slug}`}
               className={`relative h-full overflow-hidden rounded-[28px] ${
                 plan.isPopular
-                  ? "border-transparent bg-gradient-to-b from-primary to-[#4338ca] text-white shadow-[0_24px_60px_rgba(49,87,225,0.35)] md:-my-3"
+                  ? "pn-learner-hero border-primary/30 ring-2 ring-primary/25 md:-my-3"
                   : "border-border bg-[#fbfbfd] shadow-none"
               } ${query.plan === plan.slug ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : ""}`}
             >
@@ -150,7 +150,7 @@ export default async function PricingPage({ searchParams }: PricingPageProps) {
                     <li key={feature} className="flex gap-2">
                       <CheckCircle2
                         className={`mt-0.5 h-4 w-4 shrink-0 ${
-                          plan.isPopular ? "text-white" : "text-success"
+                          plan.isPopular ? "text-primary" : "text-success"
                         }`}
                       />
                       <span>{formatPlanFeature(feature)}</span>

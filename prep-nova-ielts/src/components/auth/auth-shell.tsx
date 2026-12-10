@@ -17,7 +17,7 @@ export function AuthShell({ title, description, children }: AuthShellProps) {
 
   return (
     <div className="mx-auto grid min-h-[80vh] w-full max-w-[1200px] gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[1fr_0.9fr] lg:gap-8 lg:px-8 lg:py-12">
-      <div className="relative hidden overflow-hidden rounded-[32px] bg-[#0d1530] p-12 text-white lg:flex lg:flex-col">
+      <div className="pn-learner-hero hidden rounded-[32px] p-12 lg:flex lg:flex-col">
         <div
           className="absolute -left-24 -top-24 h-80 w-80 rounded-full bg-primary/45 blur-[90px]"
           aria-hidden="true"

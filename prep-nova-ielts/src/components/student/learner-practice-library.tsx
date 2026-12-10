@@ -60,6 +60,7 @@ const skillStyle = {
     cardClass: "skill-card--listening",
     softButton: "bg-listening-subtle text-listening-strong",
     bar: "from-listening to-listening/60",
+    tone: "pn-tone-sky",
   },
   Reading: {
     skillIcon: "reading" as PrepNovaSkillIconName,
@@ -68,6 +69,7 @@ const skillStyle = {
     cardClass: "skill-card--reading",
     softButton: "bg-reading-subtle text-reading-strong",
     bar: "from-reading to-reading/60",
+    tone: "pn-tone-emerald",
   },
   Writing: {
     skillIcon: "writing" as PrepNovaSkillIconName,
@@ -76,6 +78,7 @@ const skillStyle = {
     cardClass: "skill-card--writing",
     softButton: "bg-writing-subtle text-writing-strong",
     bar: "from-writing to-writing/60",
+    tone: "pn-tone-orange",
   },
   Speaking: {
     skillIcon: "speaking" as PrepNovaSkillIconName,
@@ -84,6 +87,7 @@ const skillStyle = {
     cardClass: "skill-card--speaking",
     softButton: "bg-speaking-subtle text-speaking-strong",
     bar: "from-speaking to-speaking/60",
+    tone: "pn-tone-pink",
   },
   "All skills": {
     skillIcon: "full-mock" as PrepNovaSkillIconName,
@@ -92,6 +96,7 @@ const skillStyle = {
     cardClass: "skill-card--mock",
     softButton: "bg-primary-subtle text-primary",
     bar: "from-primary to-[#8b5cf6]",
+    tone: "",
   },
 } as const;
 
@@ -124,10 +129,10 @@ export function LibrarySummaryCards({
     const visual = skillStyle[skill];
     return (
       <section
-        className="pn-learner-hero grid gap-5 rounded-[28px] p-6 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-center sm:p-8"
+        className={`pn-learner-hero ${visual.tone} grid gap-5 rounded-[28px] p-6 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-center sm:p-8`}
         aria-label={`${skill} next action and summary`}
       >
-        <span className="flex h-[72px] w-[72px] items-center justify-center rounded-3xl bg-white shadow-[0_12px_30px_rgba(5,10,40,0.35)]">
+        <span className="flex h-[72px] w-[72px] items-center justify-center rounded-3xl bg-white">
           <PrepNovaSkillIcon
             name={visual.skillIcon}
             className="h-14 w-14"

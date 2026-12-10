@@ -30,7 +30,7 @@ export default async function DiagnosticPage() {
       description="Take a short IELTS diagnostic and save a current-band estimate to your dashboard."
     >
       {featured ? (
-        <section className="pn-learner-hero rounded-[28px] p-6 sm:p-8">
+        <section className="pn-learner-hero pn-tone-sky rounded-[28px] p-6 sm:p-8">
           <div className="relative grid gap-8 lg:grid-cols-[1.2fr_0.8fr] lg:items-center">
             <div>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-semibold text-white/85">
@@ -94,7 +94,7 @@ export default async function DiagnosticPage() {
           </div>
         </section>
       ) : (
-        <section className="pn-learner-hero rounded-[28px] p-8 text-center">
+        <section className="pn-learner-hero pn-tone-sky rounded-[28px] p-8 text-center">
           <div className="relative mx-auto max-w-md">
             <Gauge className="mx-auto h-10 w-10 text-white/80" aria-hidden="true" />
             <h2 className="mt-4 text-2xl font-bold text-white">No diagnostic yet</h2>

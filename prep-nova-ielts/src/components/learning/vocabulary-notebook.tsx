@@ -353,7 +353,7 @@ export function VocabularyNotebook({
   return (
     <div className="grid gap-6">
       <section className="grid gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(19rem,0.85fr)]">
-        <article className="pn-learner-hero rounded-[28px] p-6 sm:p-8">
+        <article className="pn-learner-hero pn-tone-violet rounded-[28px] p-6 sm:p-8">
           <div className="max-w-xl">
             <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-semibold text-white/85">
               <PrepNovaIcon name="retry" className="h-3.5 w-3.5" />
@@ -416,7 +416,7 @@ export function VocabularyNotebook({
           </div>
         </article>
 
-        <article className="rounded-[28px] bg-gradient-to-br from-primary via-[#5b5cf0] to-[#8b5cf6] p-6 text-white shadow-[0_18px_40px_rgba(91,92,240,0.25)] sm:p-8 dark:shadow-none">
+        <article className="pn-learner-hero pn-tone-sky rounded-[28px] p-6 sm:p-8">
           <div className="flex items-center justify-between gap-3">
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-white/70">
               Word of the day
@@ -470,7 +470,7 @@ export function VocabularyNotebook({
             type="button"
             variant="ghost"
             aria-pressed={mode === option}
-            className={`min-h-11 shrink-0 rounded-xl px-4 ${mode === option ? "bg-gradient-to-r from-primary to-[#6366f1] text-white shadow-[0_8px_20px_rgba(49,87,225,0.28)] hover:text-white" : "text-muted-foreground"}`}
+            className={`min-h-11 shrink-0 rounded-xl px-4 ${mode === option ? "bg-primary/10 text-primary hover:text-primary" : "text-muted-foreground"}`}
             onClick={() => {
               if (option === "REVIEW") {
                 startReview();

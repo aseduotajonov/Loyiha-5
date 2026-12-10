@@ -8,7 +8,7 @@ export function Footer() {
   const { legalOperatorName, supportEmail } = getPublicSiteConfiguration();
 
   return (
-    <footer className="border-t border-border bg-[#0c1426] text-white">
+    <footer className="border-t border-border bg-muted/40 text-foreground">
       <div className="mx-auto grid w-full max-w-7xl gap-10 px-4 py-12 text-sm sm:px-6 lg:px-8 lg:py-16">
         <div className="grid gap-10 lg:grid-cols-[1.2fr_2fr]">
           <div className="max-w-sm space-y-4">
@@ -18,15 +18,15 @@ export function Footer() {
                 alt="PrepNova"
                 width={180}
                 height={61}
-                className="h-auto w-40 text-white [filter:brightness(0)_invert(1)]"
+                className="h-auto w-40 dark:[filter:brightness(0)_invert(1)]"
               />
               <div>
-                <p className="text-xs text-white/55">
+                <p className="text-xs text-muted-foreground">
                   Know what to improve next.
                 </p>
               </div>
             </div>
-            <p className="leading-6 text-white/60">
+            <p className="leading-6 text-muted-foreground">
               Independent IELTS preparation with focused practice, transparent
               estimates, and actionable feedback across{" "}
               {SPEAKING_ENABLED
@@ -77,7 +77,7 @@ export function Footer() {
             />
           </nav>
         </div>
-        <div className="flex flex-col gap-3 border-t border-white/10 pt-6 text-white/50 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 border-t border-border pt-6 text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
           <p className="max-w-3xl">
             &copy; {new Date().getFullYear()}{" "}
             {legalOperatorName ?? "PrepNova IELTS"}. All rights reserved. Not
@@ -85,7 +85,7 @@ export function Footer() {
           </p>
           {supportEmail ? (
             <Link
-              className="font-medium text-white/70 transition hover:text-white"
+              className="font-medium text-muted-foreground transition hover:text-primary"
               href={`mailto:${supportEmail}`}
             >
               Support: {supportEmail}
@@ -106,14 +106,14 @@ function FooterGroup({
 }) {
   return (
     <div>
-      <p className="font-semibold text-white">{title}</p>
-      <ul className="mt-4 grid gap-3 text-white/60">
+      <p className="font-semibold text-foreground">{title}</p>
+      <ul className="mt-4 grid gap-3 text-muted-foreground">
         {links.map(([label, href]) => (
           <li key={href}>
             <Link
               href={href}
               prefetch={false}
-              className="transition hover:text-white"
+              className="transition hover:text-primary"
             >
               {label}
             </Link>

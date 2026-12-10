@@ -97,7 +97,7 @@ function OverallBandCard({ data }: { data: DashboardData }) {
   const circumference = 2 * Math.PI * radius;
   const progress = band == null ? 0 : Math.min(band / 9, 1);
   return (
-    <article className="relative col-span-2 flex flex-col overflow-hidden rounded-3xl bg-gradient-to-br from-primary via-[#4f46e5] to-[#7c3aed] p-5 text-white shadow-[0_18px_40px_rgba(79,70,229,0.32)] xl:col-span-1">
+    <article className="relative col-span-2 flex flex-col overflow-hidden rounded-3xl pn-learner-hero pn-tone-violet p-5 xl:col-span-1">
       <div
         className="absolute -right-10 -top-12 h-40 w-40 rounded-full bg-white/15 blur-2xl"
         aria-hidden="true"
@@ -277,7 +277,7 @@ function RecommendedAction({ data }: { data: DashboardData }) {
   const item = data.recommendation;
   return (
     <section
-      className="relative overflow-hidden rounded-3xl bg-[#0d1530] p-6 text-white"
+      className="pn-learner-hero rounded-3xl p-6"
       aria-labelledby="next-action-title"
     >
       <div

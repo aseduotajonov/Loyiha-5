@@ -43,7 +43,7 @@ export default function FaqPage() {
           </div>
 
           <aside className="lg:sticky lg:top-28 lg:self-start">
-            <div className="rounded-[28px] bg-[#0d1530] p-7 text-white">
+            <div className="pn-learner-hero pn-tone-teal rounded-[28px] p-7">
               <span className="grid h-11 w-11 place-items-center rounded-2xl bg-white/10">
                 <MessageCircleQuestion className="h-5 w-5" aria-hidden="true" />
               </span>

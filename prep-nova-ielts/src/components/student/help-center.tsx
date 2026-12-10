@@ -104,7 +104,7 @@ export function HelpCenter({
 
   return (
     <div className="grid gap-6">
-      <section className="pn-learner-hero rounded-[28px] px-6 py-10 text-center sm:px-10 sm:py-14">
+      <section className="pn-learner-hero pn-tone-sky rounded-[28px] px-6 py-10 text-center sm:px-10 sm:py-14">
         <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-semibold text-white/85">
           <PrepNovaIcon name="help-center" className="h-3.5 w-3.5" />
           PrepNova Help Center
@@ -259,7 +259,7 @@ export function HelpCenter({
 
         <aside className="grid h-fit gap-4">
           <section
-            className="pn-learner-hero rounded-3xl p-6"
+            className="pn-learner-hero pn-tone-sky rounded-3xl p-6"
             aria-labelledby="contact-support-title"
           >
             <span className="grid h-11 w-11 place-items-center rounded-2xl bg-white/12 text-white">

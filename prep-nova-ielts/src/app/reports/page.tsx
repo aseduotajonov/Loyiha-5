@@ -16,7 +16,7 @@ export default async function ReportsPage() {
       title="Progress Reports"
       description="Premium reports combine scored tests, AI feedback, mistakes, and vocabulary activity."
     >
-      <section className="pn-learner-hero rounded-[28px] p-6 sm:p-8">
+      <section className="pn-learner-hero pn-tone-teal rounded-[28px] p-6 sm:p-8">
         <div className="relative grid gap-8 lg:grid-cols-[1fr_1.1fr] lg:items-center">
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-semibold text-white/85">

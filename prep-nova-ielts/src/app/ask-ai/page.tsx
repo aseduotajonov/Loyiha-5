@@ -78,7 +78,7 @@ export default async function AskAiPage() {
       description="Get IELTS feedback tailored to your target band."
     >
       <section
-        className="pn-learner-hero rounded-[28px] p-6 sm:p-8 lg:p-10"
+        className="pn-learner-hero pn-tone-violet rounded-[28px] p-6 sm:p-8 lg:p-10"
         aria-labelledby="ask-ai-starter-title"
       >
         <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">

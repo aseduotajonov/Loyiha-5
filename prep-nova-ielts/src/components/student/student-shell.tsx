@@ -612,7 +612,7 @@ function LearnerNavLink({
       }
       className={`relative flex min-h-10 items-center overflow-hidden rounded-xl text-[13px] font-semibold transition-colors before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-primary before:opacity-0 before:transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${collapsed ? "justify-center px-2" : child ? "gap-2 px-3" : "gap-3 px-4"} ${
         active
-          ? "bg-gradient-to-r from-primary to-[#6366f1] text-white shadow-[0_8px_20px_rgba(49,87,225,0.28)]"
+          ? "bg-primary/10 text-primary before:opacity-100"
           : "text-foreground/75 hover:bg-white/60 hover:text-foreground dark:hover:bg-white/[0.06]"
       }`}
     >
