@@ -733,8 +733,11 @@ export function cleanInstructions(raw: string, hasChoiceTable: boolean) {
     let line = original
       .replace(/^(?:(?:SECTION|PART)\s+\d+\s*)?Questions?\s+\d+(?:\s*(?:[–—-]|and|to)\s*\d+)?\s*/i, "")
       .replace(/\b(?:Zalo\s*\d[\d\s]*|FB\.co[mn]\/\S+)/gi, "")
-      .replace(/\s*Write (?:your|the) answers? in boxes?[^.]*?on your answer sheet\.?/gi, "")
-      .replace(/,?\s*in boxes?\s+\d+(?:\s*[–—-]\s*\d+)?\s+on your answer sheet/gi, "")
+      .replace(
+        /\s*Write (?:your|the) (?:answers?|(?:correct )?letters?|numbers?) in box(?:es)?[^.]*?on your answer sheet\.?/gi,
+        "",
+      )
+      .replace(/,?\s*in box(?:es)?\s+\d+(?:\s*[–—-]\s*\d+)?\s+on your answer sheet/gi, "")
       .replace(/\s+([.,?])/g, "$1")
       .trim();
     if (/^(?:SECTION|PART)\s+\d+$/i.test(line)) line = "";
