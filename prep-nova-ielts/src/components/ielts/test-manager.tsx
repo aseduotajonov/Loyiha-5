@@ -117,7 +117,7 @@ export function TestManager({
                 </td>
                 <td className="p-3">{test._count?.attempts ?? 0}</td>
                 <td className="p-3">
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-nowrap gap-2 [&_button]:whitespace-nowrap">
                     <Button
                       size="sm"
                       variant="outline"

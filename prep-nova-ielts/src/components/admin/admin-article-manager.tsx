@@ -302,14 +302,14 @@ export function AdminArticleManager({
         <CardContent className="overflow-x-auto">
           {articles.length ? (
             <table className="w-full min-w-[860px] text-sm">
-              <thead className="border-b border-border bg-muted text-left text-muted-foreground">
+              <thead className="border-b border-border bg-muted/50 text-left text-xs uppercase tracking-wide text-muted-foreground">
                 <tr>
-                  <th className="px-3 py-2 font-medium">Article</th>
-                  <th className="px-3 py-2 font-medium">Category</th>
-                  <th className="px-3 py-2 font-medium">Status</th>
-                  <th className="px-3 py-2 font-medium">Read time</th>
-                  <th className="px-3 py-2 font-medium">Updated</th>
-                  <th className="px-3 py-2 font-medium">Actions</th>
+                  <th className="px-3 py-3 font-semibold">Article</th>
+                  <th className="px-3 py-3 font-semibold">Category</th>
+                  <th className="px-3 py-3 font-semibold">Status</th>
+                  <th className="px-3 py-3 font-semibold">Read time</th>
+                  <th className="px-3 py-3 font-semibold">Updated</th>
+                  <th className="px-3 py-3 font-semibold">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
