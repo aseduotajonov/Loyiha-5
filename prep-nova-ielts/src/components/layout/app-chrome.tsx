@@ -74,12 +74,14 @@ export function AppChrome({ children }: AppChromeProps) {
   // IELTS test: no app navigation, only the runner's own "Save & exit".
   const isFocusedExam =
     isSingleResourceRoute(pathname, "/tests/listening") ||
-    isSingleResourceRoute(pathname, "/tests/reading");
+    isSingleResourceRoute(pathname, "/tests/reading") ||
+    pathname === "/full-mock/listening" ||
+    pathname === "/full-mock/reading";
 
   if (isFocusedExam) {
     return (
       <LearnerContextProvider>
-        <div className="learner-app pn-force-light relative min-h-svh flex-1 bg-background">
+        <div className="learner-app relative min-h-svh flex-1 bg-background">
           <LearnerBackground pathname={pathname} />
           <div id="main-content" tabIndex={-1} className="relative z-10 min-h-svh">
             {children}
@@ -90,10 +92,10 @@ export function AppChrome({ children }: AppChromeProps) {
   }
 
   if (isExamRoute) {
-    // Exam screens stay light in dark mode: they mirror the exam interface.
+    // Exam screens follow the learner's light or dark choice.
     return (
       <LearnerContextProvider>
-        <div className="learner-app pn-force-light relative min-h-svh flex-1 bg-background">
+        <div className="learner-app relative min-h-svh flex-1 bg-background">
           <LearnerBackground pathname={pathname} />
           <div
             id="main-content"

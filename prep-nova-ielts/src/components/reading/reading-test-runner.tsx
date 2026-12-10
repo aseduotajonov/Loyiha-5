@@ -14,6 +14,7 @@ import {
   PrepNovaStateIllustration,
 } from "@/components/prepnova/prepnova-assets";
 import { Button } from "@/components/ui/button";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { Input } from "@/components/ui/input";
 import { AttemptSaveStatus } from "@/components/tests/attempt-save-status";
 import { ExitAttemptDialog } from "@/components/tests/exit-attempt-dialog";
@@ -35,6 +36,7 @@ import { useAttemptAutosave } from "@/hooks/use-attempt-autosave";
 import { useAttemptCountdown } from "@/hooks/use-attempt-countdown";
 import {
   GroupRenderer,
+  scrollToQuestion,
   type PublicQuestion,
 } from "@/components/ielts/group-renderer";
 import type { Group } from "@/lib/ielts/model";
@@ -43,6 +45,10 @@ import { isUnsupportedRichMediaQuestionType } from "@/lib/question-capabilities"
 type ReadingRunnerProps = {
   preview?: boolean;
   mode: "practice";
+  /** Where answers are saved and submitted (the full mock posts elsewhere). */
+  endpoints?: { save: string; submit: string };
+  /** Where "Save & exit" leads. */
+  exitHref?: string;
   test: {
     id: string;
     title: string;
@@ -103,6 +109,11 @@ type ReadingScrollPositions = Record<
 
 export function ReadingTestRunner({
   preview = false,
+  endpoints = {
+    save: "/api/reading/attempts",
+    submit: "/api/reading/attempts/submit",
+  },
+  exitHref = "/tests/reading",
   test,
   initialAttemptId,
   initialCurrentQuestionIndex,
@@ -111,6 +122,7 @@ export function ReadingTestRunner({
 }: ReadingRunnerProps) {
   const router = useRouter();
   const saveTimer = useRef<number | null>(null);
+  const scrollSaveTimer = useRef<number | null>(null);
   const passageRef = useRef<HTMLElement | null>(null);
   const passageScrollRef = useRef<HTMLDivElement | null>(null);
   const questionsScrollRef = useRef<HTMLDivElement | null>(null);
@@ -136,7 +148,7 @@ export function ReadingTestRunner({
   const [passageTextSize, setPassageTextSize] = useState(16);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [exitOpen, setExitOpen] = useState(false);
-  const [exitDestination, setExitDestination] = useState("/tests/reading");
+  const [exitDestination, setExitDestination] = useState(exitHref);
   const [exitSaving, setExitSaving] = useState(false);
   const [exitSaveFailed, setExitSaveFailed] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -203,7 +215,7 @@ export function ReadingTestRunner({
     [answers, questions],
   );
   const autosave = useAttemptAutosave({
-    endpoint: "/api/reading/attempts",
+    endpoint: endpoints.save,
     initialAttemptId,
     enabled: !preview && Boolean(questions.length) && !result,
     payload: {
@@ -333,6 +345,19 @@ export function ReadingTestRunner({
     return () => window.clearTimeout(restoreTimer);
   }, [attemptStorageIdentity, currentPassage, test.id]);
 
+  const currentQuestionId = currentQuestion?.id;
+  const shownQuestionId = useRef(currentQuestionId);
+  useEffect(() => {
+    if (shownQuestionId.current === currentQuestionId) return;
+    shownQuestionId.current = currentQuestionId;
+    // After the passage's saved scroll position is restored (a 0 ms timer above).
+    const timer = window.setTimeout(
+      () => scrollToQuestion(questionsScrollRef.current, currentQuestionId),
+      0,
+    );
+    return () => window.clearTimeout(timer);
+  }, [currentQuestionId]);
+
   useEffect(() => {
     if (!questions.length || result) return;
     autosave.markChangesQueued();
@@ -431,20 +456,17 @@ export function ReadingTestRunner({
       setError(null);
       try {
         await autosave.save({ force: true });
-        const response = await fetchAttemptRequest(
-          "/api/reading/attempts/submit",
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              testId: test.id,
-              attemptId: autosave.getAttemptId(),
-              currentQuestionIndex: safeCurrentIndex,
-              timeRemainingSec: secondsRemaining,
-              answers: serializedAnswers,
-            }),
-          },
-        );
+        const response = await fetchAttemptRequest(endpoints.submit, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            testId: test.id,
+            attemptId: autosave.getAttemptId(),
+            currentQuestionIndex: safeCurrentIndex,
+            timeRemainingSec: secondsRemaining,
+            answers: serializedAnswers,
+          }),
+        });
         const body = (await response.json().catch(() => null)) as {
           result?: SubmitResult;
           error?: string;
@@ -528,14 +550,18 @@ export function ReadingTestRunner({
       ...current,
       [pane]: scrollTop,
     };
-    try {
-      window.sessionStorage.setItem(
-        readingScrollStorageKey(test.id, attemptStorageIdentity),
-        JSON.stringify(scrollPositionsRef.current),
-      );
-    } catch {
-      // The ref preserves the position until this page is closed.
-    }
+    // Writing storage on every scroll event makes scrolling stutter: persist once it settles.
+    if (scrollSaveTimer.current) window.clearTimeout(scrollSaveTimer.current);
+    scrollSaveTimer.current = window.setTimeout(() => {
+      try {
+        window.sessionStorage.setItem(
+          readingScrollStorageKey(test.id, attemptStorageIdentity),
+          JSON.stringify(scrollPositionsRef.current),
+        );
+      } catch {
+        // The ref preserves the position until this page is closed.
+      }
+    }, 250);
   }
 
   if (!currentQuestion || !currentPassage) {
@@ -552,7 +578,7 @@ export function ReadingTestRunner({
         <Button
           type="button"
           variant="outline"
-          onClick={() => requestExit("/tests/reading")}
+          onClick={() => requestExit(exitHref)}
         >
           Return to Reading tests
         </Button>
@@ -619,9 +645,10 @@ export function ReadingTestRunner({
                 </button>
               ))}
             </div>
+            <ThemeToggle />
             <button
               type="button"
-              onClick={() => requestExit("/tests/reading")}
+              onClick={() => requestExit(exitHref)}
               className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-border bg-white px-3 text-xs font-bold text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <PrepNovaIcon name="save" className="h-3.5 w-3.5 text-primary" />
@@ -688,7 +715,7 @@ export function ReadingTestRunner({
         >
           <div
             ref={passageScrollRef}
-            className="h-[calc(100svh-15rem)] min-h-[420px] overflow-y-auto px-5 py-4 lg:h-auto lg:min-h-0 lg:flex-1"
+            className="h-[calc(100svh-15rem)] min-h-[420px] overflow-y-auto overscroll-contain px-5 py-4 lg:h-auto lg:min-h-0 lg:flex-1"
             onScroll={(event) =>
               rememberScrollPosition("passage", event.currentTarget.scrollTop)
             }
@@ -773,7 +800,7 @@ export function ReadingTestRunner({
         >
           <div
             ref={questionsScrollRef}
-            className="h-[calc(100svh-15rem)] min-h-[420px] overflow-y-auto p-4 lg:h-auto lg:min-h-0 lg:flex-1"
+            className="h-[calc(100svh-15rem)] min-h-[420px] overflow-y-auto overscroll-contain p-4 lg:h-auto lg:min-h-0 lg:flex-1"
             onScroll={(event) =>
               rememberScrollPosition("questions", event.currentTarget.scrollTop)
             }
@@ -824,6 +851,7 @@ export function ReadingTestRunner({
                           answer.value,
                         ]),
                       )}
+                      currentId={currentQuestion?.id}
                       onChange={(id, value) => setAnswer(id, value, null)}
                       onFocus={(id) =>
                         setCurrentIndex(questions.findIndex((q) => q.id === id))
@@ -1298,61 +1326,109 @@ function QuestionNavigator({
     },
     {},
   );
+  const navRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    // Keep the current question's number in view when the bar scrolls.
+    const nav = navRef.current;
+    const current = nav?.querySelector<HTMLElement>('[aria-current="step"]');
+    if (!nav || !current) return;
+    const left = current.offsetLeft - nav.offsetLeft;
+    if (
+      left < nav.scrollLeft ||
+      left + current.offsetWidth > nav.scrollLeft + nav.clientWidth
+    ) {
+      nav.scrollLeft = Math.max(0, left - 96);
+    }
+  }, [currentIndex]);
 
   return (
     <nav
+      ref={navRef}
       className="mx-auto flex max-w-[1440px] items-center gap-4 overflow-x-auto border-b border-border/70 px-4 py-2 sm:px-6 lg:mx-0 lg:min-w-0 lg:flex-1 lg:border-b-0 lg:px-0"
       aria-label="Reading question navigator"
     >
       <span className="shrink-0 text-xs font-bold text-foreground">
         Questions
       </span>
-      <div className="flex min-w-max items-center gap-4">
-        {Object.entries(grouped).map(([passage, passageQuestions]) => (
-          <div key={passage} className="flex items-center gap-1.5">
-            <span className="mr-1 text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
-              P{passage}
-            </span>
-            <div className="flex items-center gap-1.5">
-              {passageQuestions.map((question) => {
-                const index = questions.findIndex(
-                  (item) => item.id === question.id,
-                );
-                const answer = answers[question.id];
-                const current = index === currentIndex;
-                const answered = isAnswered(answer);
-                const reviewed = Boolean(answer?.markedForReview);
+      <div className="flex min-w-max shrink-0 items-center gap-2">
+        {Object.entries(grouped).map(([passage, passageQuestions]) => {
+          // Like CD IELTS: only the current passage lists its numbers; the
+          // others collapse to a progress chip that opens the part.
+          const open = passageQuestions.some(
+            (question) => question.id === questions[currentIndex]?.id,
+          );
+          if (!open) {
+            const done = passageQuestions.filter((question) =>
+              isAnswered(answers[question.id]),
+            ).length;
+            const first = questions.findIndex(
+              (item) => item.id === passageQuestions[0]?.id,
+            );
+            return (
+              <button
+                key={passage}
+                type="button"
+                onClick={() => onJump(first)}
+                className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-border bg-white px-2.5 text-xs font-bold text-foreground transition hover:bg-muted"
+                aria-label={`Passage ${passage}, ${done} of ${passageQuestions.length} answered`}
+              >
+                Passage {passage}
+                <span className="font-semibold text-muted-foreground">
+                  {done}/{passageQuestions.length}
+                </span>
+              </button>
+            );
+          }
+          return (
+            <div
+              key={passage}
+              className="flex shrink-0 items-center gap-1.5 rounded-lg bg-muted/50 px-2 py-1"
+            >
+              <span className="mr-1 whitespace-nowrap text-xs font-bold text-foreground">
+                Passage {passage}
+              </span>
+              <div className="flex items-center gap-1.5">
+                {passageQuestions.map((question) => {
+                  const index = questions.findIndex(
+                    (item) => item.id === question.id,
+                  );
+                  const answer = answers[question.id];
+                  const current = index === currentIndex;
+                  const answered = isAnswered(answer);
+                  const reviewed = Boolean(answer?.markedForReview);
 
-                return (
-                  <button
-                    key={question.id}
-                    type="button"
-                    className={[
-                      "relative grid h-8 w-8 place-items-center rounded-md border text-xs font-bold transition",
-                      current
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : answered
-                          ? "border-primary/30 bg-secondary text-secondary-foreground"
-                          : "border-border bg-white text-muted-foreground hover:bg-muted",
-                      reviewed ? "ring-2 ring-primary/30" : "",
-                    ].join(" ")}
-                    onClick={() => onJump(index)}
-                    aria-label={`Question ${index + 1}, ${current ? "current, " : ""}${answered ? "answered" : "unanswered"}${reviewed ? ", marked for review" : ""}`}
-                    aria-current={current ? "step" : undefined}
-                  >
-                    {index + 1}
-                    {answered ? (
-                      <PrepNovaIcon
-                        name="check"
-                        className="absolute -right-1 -top-1 h-3 w-3 rounded-full bg-white text-primary"
-                      />
-                    ) : null}
-                  </button>
-                );
-              })}
+                  return (
+                    <button
+                      key={question.id}
+                      type="button"
+                      className={[
+                        "relative grid h-8 w-8 shrink-0 place-items-center rounded-md border text-xs font-bold transition",
+                        current
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : answered
+                            ? "border-primary/30 bg-secondary text-secondary-foreground"
+                            : "border-border bg-white text-muted-foreground hover:bg-muted",
+                        reviewed ? "ring-2 ring-primary/30" : "",
+                      ].join(" ")}
+                      onClick={() => onJump(index)}
+                      aria-label={`Question ${index + 1}, ${current ? "current, " : ""}${answered ? "answered" : "unanswered"}${reviewed ? ", marked for review" : ""}`}
+                      aria-current={current ? "step" : undefined}
+                    >
+                      {index + 1}
+                      {answered ? (
+                        <PrepNovaIcon
+                          name="check"
+                          className="absolute -right-1 -top-1 h-3 w-3 rounded-full bg-white text-primary"
+                        />
+                      ) : null}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
       <span className="sr-only">
         Filled buttons are answered; outlined buttons marked with a ring are

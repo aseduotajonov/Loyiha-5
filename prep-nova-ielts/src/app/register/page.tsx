@@ -33,7 +33,7 @@ export default async function RegisterPage({
   return (
     <AuthShell
       title="Create account"
-      description="Start your IELTS preparation profile."
+      description="Free to start. It takes less than a minute."
     >
       {isGoogleAuthEnabled() ? (
         <div className="mb-4">

@@ -8,6 +8,7 @@ import {
 } from "@/components/prepnova/prepnova-assets";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { AttemptSaveStatus } from "@/components/tests/attempt-save-status";
 import { ExitAttemptDialog } from "@/components/tests/exit-attempt-dialog";
 import { SubmissionReviewDialog } from "@/components/tests/submission-review-dialog";
@@ -25,6 +26,7 @@ import { useAttemptAutosave } from "@/hooks/use-attempt-autosave";
 import { useAttemptCountdown } from "@/hooks/use-attempt-countdown";
 import {
   GroupRenderer,
+  scrollToQuestion,
   type PublicQuestion,
 } from "@/components/ielts/group-renderer";
 import type { Group } from "@/lib/ielts/model";
@@ -33,6 +35,12 @@ import { isUnsupportedRichMediaQuestionType } from "@/lib/question-capabilities"
 type ListeningRunnerProps = {
   preview?: boolean;
   mode: "practice";
+  /** Where answers are saved and submitted (the full mock posts elsewhere). */
+  endpoints?: { save: string; submit: string };
+  /** Where "Save & exit" leads. */
+  exitHref?: string;
+  /** Play the parts back to back: when one recording ends, the next part starts. */
+  continuous?: boolean;
   test: {
     id: string;
     title: string;
@@ -92,6 +100,12 @@ type AudioPlaybackState =
 
 export function ListeningTestRunner({
   preview = false,
+  endpoints = {
+    save: "/api/listening/attempts",
+    submit: "/api/listening/attempts/submit",
+  },
+  exitHref = "/tests/listening",
+  continuous = false,
   test,
   initialAttemptId,
   initialCurrentQuestionIndex,
@@ -107,6 +121,7 @@ export function ListeningTestRunner({
   const pendingAudioPositionRef = useRef(0);
   const audioPlayRequestRef = useRef(0);
   const submitInFlightRef = useRef(false);
+  const autoplayNextPartRef = useRef(false);
   const questionsScrollRef = useRef<HTMLDivElement>(null);
   const questionsTextRef = useRef<HTMLDivElement>(null);
   const annotationsLoaded = useRef(false);
@@ -125,7 +140,7 @@ export function ListeningTestRunner({
   const [audioMessage, setAudioMessage] = useState<string | null>(null);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [exitOpen, setExitOpen] = useState(false);
-  const [exitDestination, setExitDestination] = useState("/tests/listening");
+  const [exitDestination, setExitDestination] = useState(exitHref);
   const [exitSaving, setExitSaving] = useState(false);
   const [exitSaveFailed, setExitSaveFailed] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -179,6 +194,13 @@ export function ListeningTestRunner({
     // The questions pane scrolls on its own; a new part starts at its top.
     if (questionsScrollRef.current) questionsScrollRef.current.scrollTop = 0;
   }, [currentPartOrder]);
+  const currentQuestionId = currentQuestion?.id;
+  const shownQuestionId = useRef(currentQuestionId);
+  useEffect(() => {
+    if (shownQuestionId.current === currentQuestionId) return;
+    shownQuestionId.current = currentQuestionId;
+    scrollToQuestion(questionsTextRef.current, currentQuestionId);
+  }, [currentQuestionId]);
   const markedCount = questions.filter(
     (question) => answers[question.id]?.markedForReview,
   ).length;
@@ -197,7 +219,7 @@ export function ListeningTestRunner({
     [answers, questions],
   );
   const autosave = useAttemptAutosave({
-    endpoint: "/api/listening/attempts",
+    endpoint: endpoints.save,
     initialAttemptId,
     enabled: !preview && Boolean(questions.length) && !result,
     payload: {
@@ -392,7 +414,7 @@ export function ListeningTestRunner({
       try {
         await autosave.save({ force: true });
         const response = await fetchAttemptRequest(
-          "/api/listening/attempts/submit",
+          endpoints.submit,
           {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -537,6 +559,18 @@ export function ListeningTestRunner({
   }
 
   function handleAudioEnded() {
+    if (continuous && currentQuestion) {
+      const nextIndex = questions.findIndex(
+        (question) => question.partOrder > currentQuestion.partOrder,
+      );
+      if (nextIndex >= 0) {
+        // Like the real test: the next part follows straight on.
+        autoplayNextPartRef.current = true;
+        setCurrentIndex(nextIndex);
+        setAudioState("ended");
+        return;
+      }
+    }
     setAudioState("ended");
     setAudioMessage("The recording has finished. Use Replay to hear it again.");
   }
@@ -566,6 +600,16 @@ export function ListeningTestRunner({
     setAudioCurrentTime(restoredPosition);
     setAudioDuration(duration);
     setAudioState("ready");
+    if (autoplayNextPartRef.current) {
+      autoplayNextPartRef.current = false;
+      void audio.play().then(
+        () => {
+          setAudioStarted(true);
+          setAudioState("playing");
+        },
+        () => setAudioState("blocked"),
+      );
+    }
     setAudioMessage(
       restoredPosition > 0
         ? `Restored this part at ${formatTime(Math.floor(restoredPosition))}.`
@@ -634,7 +678,7 @@ export function ListeningTestRunner({
         <Button
           type="button"
           variant="outline"
-          onClick={() => requestExit("/tests/listening")}
+          onClick={() => requestExit(exitHref)}
         >
           Return to Listening tests
         </Button>
@@ -701,9 +745,10 @@ export function ListeningTestRunner({
                 </button>
               ))}
             </div>
+            <ThemeToggle />
             <button
               type="button"
-              onClick={() => requestExit("/tests/listening")}
+              onClick={() => requestExit(exitHref)}
               className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-border bg-white px-3 text-xs font-bold text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <PrepNovaIcon name="save" className="h-3.5 w-3.5 text-primary" />
@@ -740,7 +785,7 @@ export function ListeningTestRunner({
           <section className="flex min-h-0 flex-col overflow-hidden rounded-[18px] border border-border bg-white shadow-card">
             <div
               ref={questionsScrollRef}
-              className="lg:min-h-0 lg:flex-1 lg:overflow-y-auto"
+              className="lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain"
             >
               <div
                 ref={questionsTextRef}
@@ -793,6 +838,7 @@ export function ListeningTestRunner({
                               answer.value,
                             ]),
                           )}
+                          currentId={currentQuestion.id}
                           onChange={(id, value) => setAnswer(id, value, null)}
                           onFocus={(id) =>
                             setCurrentIndex(

@@ -226,11 +226,31 @@ export type FullMockStepState = {
   band: number | null;
 };
 
+/**
+ * What the learner sees: Listening and Reading each run as one exam (all parts
+ * together), Writing as its two tasks.
+ */
+export type FullMockStage = {
+  key: "LISTENING" | "READING" | "W1" | "W2";
+  skill: "LISTENING" | "READING" | "WRITING";
+  label: string;
+  title: string;
+  href: string;
+  status: "not-started" | "in-progress" | "done";
+  correct: number | null;
+  total: number | null;
+  band: number | null;
+  /** Result pages: one per part for Listening and Reading. */
+  reviews: { label: string; href: string }[];
+};
+
 export type FullMockProgress = {
   plan: FullMockPlan;
   steps: FullMockStepState[];
+  stages: FullMockStage[];
   completed: number;
   nextStep: FullMockStepState | null;
+  nextStage: FullMockStage | null;
   bands: {
     listening: number | null;
     reading: number | null;
@@ -375,14 +395,62 @@ export async function getFullMockProgress(
       ? roundToHalf(available.reduce((sum, band) => sum + band, 0) / available.length)
       : null;
 
+  const stages = buildStages(steps, { listening, reading });
+
   return {
     plan,
     steps,
+    stages,
     completed: steps.filter((step) => step.status === "done").length,
     nextStep: steps.find((step) => step.status !== "done") ?? null,
+    nextStage: stages.find((stage) => stage.status !== "done") ?? null,
     bands: { listening, reading, writing, overall },
     raw: { listening: listeningRaw, reading: readingRaw },
   };
+}
+
+function buildStages(
+  steps: FullMockStepState[],
+  bands: { listening: number | null; reading: number | null },
+): FullMockStage[] {
+  const stages: FullMockStage[] = [];
+  for (const skill of ["LISTENING", "READING"] as const) {
+    const parts = steps.filter((step) => step.skill === skill);
+    if (!parts.length) continue;
+    const done = parts.every((step) => step.status === "done");
+    const begun = parts.some((step) => step.status !== "not-started");
+    const unit = skill === "LISTENING" ? "Part" : "Passage";
+    const questions = parts.reduce((sum, step) => sum + (step.total ?? 0), 0);
+    stages.push({
+      key: skill,
+      skill,
+      label: skill === "LISTENING" ? "Listening" : "Reading",
+      title: `${parts.length} ${unit.toLowerCase()}s · ${questions} questions in one test`,
+      href: skill === "LISTENING" ? "/full-mock/listening" : "/full-mock/reading",
+      status: done ? "done" : begun ? "in-progress" : "not-started",
+      correct: done ? parts.reduce((sum, step) => sum + (step.correct ?? 0), 0) : null,
+      total: done ? questions : null,
+      band: done ? (skill === "LISTENING" ? bands.listening : bands.reading) : null,
+      reviews: parts.flatMap((step, index) =>
+        step.resultHref ? [{ label: `${unit} ${index + 1}`, href: step.resultHref }] : [],
+      ),
+    });
+  }
+  for (const step of steps.filter((item) => item.skill === "WRITING")) {
+    stages.push({
+      key: step.key === "W1" ? "W1" : "W2",
+      skill: "WRITING",
+      label: step.label,
+      title: step.title,
+      href: step.href,
+      status: step.status,
+      correct: null,
+      total: null,
+      band: step.band,
+      reviews: step.resultHref ? [{ label: "Feedback", href: step.resultHref }] : [],
+    });
+  }
+  return stages;
 }
 
 function roundToHalf(value: number) {

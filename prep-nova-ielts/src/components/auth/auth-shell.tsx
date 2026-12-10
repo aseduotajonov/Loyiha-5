@@ -81,19 +81,13 @@ function getAuthContext(title: string): {
 } {
   if (title === "Create account") {
     return {
-      eyebrow: "Create your workspace",
-      headline: "Save your practice and build a plan around your goal.",
-      body: "Your account connects attempts, feedback, saved mistakes, and study preferences. Setup can be changed later.",
+      eyebrow: "Create your account",
+      headline: "Practise real IELTS tests and track your band.",
+      body: "Your attempts, feedback and mistakes are saved in one place.",
       items: [
-        {
-          icon: "headphones",
-          label: "Keep test attempts and drafts connected",
-        },
-        { icon: "writing", label: "Review criterion-based practice feedback" },
-        {
-          icon: "results",
-          label: "Choose a useful next step from your evidence",
-        },
+        { icon: "headphones", label: "Listening and Reading tests with instant scores" },
+        { icon: "writing", label: "Writing feedback by IELTS criteria" },
+        { icon: "results", label: "Progress and a study plan for your goal" },
       ],
     };
   }

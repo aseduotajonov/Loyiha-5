@@ -12,7 +12,7 @@ import {
   decodeFullMockPlan,
   getFullMockProgress,
   type FullMockProgress,
-  type FullMockStepState,
+  type FullMockStage,
 } from "@/lib/full-mock-plan";
 import { requireAuth } from "@/lib/rbac";
 import { getSubscriptionAccess } from "@/lib/subscription";
@@ -88,7 +88,7 @@ function StartMock({ canStart }: { canStart: boolean }) {
           About {MOCK_MINUTES} minutes
         </span>
         <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5">
-          <PrepNovaIcon name="all-tests" className="h-3.5 w-3.5" />9 steps
+          <PrepNovaIcon name="all-tests" className="h-3.5 w-3.5" />4 sections
         </span>
       </div>
       <div className="mt-8">
@@ -112,9 +112,10 @@ function StartMock({ canStart }: { canStart: boolean }) {
 }
 
 function ActiveMock({ progress }: { progress: FullMockProgress }) {
-  const total = progress.steps.length;
-  const percent = Math.round((progress.completed / total) * 100);
-  const next = progress.nextStep;
+  const total = progress.stages.length;
+  const completed = progress.stages.filter((stage) => stage.status === "done").length;
+  const percent = Math.round((completed / total) * 100);
+  const next = progress.nextStage;
   const finished = !next;
 
   return (
@@ -138,7 +139,7 @@ function ActiveMock({ progress }: { progress: FullMockProgress }) {
                 </>
               ) : (
                 <>
-                  {progress.completed} of {total}{" "}
+                  {completed} of {total}{" "}
                   <span className="bg-gradient-to-r from-[#a5b4fc] to-[#c4b5fd] bg-clip-text text-transparent">
                     steps done
                   </span>
@@ -150,7 +151,7 @@ function ActiveMock({ progress }: { progress: FullMockProgress }) {
                 ? progress.bands.overall != null
                   ? "Every section is finished. Review each part below, or build a new mock with tests you haven't seen."
                   : "Every section is finished. The overall band appears once both Writing tasks have been scored."
-                : `Next: ${next.label}. Each step opens in its own exam screen; come back here when it's done.`}
+                : `Next: ${next.label}. Listening and Reading each run as one test with all their parts; come back here when a section is done.`}
             </p>
             <div
               className="mt-5 h-2 max-w-md overflow-hidden rounded-full bg-white/15"
@@ -237,12 +238,12 @@ function ActiveMock({ progress }: { progress: FullMockProgress }) {
           ) : null}
         </div>
         <ol className="mt-5 grid gap-2">
-          {progress.steps.map((step, index) => (
+          {progress.stages.map((stage, index) => (
             <StepRow
-              key={step.key}
-              step={step}
+              key={stage.key}
+              step={stage}
               index={index}
-              isNext={step.key === next?.key}
+              isNext={stage.key === next?.key}
             />
           ))}
         </ol>
@@ -256,7 +257,7 @@ function StepRow({
   index,
   isNext,
 }: {
-  step: FullMockStepState;
+  step: FullMockStage;
   index: number;
   isNext: boolean;
 }) {
@@ -302,13 +303,16 @@ function StepRow({
             In progress
           </span>
         ) : null}
-        {step.status === "done" && step.resultHref ? (
-          <Link
-            href={step.resultHref}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-border px-4 text-xs font-bold transition hover:border-primary/40 hover:text-primary"
-          >
-            Review
-          </Link>
+        {step.status === "done" && step.reviews.length ? (
+          step.reviews.map((review) => (
+            <Link
+              key={review.href}
+              href={review.href}
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-border px-3 text-xs font-bold transition hover:border-primary/40 hover:text-primary"
+            >
+              {step.reviews.length > 1 ? review.label : "Review"}
+            </Link>
+          ))
         ) : (
           <Link
             href={step.href}
@@ -368,6 +372,10 @@ function HowItWorks() {
     [
       "Repeats only when needed",
       "When a part has nothing new left, you get the one you've done the fewest times and scored lowest on.",
+    ],
+    [
+      "One sitting per skill",
+      "All four Listening parts play as one 40-minute test and the three Reading passages share one 60-minute timer, like the real exam.",
     ],
     [
       "One band at the end",

@@ -23,7 +23,8 @@ export async function FullMockReturnBanner({
   if (!plan?.steps.some((step) => step.id === itemId)) return null;
 
   const progress = await getFullMockProgress(userId, plan);
-  const next = progress.nextStep;
+  const next = progress.nextStage;
+  const done = progress.stages.filter((stage) => stage.status === "done").length;
 
   return (
     <section
@@ -36,7 +37,7 @@ export async function FullMockReturnBanner({
         </span>
         <div>
           <p className="text-sm font-bold text-foreground">
-            Part of your full mock · {progress.completed}/{progress.steps.length} done
+            Part of your full mock · {done}/{progress.stages.length} done
           </p>
           <p className="text-xs text-muted-foreground">
             {next ? `Next up: ${next.label}` : "Every section is finished. See your overall band."}
