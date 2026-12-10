@@ -260,3 +260,13 @@ html.dark .pn-learner-hero:not(#pn) .text-\[\#fdba74\] {
 .pn-learner-hero:not(#pn) input.pn-hero-search:focus-visible {
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--tone) 22%, transparent);
 }
+
+/* Admin forms sit on white cards, where the learner glass fields vanish:
+   give them a visible edge in the light theme. */
+html:not(.dark) .learner-app .pn-admin :is(input, select, textarea):not([type="checkbox"], [type="radio"], [type="range"], [type="file"]) {
+  background-color: #ffffff;
+  border-color: var(--border);
+}
+html:not(.dark) .learner-app .pn-admin :is(input, select, textarea):not([type="checkbox"], [type="radio"]):hover:not(:disabled) {
+  border-color: var(--border-strong);
+}

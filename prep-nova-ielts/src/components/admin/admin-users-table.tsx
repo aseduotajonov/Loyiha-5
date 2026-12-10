@@ -1,7 +1,23 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { Ban, CheckCircle2, Edit3, History, Loader2, Sparkles, X } from "lucide-react";
+import { AdminStatusPill } from "@/components/admin/admin-status-pill";
+import {
+  Fragment,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
+import {
+  Ban,
+  CheckCircle2,
+  Edit3,
+  History,
+  Loader2,
+  Sparkles,
+  X,
+} from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -67,12 +83,19 @@ export function AdminUsersTable({ users, plans }: AdminUsersTableProps) {
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const editorTriggerRef = useRef<HTMLElement | null>(null);
 
-  const usersById = useMemo(() => new Map(users.map((user) => [user.id, user])), [users]);
+  const usersById = useMemo(
+    () => new Map(users.map((user) => [user.id, user])),
+    [users],
+  );
 
   function openEditor(user: AdminUserRow) {
     editorTriggerRef.current = document.activeElement as HTMLElement | null;
     setError(null);
-    setEditingUser({ ...user, planSelection: keepPlanValue, manualAccessDays: "30" });
+    setEditingUser({
+      ...user,
+      planSelection: keepPlanValue,
+      manualAccessDays: "30",
+    });
   }
 
   useEffect(() => {
@@ -125,7 +148,9 @@ export function AdminUsersTable({ users, plans }: AdminUsersTableProps) {
     });
 
     if (!response.ok) {
-      const body = (await response.json().catch(() => null)) as { error?: string } | null;
+      const body = (await response.json().catch(() => null)) as {
+        error?: string;
+      } | null;
       throw new Error(body?.error ?? "User update failed.");
     }
 
@@ -143,7 +168,11 @@ export function AdminUsersTable({ users, plans }: AdminUsersTableProps) {
           status === "BANNED" ? "User banned." : "User unbanned.",
         );
       } catch (updateError) {
-        setError(updateError instanceof Error ? updateError.message : "User update failed.");
+        setError(
+          updateError instanceof Error
+            ? updateError.message
+            : "User update failed.",
+        );
       }
     });
   }
@@ -159,9 +188,13 @@ export function AdminUsersTable({ users, plans }: AdminUsersTableProps) {
 
     if (editingUser.planSelection !== keepPlanValue) {
       payload.planId =
-        editingUser.planSelection === removePlanValue ? null : editingUser.planSelection;
+        editingUser.planSelection === removePlanValue
+          ? null
+          : editingUser.planSelection;
       payload.manualAccessDays =
-        editingUser.manualAccessDays === "NONE" ? null : Number(editingUser.manualAccessDays);
+        editingUser.manualAccessDays === "NONE"
+          ? null
+          : Number(editingUser.manualAccessDays);
     }
 
     startTransition(async () => {
@@ -169,14 +202,18 @@ export function AdminUsersTable({ users, plans }: AdminUsersTableProps) {
         await patchUser(editingUser.id, payload, "User updated.");
         setEditingUser(null);
       } catch (updateError) {
-        setError(updateError instanceof Error ? updateError.message : "User update failed.");
+        setError(
+          updateError instanceof Error
+            ? updateError.message
+            : "User update failed.",
+        );
       }
     });
   }
 
   if (!users.length) {
     return (
-      <div className="rounded-md border border-border p-6 text-sm text-muted-foreground">
+      <div className="surface-card rounded-3xl border border-dashed p-8 text-center text-sm text-muted-foreground">
         No users match the current filters.
       </div>
     );
@@ -186,16 +223,16 @@ export function AdminUsersTable({ users, plans }: AdminUsersTableProps) {
     <>
       {error ? (
         <div
-          className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive"
+          className="rounded-2xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
           role="alert"
         >
           {error}
         </div>
       ) : null}
 
-      <div className="overflow-x-auto rounded-md border border-border bg-white">
+      <div className="surface-card overflow-x-auto rounded-3xl border">
         <table className="w-full min-w-[980px] text-left text-sm">
-          <thead className="border-b border-border bg-muted/50 text-muted-foreground">
+          <thead className="border-b border-border bg-muted/40 text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
             <tr>
               <th className="px-4 py-3 font-medium">User</th>
               <th className="px-4 py-3 font-medium">Role</th>
@@ -212,18 +249,24 @@ export function AdminUsersTable({ users, plans }: AdminUsersTableProps) {
               const expanded = expandedUserId === user.id;
               return (
                 <Fragment key={user.id}>
-                  <tr className="align-top">
+                  <tr className="align-top transition-colors hover:bg-muted/30">
                     <td className="px-4 py-3">
-                      <p className="font-medium text-foreground">{user.name ?? "Unnamed user"}</p>
+                      <p className="font-semibold text-foreground">
+                        {user.name ?? "Unnamed user"}
+                      </p>
                       <p className="text-muted-foreground">{user.email}</p>
                     </td>
-                    <td className="px-4 py-3 text-muted-foreground">{user.role}</td>
                     <td className="px-4 py-3">
-                      <span className="inline-flex rounded-md bg-secondary px-2 py-1 text-xs font-medium text-secondary-foreground">
-                        {user.status}
+                      <span className="inline-flex rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
+                        {user.role}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-muted-foreground">{user.currentPlanName}</td>
+                    <td className="px-4 py-3">
+                      <AdminStatusPill value={user.status} />
+                    </td>
+                    <td className="px-4 py-3 text-muted-foreground">
+                      {user.currentPlanName}
+                    </td>
                     <td className="px-4 py-3 text-right text-muted-foreground">
                       {user.attemptsCount}
                     </td>
@@ -239,7 +282,9 @@ export function AdminUsersTable({ users, plans }: AdminUsersTableProps) {
                           type="button"
                           variant="outline"
                           size="sm"
-                          onClick={() => setExpandedUserId(expanded ? null : user.id)}
+                          onClick={() =>
+                            setExpandedUserId(expanded ? null : user.id)
+                          }
                         >
                           <History className="h-4 w-4" aria-hidden="true" />
                           Details
@@ -255,7 +300,11 @@ export function AdminUsersTable({ users, plans }: AdminUsersTableProps) {
                         </Button>
                         <Button
                           type="button"
-                          variant={user.status === "BANNED" ? "secondary" : "destructive"}
+                          variant={
+                            user.status === "BANNED"
+                              ? "secondary"
+                              : "destructive"
+                          }
                           size="sm"
                           disabled={isPending}
                           onClick={() =>
@@ -266,7 +315,10 @@ export function AdminUsersTable({ users, plans }: AdminUsersTableProps) {
                           }
                         >
                           {user.status === "BANNED" ? (
-                            <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                            <CheckCircle2
+                              className="h-4 w-4"
+                              aria-hidden="true"
+                            />
                           ) : (
                             <Ban className="h-4 w-4" aria-hidden="true" />
                           )}
@@ -279,19 +331,26 @@ export function AdminUsersTable({ users, plans }: AdminUsersTableProps) {
                     <tr key={`${user.id}-details`}>
                       <td colSpan={8} className="bg-muted/30 px-4 py-4">
                         <div className="grid gap-4 lg:grid-cols-2">
-                          <div className="rounded-md border border-border bg-white p-4">
+                          <div className="rounded-2xl border border-border bg-card p-4">
                             <div className="mb-3 flex items-center gap-2 font-medium text-foreground">
-                              <History className="h-4 w-4 text-primary" aria-hidden="true" />
+                              <History
+                                className="h-4 w-4 text-primary"
+                                aria-hidden="true"
+                              />
                               Test history foundation
                             </div>
                             {user.recentAttempts.length ? (
                               <div className="grid gap-2">
                                 {user.recentAttempts.map((attempt) => (
-                                  <div key={attempt.id} className="text-sm text-muted-foreground">
+                                  <div
+                                    key={attempt.id}
+                                    className="text-sm text-muted-foreground"
+                                  >
                                     <span className="font-medium text-foreground">
                                       {attempt.testTitle}
                                     </span>{" "}
-                                    - {attempt.status} - Band {formatBand(attempt.bandScore)}
+                                    - {attempt.status} - Band{" "}
+                                    {formatBand(attempt.bandScore)}
                                   </div>
                                 ))}
                               </div>
@@ -301,9 +360,12 @@ export function AdminUsersTable({ users, plans }: AdminUsersTableProps) {
                               </p>
                             )}
                           </div>
-                          <div className="rounded-md border border-border bg-white p-4">
+                          <div className="rounded-2xl border border-border bg-card p-4">
                             <div className="mb-3 flex items-center gap-2 font-medium text-foreground">
-                              <Sparkles className="h-4 w-4 text-primary" aria-hidden="true" />
+                              <Sparkles
+                                className="h-4 w-4 text-primary"
+                                aria-hidden="true"
+                              />
                               AI usage foundation
                             </div>
                             {user.recentEvaluations.length ? (
@@ -344,11 +406,14 @@ export function AdminUsersTable({ users, plans }: AdminUsersTableProps) {
         >
           <div
             ref={dialogRef}
-            className="w-full max-w-lg rounded-md border border-border bg-white shadow-lg"
+            className="w-full max-w-lg rounded-3xl border border-border bg-card shadow-2xl"
           >
             <div className="flex items-start justify-between gap-4 border-b border-border p-5">
               <div>
-                <h2 id="admin-edit-user-title" className="text-xl font-semibold text-foreground">
+                <h2
+                  id="admin-edit-user-title"
+                  className="text-xl font-semibold text-foreground"
+                >
                   Edit user
                 </h2>
                 <p className="text-sm text-muted-foreground">
@@ -370,16 +435,21 @@ export function AdminUsersTable({ users, plans }: AdminUsersTableProps) {
                 Name
                 <Input
                   value={editingUser.name ?? ""}
-                  onChange={(event) => setEditingUser({ ...editingUser, name: event.target.value })}
+                  onChange={(event) =>
+                    setEditingUser({ ...editingUser, name: event.target.value })
+                  }
                 />
               </label>
               <label className="grid gap-2 text-sm font-medium text-foreground">
                 Role
                 <select
-                  className="h-10 rounded-md border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="h-11 rounded-xl border border-border bg-card px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   value={editingUser.role}
                   onChange={(event) =>
-                    setEditingUser({ ...editingUser, role: event.target.value as UserRoleValue })
+                    setEditingUser({
+                      ...editingUser,
+                      role: event.target.value as UserRoleValue,
+                    })
                   }
                 >
                   {roleOptions.map((role) => (
@@ -392,7 +462,7 @@ export function AdminUsersTable({ users, plans }: AdminUsersTableProps) {
               <label className="grid gap-2 text-sm font-medium text-foreground">
                 Status
                 <select
-                  className="h-10 rounded-md border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="h-11 rounded-xl border border-border bg-card px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   value={editingUser.status}
                   onChange={(event) =>
                     setEditingUser({
@@ -411,10 +481,13 @@ export function AdminUsersTable({ users, plans }: AdminUsersTableProps) {
               <label className="grid gap-2 text-sm font-medium text-foreground">
                 Subscription
                 <select
-                  className="h-10 rounded-md border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="h-11 rounded-xl border border-border bg-card px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   value={editingUser.planSelection}
                   onChange={(event) =>
-                    setEditingUser({ ...editingUser, planSelection: event.target.value })
+                    setEditingUser({
+                      ...editingUser,
+                      planSelection: event.target.value,
+                    })
                   }
                 >
                   <option value={keepPlanValue}>
@@ -433,10 +506,13 @@ export function AdminUsersTable({ users, plans }: AdminUsersTableProps) {
                 <label className="grid gap-2 text-sm font-medium text-foreground">
                   Manual access duration
                   <select
-                    className="h-10 rounded-md border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="h-11 rounded-xl border border-border bg-card px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     value={editingUser.manualAccessDays}
                     onChange={(event) =>
-                      setEditingUser({ ...editingUser, manualAccessDays: event.target.value })
+                      setEditingUser({
+                        ...editingUser,
+                        manualAccessDays: event.target.value,
+                      })
                     }
                   >
                     <option value="30">30 days</option>
@@ -448,11 +524,20 @@ export function AdminUsersTable({ users, plans }: AdminUsersTableProps) {
               ) : null}
             </div>
             <div className="flex flex-col-reverse gap-2 border-t border-border p-5 sm:flex-row sm:justify-end">
-              <Button type="button" variant="outline" onClick={() => setEditingUser(null)}>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setEditingUser(null)}
+              >
                 Cancel
               </Button>
               <Button type="button" disabled={isPending} onClick={handleSave}>
-                {isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
+                {isPending ? (
+                  <Loader2
+                    className="h-4 w-4 animate-spin"
+                    aria-hidden="true"
+                  />
+                ) : null}
                 Save changes
               </Button>
             </div>
@@ -462,7 +547,7 @@ export function AdminUsersTable({ users, plans }: AdminUsersTableProps) {
 
       {toast ? (
         <div
-          className="fixed bottom-4 right-4 z-50 rounded-md border border-border bg-white px-4 py-3 text-sm font-medium text-foreground shadow-lg"
+          className="fixed bottom-4 right-4 z-50 rounded-2xl border border-border bg-card px-4 py-3 text-sm font-medium text-foreground shadow-lg"
           role="status"
         >
           {toast}

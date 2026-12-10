@@ -12,6 +12,8 @@ export default async function AdminArticlesPage() {
       <AdminPageHeader
         title="Articles"
         description="Write, preview and publish IELTS guides and reading pieces for the learner Articles page."
+        eyebrow="Content"
+        tone="teal"
       />
       <AdminArticleManager
         initialArticles={articles.map(({ author, ...article }) => ({

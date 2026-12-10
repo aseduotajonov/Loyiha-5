@@ -29,6 +29,8 @@ export default async function ImportPage() {
       <AdminPageHeader
         title="Import IELTS PDF"
         description="Extract, review and publish through your existing test editor."
+        eyebrow="Content"
+        tone="violet"
       />
       <ImportWorkflow
         initialJobs={jobs}

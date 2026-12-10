@@ -6,11 +6,18 @@ export default function AdminSettingsPage() {
     <>
       <AdminPageHeader
         title="Settings"
-        description="Foundation for platform settings, AI limits, billing toggles, and notification defaults."
+        description="Platform-wide configuration for AI limits, billing and notifications."
+        eyebrow="System"
+        tone="teal"
       />
       <AdminSectionPlaceholder
-        title="Settings foundation"
-        description="Configuration forms will attach here as platform-level settings are introduced."
+        title="No editable settings yet"
+        description="These values are currently read from environment configuration. Forms will appear here as each setting moves into the admin console."
+        planned={[
+          "AI check limits per plan",
+          "Billing provider toggles",
+          "Notification defaults",
+        ]}
       />
     </>
   );

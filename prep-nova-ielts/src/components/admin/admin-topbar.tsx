@@ -8,32 +8,39 @@ type AdminTopbarProps = {
 };
 
 export function AdminTopbar({ session }: AdminTopbarProps) {
+  const name = session.user.name ?? "Admin";
+  const initial = (session.user.name ?? session.user.email ?? "A")
+    .slice(0, 1)
+    .toUpperCase();
+
   return (
-    <header className="border-b border-border bg-white/90 backdrop-blur-xl">
-      <div className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between lg:px-6">
+    <header className="sticky top-0 z-30 border-b border-border/70 bg-background/80 backdrop-blur-xl">
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
         <form action="/admin/users" className="flex w-full max-w-md gap-2">
           <label className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               name="q"
-              className="border-input bg-surface-elevated pl-9"
-              placeholder="Search users..."
+              className="rounded-full border-border bg-card pl-10"
+              placeholder="Search users by name or email"
               aria-label="Search users"
             />
           </label>
-          <Button type="submit" variant="outline">
+          <Button type="submit" variant="outline" className="rounded-full">
             Search
           </Button>
         </form>
-        <div className="flex items-center gap-3 rounded-xl border border-border bg-surface-elevated px-3 py-2">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary-subtle text-sm font-semibold text-primary">
-            {(session.user.name ?? session.user.email ?? "A").slice(0, 1).toUpperCase()}
+        <div className="flex items-center gap-3 rounded-full border border-border bg-card py-1.5 pl-1.5 pr-4">
+          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-primary to-[#8b5cf6] text-sm font-bold text-white">
+            {initial}
           </div>
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold text-foreground">
-              {session.user.name ?? "Admin"}
+              {name}
             </p>
-            <p className="truncate text-xs text-muted-foreground">{session.user.email}</p>
+            <p className="truncate text-xs text-muted-foreground">
+              {session.user.email}
+            </p>
           </div>
         </div>
       </div>

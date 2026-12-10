@@ -11,6 +11,8 @@ export default async function AdminWritingPage() {
       <AdminPageHeader
         title="Writing content"
         description="Create, publish, edit, and review IELTS Writing Task 1 and Task 2 prompts."
+        eyebrow="Content"
+        tone="orange"
       />
       <AdminWritingManager
         initialTasks={tasks.map((task) => ({

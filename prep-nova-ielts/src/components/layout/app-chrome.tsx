@@ -110,7 +110,20 @@ export function AppChrome({ children }: AppChromeProps) {
     );
   }
 
-  if (isAdminRoute || isTeacherRoute) {
+  if (isAdminRoute) {
+    // Admin shares the learner surfaces, including dark mode.
+    return (
+      <div
+        id="main-content"
+        tabIndex={-1}
+        className="learner-app relative min-h-svh flex-1 bg-background"
+      >
+        {children}
+      </div>
+    );
+  }
+
+  if (isTeacherRoute) {
     // Staff tools keep the light palette until they get their own dark styles.
     return (
       <div id="main-content" tabIndex={-1} className="pn-force-light flex-1 bg-background">

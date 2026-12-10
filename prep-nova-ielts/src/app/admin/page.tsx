@@ -1,22 +1,77 @@
-import { Activity, BadgeDollarSign, Brain, ClipboardCheck, Crown, Star, Users } from "lucide-react";
+import Link from "next/link";
+import {
+  Activity,
+  ArrowRight,
+  BadgeDollarSign,
+  Brain,
+  ClipboardCheck,
+  Crown,
+  FileUp,
+  History,
+  Newspaper,
+  ShieldCheck,
+  Star,
+  UserPlus,
+  Users,
+} from "lucide-react";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { AdminStatCard } from "@/components/admin/admin-stat-card";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatBand, formatCurrencyFromCents, formatDate } from "@/lib/format";
 import { getAdminDashboardData } from "@/lib/admin";
 
 export const dynamic = "force-dynamic";
+
+function activityStyle(label: string) {
+  const key = label.toLowerCase();
+  if (key.includes("attempt"))
+    return {
+      icon: ClipboardCheck,
+      className: "bg-sky-500/10 text-sky-700 dark:text-sky-300",
+    };
+  if (key.includes("user"))
+    return {
+      icon: UserPlus,
+      className: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+    };
+  if (key.includes("article"))
+    return {
+      icon: Newspaper,
+      className: "bg-teal-500/10 text-teal-700 dark:text-teal-300",
+    };
+  return {
+    icon: ShieldCheck,
+    className: "bg-violet-500/10 text-violet-700 dark:text-violet-300",
+  };
+}
+
 export default async function AdminDashboardPage() {
   const data = await getAdminDashboardData();
+  const topAttempts = Math.max(
+    1,
+    ...data.mostPopularTests.map((test) => test.attempts),
+  );
 
   return (
     <>
       <AdminPageHeader
         title="Admin dashboard"
-        description="Operational overview for users, subscriptions, test activity, AI usage, and revenue."
+        description="Users, subscriptions, test activity, AI usage and revenue at a glance."
+        eyebrow="Overview"
+        action={
+          <Link
+            href="/admin/tests/import-ielts"
+            className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl bg-white px-5 text-sm font-bold text-[#0d1530] transition hover:bg-[#eef2ff]"
+          >
+            <FileUp className="h-4 w-4" aria-hidden="true" />
+            Import IELTS PDF
+          </Link>
+        }
       />
 
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Admin stats">
+      <section
+        className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
+        aria-label="Admin stats"
+      >
         <AdminStatCard
           title="Total users"
           value={data.stats.totalUsers}
@@ -28,103 +83,152 @@ export default async function AdminDashboardPage() {
           value={data.stats.activeUsers}
           description="Updated in the last 30 days"
           icon={Activity}
+          tone="emerald"
         />
         <AdminStatCard
           title="Premium users"
           value={data.stats.premiumUsers}
           description="Active or trialing Premium plans"
           icon={Crown}
+          tone="violet"
         />
         <AdminStatCard
           title="Tests completed"
           value={data.stats.testsCompleted}
           description="Submitted or scored attempts"
           icon={ClipboardCheck}
+          tone="sky"
         />
         <AdminStatCard
           title="AI checks used"
           value={data.stats.aiChecksUsed}
           description="Writing and speaking evaluations"
           icon={Brain}
+          tone="pink"
         />
         <AdminStatCard
           title="Revenue"
           value={formatCurrencyFromCents(data.stats.revenueCents)}
           description="Paid payments total"
           icon={BadgeDollarSign}
+          tone="teal"
         />
         <AdminStatCard
           title="Average band"
           value={formatBand(data.stats.averageBandScore)}
           description="Across saved test results"
           icon={Star}
+          tone="orange"
         />
+        <Link
+          href="/admin/users"
+          className="group flex h-full flex-col justify-between gap-4 rounded-3xl border border-dashed border-primary/30 bg-primary/5 p-5 transition hover:border-primary/50 hover:bg-primary/10"
+        >
+          <p className="text-sm font-semibold text-primary">Manage people</p>
+          <p className="text-sm leading-6 text-muted-foreground">
+            Change roles, grant access and review accounts.
+          </p>
+          <span className="inline-flex items-center gap-2 text-sm font-bold text-primary">
+            Open users
+            <ArrowRight
+              className="h-4 w-4 transition group-hover:translate-x-0.5"
+              aria-hidden="true"
+            />
+          </span>
+        </Link>
       </section>
 
       <div className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr]">
-        <Card>
-          <CardHeader>
-            <CardTitle>Most popular tests</CardTitle>
-            <CardDescription>Ranked by attempt count.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {data.mostPopularTests.length ? (
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[440px] text-left text-sm">
-                  <thead className="border-b border-border text-muted-foreground">
-                    <tr>
-                      <th className="py-3 font-medium">Test</th>
-                      <th className="py-3 text-right font-medium">Attempts</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border">
-                    {data.mostPopularTests.map((test) => (
-                      <tr key={test.testId}>
-                        <td className="py-3 font-medium text-foreground">{test.title}</td>
-                        <td className="py-3 text-right text-muted-foreground">{test.attempts}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <p className="rounded-md border border-border p-4 text-sm text-muted-foreground">
-                No test attempts have been recorded yet.
-              </p>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Recent activity</CardTitle>
-            <CardDescription>Latest admin actions, users, and attempts.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {data.recentActivity.length ? (
-              <div className="grid gap-3">
-                {data.recentActivity.map((activity) => (
-                  <div
-                    key={`${activity.label}-${activity.id}`}
-                    className="grid gap-1 rounded-md border border-border p-4 sm:grid-cols-[1fr_auto] sm:items-center"
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate font-medium text-foreground">{activity.label}</p>
-                      <p className="truncate text-sm text-muted-foreground">{activity.detail}</p>
+        <section className="surface-card rounded-3xl border p-5 sm:p-6">
+          <h2 className="text-lg font-bold text-foreground">
+            Most popular tests
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Ranked by attempt count.
+          </p>
+          {data.mostPopularTests.length ? (
+            <ol className="mt-5 grid gap-3">
+              {data.mostPopularTests.map((test, index) => (
+                <li
+                  key={test.testId}
+                  className="grid grid-cols-[auto_1fr_auto] items-center gap-3"
+                >
+                  <span className="grid h-8 w-8 place-items-center rounded-xl bg-muted text-xs font-bold text-muted-foreground">
+                    {index + 1}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-foreground">
+                      {test.title}
+                    </p>
+                    <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-primary to-[#8b5cf6]"
+                        style={{
+                          width: `${(test.attempts / topAttempts) * 100}%`,
+                        }}
+                      />
                     </div>
-                    <p className="text-sm text-muted-foreground">
+                  </div>
+                  <span className="text-sm font-bold tabular-nums text-foreground">
+                    {test.attempts}
+                    <span className="sr-only"> attempts</span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="mt-5 rounded-2xl bg-muted/50 p-4 text-sm text-muted-foreground">
+              No test attempts have been recorded yet.
+            </p>
+          )}
+        </section>
+
+        <section className="surface-card rounded-3xl border p-5 sm:p-6">
+          <div className="flex items-center gap-2">
+            <History className="h-5 w-5 text-primary" aria-hidden="true" />
+            <h2 className="text-lg font-bold text-foreground">
+              Recent activity
+            </h2>
+          </div>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Latest admin actions, sign-ups and attempts.
+          </p>
+          {data.recentActivity.length ? (
+            <ul className="mt-5 grid">
+              {data.recentActivity.map((activity) => {
+                const style = activityStyle(activity.label);
+                return (
+                  <li
+                    key={`${activity.label}-${activity.id}`}
+                    className="grid grid-cols-[auto_1fr_auto] items-center gap-3 border-t border-border/60 py-3 first:border-t-0 first:pt-0"
+                  >
+                    <span
+                      className={`grid h-9 w-9 place-items-center rounded-xl ${style.className}`}
+                    >
+                      <style.icon className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-foreground">
+                        {activity.label}
+                      </p>
+                      <p className="truncate text-xs text-muted-foreground">
+                        {activity.detail}
+                      </p>
+                    </div>
+                    <p className="whitespace-nowrap text-xs text-muted-foreground">
                       {formatDate(activity.createdAt)}
                     </p>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="rounded-md border border-border p-4 text-sm text-muted-foreground">
-                Recent activity will appear after users, tests, or admin logs are created.
-              </p>
-            )}
-          </CardContent>
-        </Card>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="mt-5 rounded-2xl bg-muted/50 p-4 text-sm text-muted-foreground">
+              Recent activity will appear after users, tests, or admin logs are
+              created.
+            </p>
+          )}
+        </section>
       </div>
     </>
   );

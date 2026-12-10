@@ -6,11 +6,22 @@ export default function AdminAnalyticsPage() {
     <>
       <AdminPageHeader
         title="Analytics"
-        description="Foundation for learning metrics, conversion metrics, test completion trends, and AI usage."
+        description="Learning, conversion, completion and AI-usage trends across the platform."
+        eyebrow="Overview"
+        tone="sky"
       />
       <AdminSectionPlaceholder
-        title="Analytics foundation"
-        description="Dashboard aggregates are available on the admin home page; charts can be added here next."
+        title="Charts are not built yet"
+        description="Headline totals already live on the admin dashboard. Trend charts will be added to this page."
+        planned={[
+          "Test completion over time",
+          "Free → paid conversion",
+          "AI checks per week",
+          "Band score distribution",
+          "Active learners by skill",
+          "Revenue by plan",
+        ]}
+        link={{ href: "/admin", label: "See dashboard totals" }}
       />
     </>
   );

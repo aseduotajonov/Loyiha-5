@@ -21,9 +21,13 @@ type AdminUsersPageProps = {
 
 const roleValues = Object.values(UserRole);
 
-export default async function AdminUsersPage({ searchParams }: AdminUsersPageProps) {
+export default async function AdminUsersPage({
+  searchParams,
+}: AdminUsersPageProps) {
   const params = await searchParams;
-  const role = roleValues.includes(params.role as UserRole) ? (params.role as UserRole) : "ALL";
+  const role = roleValues.includes(params.role as UserRole)
+    ? (params.role as UserRole)
+    : "ALL";
   const subscription = params.subscription || "ALL";
   const { users, plans } = await getAdminUsers({
     search: params.q,
@@ -71,16 +75,18 @@ export default async function AdminUsersPage({ searchParams }: AdminUsersPagePro
     <>
       <AdminPageHeader
         title="User management"
-        description="Search users, filter by role or subscription, edit profiles, manage access, and review learning activity foundations."
+        description="Search users, filter by role or subscription, edit profiles, manage access and review learning activity."
+        eyebrow="People & billing"
+        tone="emerald"
       />
 
-      <form className="grid gap-3 rounded-md border border-border bg-white p-4 lg:grid-cols-[1fr_180px_220px_auto]">
+      <form className="surface-card grid gap-3 rounded-3xl border p-4 lg:grid-cols-[1fr_180px_220px_auto]">
         <label className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             name="q"
             defaultValue={params.q ?? ""}
-            className="pl-9"
+            className="h-11 rounded-xl bg-card pl-9"
             placeholder="Search by name or email"
             aria-label="Search by name or email"
           />
@@ -90,7 +96,7 @@ export default async function AdminUsersPage({ searchParams }: AdminUsersPagePro
           <select
             name="role"
             defaultValue={role}
-            className="h-10 rounded-md border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="h-11 rounded-xl border border-border bg-card px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <option value="ALL">All roles</option>
             {roleValues.map((roleValue) => (
@@ -105,7 +111,7 @@ export default async function AdminUsersPage({ searchParams }: AdminUsersPagePro
           <select
             name="subscription"
             defaultValue={subscription}
-            className="h-10 rounded-md border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="h-11 rounded-xl border border-border bg-card px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <option value="ALL">All subscriptions</option>
             {planOptions.map((plan) => (

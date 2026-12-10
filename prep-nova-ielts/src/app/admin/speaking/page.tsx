@@ -12,6 +12,8 @@ export default async function AdminSpeakingPage() {
       <AdminPageHeader
         title="Speaking content"
         description="Create, publish, edit, and review Speaking Part 1 questions, Part 2 cue cards, and Part 3 discussions."
+        eyebrow="Content"
+        tone="pink"
       />
       <AdminSpeakingManager
         initialQuestions={questions.map((question) => ({

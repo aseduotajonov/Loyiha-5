@@ -5,11 +5,15 @@ import { requireRole } from "@/lib/rbac";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+export default async function AdminLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   const session = await requireRole([UserRole.ADMIN]);
 
   return (
-    <div className="min-h-screen bg-background lg:grid lg:grid-cols-[280px_1fr]">
+    <div className="pn-admin min-h-screen bg-background lg:grid lg:grid-cols-[280px_1fr]">
       <AdminSidebar />
       <div className="min-w-0">
         <AdminTopbar session={session} />
