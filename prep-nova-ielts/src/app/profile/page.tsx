@@ -3,6 +3,7 @@ import {
   PrepNovaIcon,
   type PrepNovaIconName,
 } from "@/components/prepnova/prepnova-assets";
+import { DeleteAccountForm } from "@/components/student/delete-account-form";
 import { ProfileForm } from "@/components/student/profile-form";
 import {
   SettingsNavigation,
@@ -32,24 +33,59 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
       title="Settings"
       description="Manage the profile and study preferences PrepNova currently supports."
     >
-      <div className="grid gap-5 lg:grid-cols-[15rem_minmax(0,1fr)]">
-        <SettingsNavigation active={active} />
+      <section className="pn-learner-hero flex flex-col gap-5 rounded-[28px] p-6 sm:flex-row sm:items-center sm:p-8">
+        {user.image ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={user.image}
+            alt=""
+            className="h-[72px] w-[72px] shrink-0 rounded-full object-cover ring-4 ring-white/15"
+          />
+        ) : (
+          <span className="flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary to-[#8b5cf6] text-2xl font-bold text-white ring-4 ring-white/15">
+            {initials(displayName)}
+          </span>
+        )}
+        <div className="min-w-0 flex-1">
+          <h2 className="truncate text-2xl font-bold tracking-tight text-white">
+            {displayName}
+          </h2>
+          <p className="mt-1 truncate text-sm text-white/65">{user.email}</p>
+        </div>
+        <dl className="grid grid-cols-2 gap-3 sm:w-72">
+          <div className="flex flex-col-reverse rounded-2xl border border-white/12 bg-white/[0.07] px-4 py-3">
+            <dt className="text-xs font-medium text-white/60">Target band</dt>
+            <dd className="text-2xl font-bold tracking-tight text-white">
+              {user.profile?.targetBand ?? "—"}
+            </dd>
+          </div>
+          <div className="flex flex-col-reverse rounded-2xl border border-white/12 bg-white/[0.07] px-4 py-3">
+            <dt className="text-xs font-medium text-white/60">Exam date</dt>
+            <dd className="truncate text-base font-bold leading-8 text-white">
+              {formatExamDate(user.profile?.examDate ?? null)}
+            </dd>
+          </div>
+        </dl>
+      </section>
 
+      <SettingsNavigation active={active} />
+
+      <div className="grid gap-5">
         <div className="min-w-0">
           {active === "profile" ? (
             <section
-              className="glass-panel rounded-[22px] border"
+              className="glass-panel rounded-3xl border"
               aria-labelledby="personal-information-title"
             >
-              <div className="border-b border-border/70 px-5 py-5 sm:px-7">
+              <div className="border-b border-border/70 px-6 py-6 sm:px-8">
                 <div className="flex items-center gap-3">
-                  <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary-subtle text-primary">
+                  <span className="grid h-11 w-11 place-items-center rounded-2xl bg-primary-subtle text-primary">
                     <PrepNovaIcon name="account" className="h-5 w-5" />
                   </span>
                   <div>
                     <h2
                       id="personal-information-title"
-                      className="text-base font-bold"
+                      className="text-lg font-bold tracking-tight"
                     >
                       Personal information
                     </h2>
@@ -61,7 +97,7 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
               </div>
 
               <div className="grid gap-7 p-5 sm:p-7">
-                <div className="flex flex-col gap-4 rounded-2xl border border-border/70 bg-white/55 p-4 sm:flex-row sm:items-center">
+                <div className="flex flex-col gap-4 rounded-2xl border border-border/70 bg-muted/50 p-4 sm:flex-row sm:items-center">
                   {user.image ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
@@ -70,7 +106,7 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
                       className="h-20 w-20 shrink-0 rounded-full object-cover ring-1 ring-border"
                     />
                   ) : (
-                    <span className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-primary text-2xl font-bold text-white">
+                    <span className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary to-[#8b5cf6] text-2xl font-bold text-white">
                       {initials(displayName)}
                     </span>
                   )}
@@ -90,18 +126,18 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
 
           {active === "study" ? (
             <section
-              className="glass-panel rounded-[22px] border"
+              className="glass-panel rounded-3xl border"
               aria-labelledby="study-preferences-title"
             >
-              <div className="border-b border-border/70 px-5 py-5 sm:px-7">
+              <div className="border-b border-border/70 px-6 py-6 sm:px-8">
                 <div className="flex items-center gap-3">
-                  <span className="grid h-10 w-10 place-items-center rounded-xl bg-reading-subtle text-reading-strong">
+                  <span className="grid h-11 w-11 place-items-center rounded-2xl bg-reading-subtle text-reading-strong">
                     <PrepNovaIcon name="learning" className="h-5 w-5" />
                   </span>
                   <div>
                     <h2
                       id="study-preferences-title"
-                      className="text-base font-bold"
+                      className="text-lg font-bold tracking-tight"
                     >
                       Study preferences
                     </h2>
@@ -119,18 +155,18 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
 
           {active === "notifications" ? (
             <section
-              className="glass-panel rounded-[22px] border"
+              className="glass-panel rounded-3xl border"
               aria-labelledby="notification-settings-title"
             >
-              <div className="border-b border-border/70 px-5 py-5 sm:px-7">
+              <div className="border-b border-border/70 px-6 py-6 sm:px-8">
                 <div className="flex items-center gap-3">
-                  <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary-subtle text-primary">
+                  <span className="grid h-11 w-11 place-items-center rounded-2xl bg-primary-subtle text-primary">
                     <PrepNovaIcon name="notification" className="h-5 w-5" />
                   </span>
                   <div>
                     <h2
                       id="notification-settings-title"
-                      className="text-base font-bold"
+                      className="text-lg font-bold tracking-tight"
                     >
                       Notifications
                     </h2>
@@ -141,7 +177,7 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
                 </div>
               </div>
               <div className="grid gap-5 p-5 sm:p-7">
-                <div className="rounded-2xl border border-border/70 bg-white/60 p-5">
+                <div className="rounded-2xl border border-border/70 bg-muted/50 p-5">
                   <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.08em] text-muted-foreground">
                     <PrepNovaIcon name="info" className="h-4 w-4" />
                     Delivery preferences unavailable
@@ -168,18 +204,18 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
 
           {active === "security" ? (
             <section
-              className="glass-panel rounded-[22px] border"
+              className="glass-panel rounded-3xl border"
               aria-labelledby="privacy-security-title"
             >
-              <div className="border-b border-border/70 px-5 py-5 sm:px-7">
+              <div className="border-b border-border/70 px-6 py-6 sm:px-8">
                 <div className="flex items-center gap-3">
-                  <span className="grid h-10 w-10 place-items-center rounded-xl bg-writing-subtle text-writing-strong">
+                  <span className="grid h-11 w-11 place-items-center rounded-2xl bg-writing-subtle text-writing-strong">
                     <PrepNovaIcon name="shield" className="h-5 w-5" />
                   </span>
                   <div>
                     <h2
                       id="privacy-security-title"
-                      className="text-base font-bold"
+                      className="text-lg font-bold tracking-tight"
                     >
                       Privacy & security
                     </h2>
@@ -219,6 +255,20 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
                   actionLabel="Read privacy policy"
                   last
                 />
+                {user.role !== "ADMIN" ? (
+                  <div className="mt-2 rounded-2xl border border-destructive/30 bg-destructive-subtle/40 p-5">
+                    <h3 className="text-sm font-bold text-destructive">
+                      Delete account
+                    </h3>
+                    <p className="mt-1 mb-4 max-w-2xl text-xs leading-5 text-muted-foreground">
+                      Permanently remove your account and all learning data.
+                    </p>
+                    <DeleteAccountForm
+                      email={user.email}
+                      hasPassword={Boolean(user.passwordHash)}
+                    />
+                  </div>
+                ) : null}
               </div>
             </section>
           ) : null}
@@ -249,7 +299,7 @@ function SecurityRow({
     <article
       className={`grid gap-4 py-5 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-center ${last ? "" : "border-b border-border/70"}`}
     >
-      <span className="grid h-11 w-11 place-items-center rounded-xl bg-primary-subtle text-primary">
+      <span className="grid h-11 w-11 place-items-center rounded-2xl bg-primary-subtle text-primary">
         <PrepNovaIcon name={icon} className="h-5 w-5" />
       </span>
       <div>
@@ -280,6 +330,17 @@ function normalizeSection(value: string | undefined): SettingsSection {
   if (value === "study" || value === "notifications" || value === "security")
     return value;
   return "profile";
+}
+
+function formatExamDate(value: Date | string | null) {
+  if (!value) return "Not set";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Not set";
+  return date.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
 }
 
 function initials(value: string) {

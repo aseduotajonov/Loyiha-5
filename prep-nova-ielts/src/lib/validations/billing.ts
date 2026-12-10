@@ -9,4 +9,5 @@ export const checkoutSchema = z.object({
     .max(50)
     .transform((value) => value.toUpperCase())
     .optional(),
+  provider: z.enum(["stripe", "payme", "click"]).optional(),
 });

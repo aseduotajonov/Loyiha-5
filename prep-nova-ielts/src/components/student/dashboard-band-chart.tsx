@@ -414,7 +414,7 @@ function CompactBandChart({
           </p>
         </div>
         <div
-          className="flex flex-wrap gap-1 rounded-xl bg-slate-50 p-1"
+          className="flex flex-wrap gap-1 rounded-xl bg-muted p-1"
           role="group"
           aria-label="Progress skill"
         >
@@ -480,7 +480,8 @@ function CompactBandChart({
                     x2="704"
                     y1={geometry.y(tick)}
                     y2={geometry.y(tick)}
-                    stroke="#e7ecf4"
+                    stroke="currentColor"
+                    className="text-border"
                   />
                   <text
                     x="34"
@@ -614,7 +615,7 @@ function CompactBandChart({
           </div>
         )}
         <aside
-          className="rounded-xl border border-blue-100/70 bg-blue-50/40 p-4"
+          className="rounded-2xl border border-primary/15 bg-primary-subtle/50 p-4"
           aria-live="polite"
         >
           <p className="text-[10px] font-bold uppercase tracking-widest text-primary">

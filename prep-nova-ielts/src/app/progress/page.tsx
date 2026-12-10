@@ -4,7 +4,6 @@ import { ResultAttemptSelector } from "@/components/student/result-attempt-selec
 import {
   PrepNovaIcon,
   PrepNovaSkillIcon,
-  PrepNovaStateIllustration,
 } from "@/components/prepnova/prepnova-assets";
 import { StudentShell } from "@/components/student/student-shell";
 import { getDashboardData } from "@/lib/dashboard";
@@ -78,7 +77,7 @@ export default async function ProgressPage({
         {access.entitlements.downloadableReports ? (
           <a
             href="/api/reports/progress"
-            className="inline-flex min-h-11 w-fit items-center gap-2 rounded-lg border border-border bg-white px-4 text-xs font-bold text-primary"
+            className="inline-flex min-h-11 w-fit items-center gap-2 rounded-xl border border-border bg-card px-4 text-xs font-bold text-primary transition hover:border-primary/30"
           >
             <PrepNovaIcon name="download" className="h-4 w-4" />
             Download report
@@ -89,16 +88,17 @@ export default async function ProgressPage({
       {selected?.result ? (
         <>
           <section className="grid gap-5 xl:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
-            <article className="action-spotlight glass-panel rounded-[24px] border p-5 sm:p-6">
+            <article className="pn-learner-hero rounded-[28px] p-6 sm:p-8">
               <div className="flex flex-wrap items-start justify-between gap-4">
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-[0.14em] text-primary">
+                <div className="min-w-0">
+                  <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-semibold text-white/85">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#a5b4fc]" />
                     Selected attempt
                   </p>
-                  <h2 className="mt-2 text-xl font-bold">
+                  <h2 className="mt-4 text-2xl font-bold tracking-tight text-white">
                     {selected.test.title}
                   </h2>
-                  <p className="mt-1 text-xs text-muted-foreground">
+                  <p className="mt-1 text-xs text-white/60">
                     {formatDate(selected.completedAt ?? selected.startedAt)} ·{" "}
                     {formatStatus(selected.status)}
                   </p>
@@ -107,13 +107,13 @@ export default async function ProgressPage({
                   <Link
                     href={selectedReviewHref}
                     prefetch={false}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-4 text-xs font-bold text-white"
+                    className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-4 text-xs font-bold text-[#0d1530] transition hover:bg-[#eef2ff] dark:bg-white dark:text-[#0d1530]"
                   >
                     Review answers
                     <PrepNovaIcon name="arrow-right" className="h-4 w-4" />
                   </Link>
                 ) : (
-                  <span className="rounded-lg border border-border bg-white/75 px-3 py-2 text-xs font-semibold text-muted-foreground">
+                  <span className="rounded-xl bg-white/10 px-3 py-2 text-xs font-semibold text-white/70">
                     Detailed review unavailable
                   </span>
                 )}
@@ -123,10 +123,10 @@ export default async function ProgressPage({
                 <div className="grid justify-items-center gap-2">
                   <OverallBandRing value={selected.result.bandScore} />
                   <div className="text-center">
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-white/55">
                       Target band
                     </p>
-                    <p className="mt-1 text-base font-bold">
+                    <p className="mt-1 text-base font-bold text-white">
                       {formatBand(dashboard.user.targetBand)}
                     </p>
                   </div>
@@ -151,14 +151,14 @@ export default async function ProgressPage({
                 </div>
               </div>
 
-              <p className="mt-5 rounded-xl border border-primary/10 bg-information-subtle p-3 text-xs leading-5 text-muted-foreground">
+              <p className="mt-6 rounded-2xl bg-white/[0.07] p-3.5 text-xs leading-5 text-white/65">
                 PrepNova band scores are preparation estimates based only on
                 saved evidence from this attempt. They are not official IELTS
                 results.
               </p>
             </article>
 
-            <article className="glass-panel rounded-[22px] border p-5 sm:p-6">
+            <article className="glass-panel rounded-3xl border p-5 sm:p-6">
               <DashboardBandChart
                 series={dashboard.trends}
                 targetBand={dashboard.user.targetBand}
@@ -168,9 +168,9 @@ export default async function ProgressPage({
           </section>
 
           <section className="grid gap-5 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
-            <article className="glass-panel rounded-[22px] border p-5 sm:p-6">
+            <article className="glass-panel rounded-3xl border p-5 sm:p-6">
               <div className="flex items-center gap-3">
-                <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary-subtle text-primary">
+                <span className="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-primary to-[#6366f1] text-white shadow-[0_8px_18px_rgba(49,87,225,0.28)]">
                   <PrepNovaIcon name="results" className="h-5 w-5" />
                 </span>
                 <div>
@@ -185,12 +185,11 @@ export default async function ProgressPage({
                   {evidence.map((item) => (
                     <li
                       key={item}
-                      className="flex gap-3 rounded-xl border border-border/70 bg-white/75 p-3 text-sm leading-6 text-muted-foreground"
+                      className="flex gap-3 rounded-2xl bg-muted/50 p-3.5 text-sm leading-6 text-muted-foreground"
                     >
-                      <PrepNovaIcon
-                        name="check"
-                        className="mt-1 h-4 w-4 shrink-0 text-success"
-                      />
+                      <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-success-subtle text-success">
+                        <PrepNovaIcon name="check" className="h-3.5 w-3.5" />
+                      </span>
                       <span>{item}</span>
                     </li>
                   ))}
@@ -204,7 +203,7 @@ export default async function ProgressPage({
               )}
             </article>
 
-            <article className="glass-panel rounded-[22px] border p-5 sm:p-6">
+            <article className="glass-panel rounded-3xl border p-5 sm:p-6">
               <div className="flex flex-wrap items-end justify-between gap-2">
                 <div>
                   <p className="text-xs font-bold uppercase tracking-[0.12em] text-primary">
@@ -222,47 +221,61 @@ export default async function ProgressPage({
                     : "No criterion record for this attempt"}
                 </span>
               </div>
-              <div className="mt-4 overflow-hidden rounded-2xl border border-border bg-white/80">
+              <div className="mt-5 grid gap-2">
                 {(criterionRows.length
                   ? criterionRows
                   : buildSkillRows(selected.result)
                 ).map((row) => (
                   <div
                     key={`${row.group}-${row.label}`}
-                    className="grid gap-2 border-b border-border/70 px-4 py-3 last:border-0 sm:grid-cols-[7rem_minmax(0,1fr)_auto] sm:items-center"
+                    className="rounded-2xl border border-border/70 px-4 py-3"
                   >
-                    <span className="text-[10px] font-bold uppercase tracking-[0.1em] text-muted-foreground">
-                      {row.group}
-                    </span>
-                    <span className="text-sm font-semibold">{row.label}</span>
-                    <span className="text-sm font-bold text-primary">
-                      {formatBand(row.value)}
-                    </span>
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <span className="block text-[10px] font-bold uppercase tracking-[0.1em] text-muted-foreground">
+                          {row.group}
+                        </span>
+                        <span className="block truncate text-sm font-semibold">
+                          {row.label}
+                        </span>
+                      </div>
+                      <span className="text-lg font-bold tabular-nums text-primary">
+                        {formatBand(row.value)}
+                      </span>
+                    </div>
+                    <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-primary to-[#8b5cf6]"
+                        style={{
+                          width: `${row.value == null ? 0 : Math.min(100, Math.max(0, (row.value / 9) * 100))}%`,
+                        }}
+                      />
+                    </div>
                   </div>
                 ))}
               </div>
             </article>
           </section>
 
-          <section className="action-spotlight glass-panel grid gap-4 rounded-[22px] border p-5 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-center sm:p-6">
-            <span className="relative z-10 grid h-12 w-12 place-items-center rounded-2xl bg-primary-subtle text-primary">
+          <section className="grid gap-4 rounded-[28px] bg-gradient-to-r from-primary via-[#4f46e5] to-[#7c3aed] p-6 text-white shadow-[0_18px_40px_rgba(79,70,229,0.25)] sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-center sm:p-8 dark:shadow-none">
+            <span className="grid h-12 w-12 place-items-center rounded-2xl bg-white/15 text-white">
               <PrepNovaIcon name="target" className="h-6 w-6" />
             </span>
-            <div className="relative z-10">
-              <p className="text-xs font-bold uppercase tracking-[0.12em] text-primary">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.12em] text-white/70">
                 Recommended next step
               </p>
-              <h2 className="mt-1 text-lg font-bold">
+              <h2 className="mt-1 text-xl font-bold tracking-tight text-white">
                 {dashboard.recommendation.title}
               </h2>
-              <p className="mt-1 text-sm leading-6 text-muted-foreground">
+              <p className="mt-1 text-sm leading-6 text-white/75">
                 {dashboard.recommendation.reason}
               </p>
             </div>
             <Link
               href={dashboard.recommendation.targetRoute}
               prefetch={false}
-              className="relative z-10 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-xs font-bold text-white"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-white px-5 text-sm font-bold text-[#0d1530] transition hover:bg-[#eef2ff] dark:bg-white dark:text-[#0d1530]"
             >
               {dashboard.recommendation.actionLabel}
               <PrepNovaIcon name="arrow-right" className="h-4 w-4" />
@@ -270,28 +283,34 @@ export default async function ProgressPage({
           </section>
         </>
       ) : (
-        <section className="state-panel grid justify-items-center rounded-[24px] border p-8 text-center sm:p-12">
-          <PrepNovaStateIllustration
-            name="empty-results"
-            className="h-48 w-48"
-          />
-          <h2 className="mt-5 text-xl font-bold">No scored result yet</h2>
-          <p className="mt-2 max-w-lg text-sm leading-6 text-muted-foreground">
+        <section className="pn-learner-hero rounded-[28px] p-6 sm:p-10">
+          <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-semibold text-white/85">
+            <PrepNovaIcon name="results" className="h-3.5 w-3.5" />
+            Results
+          </p>
+          <h2 className="mt-5 max-w-xl text-3xl font-bold leading-[1.1] tracking-tight text-white sm:text-4xl">
+            No scored result{" "}
+            <span className="bg-gradient-to-r from-[#a5b4fc] to-[#c4b5fd] bg-clip-text text-transparent">
+              yet
+            </span>
+          </h2>
+          <p className="mt-4 max-w-lg text-sm leading-6 text-white/70">
             Complete a published scored activity to establish your first
             comparable result.
           </p>
           <Link
             href="/tests"
             prefetch={false}
-            className="mt-5 inline-flex min-h-11 items-center rounded-xl bg-primary px-5 text-sm font-bold text-white"
+            className="mt-8 inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-5 text-sm font-bold text-[#0d1530] transition hover:bg-[#eef2ff] dark:bg-white dark:text-[#0d1530]"
           >
             Browse tests
+            <PrepNovaIcon name="arrow-right" className="h-4 w-4" />
           </Link>
         </section>
       )}
 
       <section
-        className="glass-panel rounded-[22px] border p-5 sm:p-6"
+        className="glass-panel rounded-3xl border p-5 sm:p-6"
         aria-labelledby="result-history-title"
       >
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
@@ -315,10 +334,10 @@ export default async function ProgressPage({
                   item === "overview" ? "/progress" : `/progress?skill=${item}`
                 }
                 aria-current={tab === item ? "page" : undefined}
-                className={`inline-flex min-h-11 shrink-0 items-center rounded-lg px-3 text-xs font-bold capitalize ${
+                className={`inline-flex min-h-10 shrink-0 items-center rounded-full border px-4 text-xs font-bold capitalize transition ${
                   tab === item
-                    ? "bg-primary text-white"
-                    : "border border-border bg-white/75 text-muted-foreground hover:text-foreground"
+                    ? "border-transparent bg-foreground text-background"
+                    : "border-border bg-card text-muted-foreground hover:border-primary/30 hover:text-foreground"
                 }`}
               >
                 {item}
@@ -329,7 +348,7 @@ export default async function ProgressPage({
         {attempts.length ? (
           <div className="mt-4 overflow-x-auto">
             <table className="w-full min-w-[700px] text-left text-xs">
-              <thead className="border-b border-border text-muted-foreground">
+              <thead className="text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
                 <tr>
                   <th className="px-3 py-3 font-semibold">Activity</th>
                   <th className="px-3 py-3 font-semibold">Date</th>
@@ -345,7 +364,7 @@ export default async function ProgressPage({
                 {attempts.slice(0, 30).map((attempt) => (
                   <tr
                     key={attempt.id}
-                    className="border-b border-border/70 last:border-0"
+                    className="border-t border-border/70 transition-colors hover:bg-muted/40"
                   >
                     <td className="px-3 py-3 font-bold text-foreground">
                       {attempt.test.title}
@@ -354,7 +373,7 @@ export default async function ProgressPage({
                       {formatDate(attempt.completedAt ?? attempt.startedAt)}
                     </td>
                     <td className="px-3 py-3">
-                      <span className="rounded bg-muted px-2 py-1 font-semibold text-muted-foreground">
+                      <span className="rounded-full bg-muted px-2.5 py-1 font-semibold text-muted-foreground">
                         {formatStatus(attempt.status)}
                       </span>
                     </td>
@@ -369,7 +388,7 @@ export default async function ProgressPage({
                         <Link
                           href={reviewHref(attempt) as string}
                           prefetch={false}
-                          className="font-bold text-primary hover:underline"
+                          className="inline-flex min-h-9 items-center rounded-lg bg-primary-subtle px-3 font-bold text-primary transition hover:brightness-95"
                         >
                           Review
                         </Link>
@@ -385,7 +404,7 @@ export default async function ProgressPage({
             </table>
           </div>
         ) : (
-          <p className="mt-4 rounded-xl bg-muted/50 p-5 text-sm text-muted-foreground">
+          <p className="mt-5 rounded-2xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
             No saved attempts in this view.
           </p>
         )}
@@ -395,29 +414,53 @@ export default async function ProgressPage({
 }
 
 function OverallBandRing({ value }: { value: number | null }) {
-  const progress =
-    value == null ? 0 : Math.min(Math.max((value / 9) * 100, 0), 100);
+  const progress = value == null ? 0 : Math.min(Math.max(value / 9, 0), 1);
+  const radius = 54;
+  const circumference = 2 * Math.PI * radius;
   return (
     <div
-      className="grid h-32 w-32 place-items-center rounded-full p-[8px]"
-      style={{
-        background: `conic-gradient(#3b82f6 ${progress}%, rgba(59,130,246,.13) ${progress}% 100%)`,
-      }}
+      className="relative grid h-36 w-36 place-items-center"
       aria-label={
         value == null
           ? "Overall band not set"
           : `Overall band ${value.toFixed(1)} out of 9`
       }
     >
-      <div className="grid h-full w-full place-items-center rounded-full border border-white bg-white/95 text-center shadow-sm">
-        <div>
-          <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">
-            Overall
-          </p>
-          <p className="mt-1 text-4xl font-bold tracking-tight">
-            {formatBand(value)}
-          </p>
-        </div>
+      <svg viewBox="0 0 128 128" className="absolute inset-0 h-full w-full">
+        <defs>
+          <linearGradient id="progress-ring" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#a5b4fc" />
+            <stop offset="100%" stopColor="#f0abfc" />
+          </linearGradient>
+        </defs>
+        <circle
+          cx="64"
+          cy="64"
+          r={radius}
+          fill="none"
+          stroke="rgba(255,255,255,0.12)"
+          strokeWidth="10"
+        />
+        <circle
+          cx="64"
+          cy="64"
+          r={radius}
+          fill="none"
+          stroke="url(#progress-ring)"
+          strokeWidth="10"
+          strokeLinecap="round"
+          strokeDasharray={circumference}
+          strokeDashoffset={circumference * (1 - progress)}
+          transform="rotate(-90 64 64)"
+        />
+      </svg>
+      <div className="relative text-center">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-white/55">
+          Overall
+        </p>
+        <p className="mt-0.5 text-4xl font-bold tracking-tight text-white">
+          {formatBand(value)}
+        </p>
       </div>
     </div>
   );
@@ -431,12 +474,24 @@ function SelectedSkillSummary({
   value: number | null;
 }) {
   return (
-    <div className="rounded-xl border border-white/80 bg-white/80 p-3">
+    <div className="rounded-2xl border border-white/12 bg-white/[0.07] p-3.5">
       <div className="flex items-center justify-between gap-2">
-        <PrepNovaSkillIcon name={name} className="h-8 w-8" />
-        <p className="text-xl font-bold tracking-tight">{formatBand(value)}</p>
+        <span className="grid h-9 w-9 place-items-center rounded-xl bg-white">
+          <PrepNovaSkillIcon name={name} className="h-7 w-7" />
+        </span>
+        {value == null ? (
+          <p className="whitespace-nowrap rounded-full bg-white/10 px-2.5 py-1 text-xs font-semibold text-white/60">
+            No score
+          </p>
+        ) : (
+          <p className="text-2xl font-bold tracking-tight text-white">
+            {formatBand(value)}
+          </p>
+        )}
       </div>
-      <p className="mt-2 text-xs font-bold capitalize">{name}</p>
+      <p className="mt-2 text-xs font-semibold capitalize text-white/70">
+        {name}
+      </p>
     </div>
   );
 }

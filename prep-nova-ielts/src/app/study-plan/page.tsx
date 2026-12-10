@@ -18,7 +18,7 @@ export default async function StudyPlanPage() {
 
   return (
     <StudentShell
-      title="Learn & Improve"
+      title="Study plan"
       description="Follow a focused IELTS path built from your profile, results, feedback, and open mistakes."
     >
       <StudyPlanManager

@@ -1,9 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Bell, CheckCheck } from "lucide-react";
+import { Bell, CheckCheck, CircleCheck, CreditCard, Info, TriangleAlert } from "lucide-react";
 import { EmptyState } from "@/components/student/empty-state";
-import { Button } from "@/components/ui/button";
 
 type NotificationItem = {
   id: string;
@@ -51,65 +50,122 @@ export function NotificationCenter({ initialItems }: { initialItems: Notificatio
   }
 
   return (
-    <section className="grid gap-4" aria-label="Notification list">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted-foreground">
-          {unread
-            ? `${unread} unread update${unread === 1 ? "" : "s"}`
-            : "All updates have been read"}
-        </p>
+    <section className="grid gap-5" aria-label="Notification list">
+      <div className="pn-learner-hero flex flex-wrap items-center justify-between gap-4 rounded-[28px] p-6">
+        <div className="relative flex items-center gap-4">
+          <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/12 text-white">
+            <Bell className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <div>
+            <p className="text-2xl font-bold text-white">
+              {unread ? `${unread} unread` : "All caught up"}
+            </p>
+            <p className="text-sm text-white/65">
+              {items.length} update{items.length === 1 ? "" : "s"} in the last 50
+            </p>
+          </div>
+        </div>
         {unread ? (
-          <Button
+          <button
             type="button"
-            variant="outline"
             disabled={busy}
             onClick={() => void markAllRead()}
+            className="relative inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-5 text-sm font-bold text-[#0d1530] hover:bg-[#eef2ff] disabled:opacity-60 dark:bg-white dark:text-[#0d1530]"
           >
             <CheckCheck className="h-4 w-4" aria-hidden="true" />
             {busy ? "Updating..." : "Mark all read"}
-          </Button>
+          </button>
         ) : null}
       </div>
       {error ? (
         <p
           role="alert"
-          className="rounded-lg border border-destructive/20 bg-destructive-subtle p-3 text-sm text-destructive"
+          className="rounded-2xl border border-destructive/20 bg-destructive-subtle p-3 text-sm text-destructive"
         >
           {error}
         </p>
       ) : null}
       <div className="grid gap-3">
-        {items.map((item) => (
-          <article
-            key={item.id}
-            className={`glass-card rounded-2xl border p-5 ${item.readAt ? "" : "shadow-[inset_3px_0_0_var(--primary),0_10px_28px_rgba(35,64,125,0.075)]"}`}
-          >
-            <div className="flex items-start gap-4">
-              <span
-                className={`mt-0.5 h-2.5 w-2.5 shrink-0 rounded-full ${item.readAt ? "bg-muted-foreground/30" : "bg-primary"}`}
-                aria-hidden="true"
-              />
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <h2 className="font-semibold text-foreground">{item.title}</h2>
-                  <time
-                    className="text-xs text-muted-foreground"
-                    dateTime={item.createdAt.toISOString()}
+        {items.map((item) => {
+          const tone = typeTone(item.type);
+          const Icon = tone.icon;
+          return (
+            <article
+              key={item.id}
+              className={`surface-card relative overflow-hidden rounded-3xl border p-5 ${
+                item.readAt ? "" : "ring-1 ring-primary/25"
+              }`}
+            >
+              {item.readAt ? null : (
+                <span
+                  className="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-primary to-[#7c3aed]"
+                  aria-hidden="true"
+                />
+              )}
+              <div className="flex items-start gap-4">
+                <span
+                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${tone.tile}`}
+                >
+                  <Icon className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <h2 className="font-semibold text-foreground">
+                      {item.title}
+                      {item.readAt ? null : (
+                        <span className="ml-2 inline-block h-2 w-2 rounded-full bg-primary align-middle" />
+                      )}
+                    </h2>
+                    <time
+                      className="rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground"
+                      dateTime={item.createdAt.toISOString()}
+                    >
+                      {formatDate(item.createdAt)}
+                    </time>
+                  </div>
+                  <p className="mt-1.5 text-sm leading-6 text-muted-foreground">{item.message}</p>
+                  <span
+                    className={`mt-3 inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.08em] ${tone.chip}`}
                   >
-                    {formatDate(item.createdAt)}
-                  </time>
+                    {item.type.toLowerCase()}
+                  </span>
                 </div>
-                <p className="mt-2 text-sm leading-6 text-muted-foreground">{item.message}</p>
-                <p className="mt-3 text-xs font-semibold uppercase tracking-[0.08em] text-primary">
-                  {item.type.toLowerCase()}
-                </p>
               </div>
-            </div>
-          </article>
-        ))}
+            </article>
+          );
+        })}
       </div>
     </section>
   );
+}
+
+function typeTone(type: string) {
+  switch (type) {
+    case "SUCCESS":
+      return {
+        icon: CircleCheck,
+        tile: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400",
+        chip: "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300",
+      };
+    case "WARNING":
+      return {
+        icon: TriangleAlert,
+        tile: "bg-amber-500/15 text-amber-600 dark:text-amber-400",
+        chip: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
+      };
+    case "BILLING":
+      return {
+        icon: CreditCard,
+        tile: "bg-violet-500/12 text-violet-600 dark:text-violet-400",
+        chip: "bg-violet-500/12 text-violet-700 dark:text-violet-300",
+      };
+    default:
+      return {
+        icon: Info,
+        tile: "bg-primary/10 text-primary",
+        chip: "bg-primary/10 text-primary",
+      };
+  }
 }
 
 function formatDate(value: Date) {

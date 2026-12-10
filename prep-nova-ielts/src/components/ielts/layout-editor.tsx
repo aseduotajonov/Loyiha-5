@@ -2,6 +2,7 @@
 /* eslint-disable @next/next/no-img-element */
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { uploadAdminFile } from "@/lib/admin-upload-client";
 import { newId, type Layout } from "@/lib/ielts/model";
 const cell = () => ({
   text: "",
@@ -33,18 +34,11 @@ export function LayoutEditor({
   const current = layout.rows[selected[0]]?.[selected[1]];
   async function upload(file?: File) {
     if (!file) return;
-    const form = new FormData();
-    form.set("file", file);
-    const response = await fetch("/api/admin/writing/upload", {
-      method: "POST",
-      body: form,
-    });
-    const body = await response.json();
-    if (!response.ok) {
-      window.alert(body.error);
-      return;
+    try {
+      patch({ image: await uploadAdminFile(file, "image") });
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : "Upload failed.");
     }
-    patch({ image: body.url });
   }
   return (
     <div className="space-y-3 rounded-lg bg-slate-50 p-3">

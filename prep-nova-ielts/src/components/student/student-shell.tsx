@@ -12,6 +12,8 @@ import {
   type PrepNovaIconName,
 } from "@/components/prepnova/prepnova-assets";
 import { useLearnerContext } from "@/components/student/learner-context-provider";
+import { BrandLogo } from "@/components/prepnova/brand-logo";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
 import type { BooleanEntitlement } from "@/constants/billing";
 import { SPEAKING_ENABLED } from "@/constants/speaking";
 
@@ -45,7 +47,12 @@ const primaryNavigation: LearnerNavItem[] = [
     badge: SPEAKING_ENABLED ? undefined : "Soon",
   },
   { label: "Full Mock", href: "/full-mock", icon: "full-mock" },
-  { label: "Results", href: "/progress", icon: "results", requires: "progressTracking" },
+  {
+    label: "Results",
+    href: "/progress",
+    icon: "results",
+    requires: "progressTracking",
+  },
 ];
 
 const groupedNavigation: LearnerNavGroup[] = [
@@ -54,9 +61,18 @@ const groupedNavigation: LearnerNavGroup[] = [
     label: "Learning",
     icon: "learning",
     items: [
-      { label: "Learn & Improve", href: "/study-plan", icon: "learn-improve" },
-      { label: "Vocabulary", href: "/vocabulary", icon: "vocabulary", requires: "vocabularyNotebook" },
-      { label: "Mistake Notebook", href: "/mistakes", icon: "bookmark", requires: "mistakeNotebook" },
+      {
+        label: "Vocabulary",
+        href: "/vocabulary",
+        icon: "vocabulary",
+        requires: "vocabularyNotebook",
+      },
+      {
+        label: "Mistake Notebook",
+        href: "/mistakes",
+        icon: "bookmark",
+        requires: "mistakeNotebook",
+      },
       { label: "Resources", href: "/resources", icon: "resources" },
       { label: "Articles", href: "/articles", icon: "articles" },
     ],
@@ -345,8 +361,10 @@ function DesktopSidebar({
     if (!nav || !link) return;
     const navBox = nav.getBoundingClientRect();
     const linkBox = link.getBoundingClientRect();
-    if (linkBox.bottom > navBox.bottom) nav.scrollTop += linkBox.bottom - navBox.bottom + 8;
-    else if (linkBox.top < navBox.top) nav.scrollTop -= navBox.top - linkBox.top + 8;
+    if (linkBox.bottom > navBox.bottom)
+      nav.scrollTop += linkBox.bottom - navBox.bottom + 8;
+    else if (linkBox.top < navBox.top)
+      nav.scrollTop -= navBox.top - linkBox.top + 8;
   }, [pathname]);
 
   return (
@@ -366,6 +384,9 @@ function DesktopSidebar({
           onExpand={onExpand}
         />
       </nav>
+      <div className={collapsed ? "flex justify-center pb-2" : "px-4 pb-2"}>
+        <ThemeToggle withLabel={!collapsed} />
+      </div>
       {!guest ? <PlanCard collapsed={collapsed} /> : null}
       <SidebarAccount guest={guest} collapsed={collapsed} />
     </aside>
@@ -389,18 +410,23 @@ function Brand({
         className="rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         aria-label="PrepNova dashboard"
       >
-        <Image
-          src={collapsed ? prepnovaBrand.mark : prepnovaBrand.horizontal}
-          alt="PrepNova"
-          width={collapsed ? 38 : 160}
-          height={collapsed ? 38 : 44}
-          priority
-          className={
-            collapsed
-              ? "h-9 w-9 object-contain"
-              : "h-auto w-[150px] object-contain"
-          }
-        />
+        {collapsed ? (
+          <Image
+            src={prepnovaBrand.mark}
+            alt="PrepNova"
+            width={38}
+            height={38}
+            priority
+            className="h-9 w-9 object-contain"
+          />
+        ) : (
+          <BrandLogo
+            width={160}
+            height={44}
+            priority
+            className="w-[150px] object-contain"
+          />
+        )}
       </Link>
       {onToggle ? (
         <button
@@ -572,18 +598,22 @@ function LearnerNavLink({
 }) {
   const active = isActive(pathname, item.href, item.exact);
   const { data } = useLearnerContext();
-  const locked = Boolean(item.requires && data?.plan.locked?.includes(item.requires));
+  const locked = Boolean(
+    item.requires && data?.plan.locked?.includes(item.requires),
+  );
   return (
     <Link
       href={item.href}
       prefetch={false}
       aria-current={active ? "page" : undefined}
       onClick={onNavigate}
-      title={collapsed ? item.label : locked ? "Available on a paid plan" : undefined}
+      title={
+        collapsed ? item.label : locked ? "Available on a paid plan" : undefined
+      }
       className={`relative flex min-h-10 items-center overflow-hidden rounded-xl text-[13px] font-semibold transition-colors before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-primary before:opacity-0 before:transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${collapsed ? "justify-center px-2" : child ? "gap-2 px-3" : "gap-3 px-4"} ${
         active
-          ? "bg-primary-subtle text-primary shadow-[0_5px_16px_rgba(36,91,255,0.08)] before:opacity-100"
-          : "text-[#344054] hover:bg-white/55 hover:text-foreground"
+          ? "bg-gradient-to-r from-primary to-[#6366f1] text-white shadow-[0_8px_20px_rgba(49,87,225,0.28)]"
+          : "text-foreground/75 hover:bg-white/60 hover:text-foreground dark:hover:bg-white/[0.06]"
       }`}
     >
       {!child || collapsed ? (
@@ -608,11 +638,7 @@ function LearnerNavLink({
 function PlanCard({ collapsed = false }: { collapsed?: boolean }) {
   const { data, loading } = useLearnerContext();
   if (loading)
-    return (
-      <div
-        className="mx-4 mb-3 h-12 animate-pulse rounded-xl bg-muted"
-      />
-    );
+    return <div className="mx-4 mb-3 h-12 animate-pulse rounded-xl bg-muted" />;
   if (!data) return null;
 
   if (collapsed) {
@@ -634,24 +660,33 @@ function PlanCard({ collapsed = false }: { collapsed?: boolean }) {
     <Link
       href={upgrade ? "/pricing" : "/billing"}
       prefetch={false}
-      className={`mx-4 mb-3 flex min-h-12 items-center gap-3 rounded-xl border px-3 py-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+      className={`group mx-4 mb-3 flex min-h-14 items-center gap-3 overflow-hidden rounded-2xl px-3 py-2.5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
         upgrade
-          ? "border-primary/15 bg-primary-subtle hover:border-primary/30 hover:bg-accent"
-          : "border-primary/15 bg-primary-subtle/75 hover:bg-primary-subtle"
+          ? "bg-gradient-to-br from-primary via-[#5b5cf0] to-[#8b5cf6] text-white shadow-[0_12px_28px_rgba(79,70,229,0.3)] hover:brightness-110"
+          : "border border-primary/15 bg-primary-subtle hover:bg-accent"
       }`}
     >
-      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white text-primary shadow-sm">
+      <span
+        className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${upgrade ? "bg-white/20 text-white" : "bg-card text-primary shadow-sm"}`}
+      >
         <PrepNovaIcon name="premium" className="h-4 w-4" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[13px] font-bold text-primary">
+        <span
+          className={`block truncate text-[13px] font-bold ${upgrade ? "text-white" : "text-primary"}`}
+        >
           {upgrade ? "Upgrade to Premium" : `${data.plan.name} plan`}
         </span>
-        <span className="block truncate text-xs text-muted-foreground">
-          {upgrade ? "Compare plans" : "Manage plan"}
+        <span
+          className={`block truncate text-xs ${upgrade ? "text-white/75" : "text-muted-foreground"}`}
+        >
+          {upgrade ? "Unlock deeper feedback" : "Manage plan"}
         </span>
       </span>
-      <PrepNovaIcon name="chevron-right" className="h-4 w-4 shrink-0 text-primary" />
+      <PrepNovaIcon
+        name="chevron-right"
+        className={`h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5 ${upgrade ? "text-white" : "text-primary"}`}
+      />
     </Link>
   );
 }
@@ -729,6 +764,7 @@ function MobileTopbar({
     <header className="glass-sidebar sticky top-0 z-40 flex min-h-16 items-center gap-2 border-b px-4 lg:hidden">
       <BrandCompact />
       <div className="ml-auto flex items-center gap-2">
+        <ThemeToggle className="h-11 w-11" />
         {!guest ? <NotificationMenu compact /> : null}
         {!guest ? <TopAccount compact /> : null}
         <button

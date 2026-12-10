@@ -15,7 +15,6 @@ import {
 } from "@/components/ui/card";
 import {
   PrepNovaIcon,
-  PrepNovaIllustration,
   PrepNovaStateIllustration,
 } from "@/components/prepnova/prepnova-assets";
 
@@ -288,35 +287,29 @@ export function StudyPlanManager({
         </div>
       ) : null}
       <section className="grid gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(19rem,0.8fr)]">
-        <article className="action-spotlight glass-panel relative overflow-hidden rounded-[22px] border p-5 sm:p-6">
-          <div className="relative z-10 max-w-2xl">
-            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.12em] text-primary">
-              <PrepNovaIcon name="target" className="h-4 w-4" />
+        <article className="pn-learner-hero rounded-[28px] p-6 sm:p-8">
+          <div className="max-w-2xl">
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-semibold text-white/85">
+              <PrepNovaIcon name="target" className="h-3.5 w-3.5" />
               Today&apos;s focus
             </div>
             {nextTask ? (
               <>
-                <h2 className="mt-3 text-2xl font-bold text-foreground">
+                <h2 className="mt-4 text-2xl font-bold tracking-tight text-white sm:text-3xl">
                   {nextTask.title}
                 </h2>
-                <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                <p className="mt-2 text-sm leading-6 text-white/70">
                   {nextTask.description ??
                     `Your plan recommends this ${formatTaskType(nextTask.taskType)} activity next.`}
                 </p>
-                <div className="mt-4 flex flex-wrap items-center gap-3 text-xs font-medium text-muted-foreground">
-                  <span className="inline-flex items-center gap-1.5">
-                    <PrepNovaIcon
-                      name="timer"
-                      className="h-4 w-4 text-primary"
-                    />
+                <div className="mt-5 flex flex-wrap items-center gap-2 text-xs font-semibold text-white/80">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5">
+                    <PrepNovaIcon name="timer" className="h-3.5 w-3.5" />
                     {nextTask.durationMinutes ?? plan.dailyStudyMinutes ?? 0}{" "}
                     min
                   </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <PrepNovaIcon
-                      name="calendar"
-                      className="h-4 w-4 text-primary"
-                    />
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5">
+                    <PrepNovaIcon name="calendar" className="h-3.5 w-3.5" />
                     {dateKey(nextTask.dueDate) === today
                       ? "Planned for today"
                       : nextTask.dueDate &&
@@ -324,23 +317,26 @@ export function StudyPlanManager({
                         ? `Missed · ${formatDate(nextTask.dueDate)}`
                         : formatDate(nextTask.dueDate)}
                   </span>
-                  <span>{formatTaskType(nextTask.taskType)}</span>
+                  <span className="inline-flex items-center rounded-full bg-white/10 px-3 py-1.5 capitalize">
+                    {formatTaskType(nextTask.taskType)}
+                  </span>
                 </div>
                 {nextTask.actionUrl ? (
-                  <Button asChild className="mt-5 min-h-11">
-                    <Link href={nextTask.actionUrl}>
-                      Start focused session
-                      <PrepNovaIcon name="arrow-right" className="h-4 w-4" />
-                    </Link>
-                  </Button>
+                  <Link
+                    href={nextTask.actionUrl}
+                    className="mt-7 inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-5 text-sm font-bold text-[#0d1530] transition hover:bg-[#eef2ff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 dark:bg-white dark:text-[#0d1530]"
+                  >
+                    Start focused session
+                    <PrepNovaIcon name="arrow-right" className="h-4 w-4" />
+                  </Link>
                 ) : null}
               </>
             ) : (
               <>
-                <h2 className="mt-3 text-2xl font-bold text-foreground">
+                <h2 className="mt-4 text-2xl font-bold tracking-tight text-white sm:text-3xl">
                   You&apos;re caught up
                 </h2>
-                <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                <p className="mt-2 text-sm leading-6 text-white/70">
                   There are no unfinished activities in this plan. Review
                   completed work or refresh the plan when you are ready.
                 </p>
@@ -349,7 +345,7 @@ export function StudyPlanManager({
           </div>
         </article>
 
-        <aside className="glass-panel rounded-[22px] border p-5 sm:p-6">
+        <aside className="glass-panel rounded-3xl border p-5 sm:p-6">
           <div className="flex items-start justify-between gap-4">
             <div>
               <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-primary">
@@ -371,7 +367,7 @@ export function StudyPlanManager({
           {weekTasks.length ? (
             <div className="mt-5 h-2 overflow-hidden rounded-full bg-muted">
               <span
-                className="block h-full rounded-full bg-primary"
+                className="block h-full rounded-full bg-gradient-to-r from-primary to-[#8b5cf6]"
                 style={{
                   width: `${Math.round((weekDone / weekTasks.length) * 100)}%`,
                 }}
@@ -410,12 +406,8 @@ export function StudyPlanManager({
       </section>
 
       <section>
-        <article className="glass-panel relative overflow-hidden rounded-[22px] border p-5 sm:p-6">
-          <PrepNovaIllustration
-            route="learn-improve"
-            className="pointer-events-none absolute -right-8 -top-12 hidden h-40 w-40 opacity-70 lg:block"
-          />
-          <div className="relative z-10 flex items-end justify-between gap-3 lg:pr-28">
+        <article className="glass-panel relative overflow-hidden rounded-3xl border p-5 sm:p-6">
+          <div className="relative z-10 flex items-end justify-between gap-3">
             <div>
               <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-primary">
                 {formatBand(plan.currentBand)} to {formatBand(plan.targetBand)}
@@ -430,9 +422,14 @@ export function StudyPlanManager({
             </div>
           </div>
           {plan.weeklyGoals.length ? (
-            <ol className="relative z-10 mt-5 flex gap-3 overflow-x-auto pb-2 lg:pr-28">
+            <ol className="relative z-10 mt-5 flex snap-x gap-3 overflow-x-auto pb-2 lg:pr-28">
               {plan.weeklyGoals.map((goal, index) => (
-                <li key={goal.id} className="min-w-48 flex-1">
+                // Fixed width on small screens so the weeks scroll sideways
+                // instead of squeezing into letter-wide columns.
+                <li
+                  key={goal.id}
+                  className="w-40 shrink-0 snap-start lg:w-auto lg:min-w-0 lg:flex-1 lg:shrink"
+                >
                   <div className="flex items-center gap-2">
                     <span
                       className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-xs font-bold ${
@@ -471,7 +468,7 @@ export function StudyPlanManager({
       </section>
 
       <section className="grid gap-4 lg:grid-cols-2">
-        <article className="glass-panel rounded-[22px] border p-5 sm:p-6">
+        <article className="glass-panel rounded-3xl border p-5 sm:p-6">
           <div className="flex items-center gap-3">
             <span className="grid h-10 w-10 place-items-center rounded-xl bg-warning-subtle text-warning">
               <PrepNovaIcon name="target" className="h-5 w-5" />
@@ -507,7 +504,7 @@ export function StudyPlanManager({
           </p>
         </article>
 
-        <article className="glass-panel rounded-[22px] border p-5 sm:p-6">
+        <article className="glass-panel rounded-3xl border p-5 sm:p-6">
           <div className="flex items-center gap-3">
             <span className="grid h-10 w-10 place-items-center rounded-xl bg-success-subtle text-success">
               <PrepNovaIcon name="vocabulary" className="h-5 w-5" />
@@ -539,7 +536,7 @@ export function StudyPlanManager({
         </article>
       </section>
 
-      <details className="glass-panel rounded-[22px] border p-5 sm:p-6">
+      <details className="glass-panel rounded-3xl border p-5 sm:p-6">
         <summary className="flex min-h-11 cursor-pointer list-none items-center font-bold text-foreground">
           Plan structure and schedule
           <span className="ml-2 text-xs font-normal text-muted-foreground">

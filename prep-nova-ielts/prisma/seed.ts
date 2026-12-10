@@ -36,6 +36,7 @@ async function main() {
       role: UserRole.ADMIN,
       status: "ACTIVE",
       passwordHash: adminPasswordHash,
+      emailVerified: new Date(),
     },
     create: {
       name: adminName,
@@ -43,6 +44,7 @@ async function main() {
       role: UserRole.ADMIN,
       status: "ACTIVE",
       passwordHash: adminPasswordHash,
+      emailVerified: new Date(),
       profile: {
         create: {
           currentIeltsLevel: 8,
@@ -70,6 +72,7 @@ async function main() {
         role: UserRole.STUDENT,
         status: "ACTIVE",
         passwordHash: studentPasswordHash,
+      emailVerified: new Date(),
       },
       create: {
         name: "Demo Student",
@@ -77,6 +80,7 @@ async function main() {
         role: UserRole.STUDENT,
         status: "ACTIVE",
         passwordHash: studentPasswordHash,
+      emailVerified: new Date(),
         profile: {
           create: {
             currentIeltsLevel: 5.5,
@@ -97,6 +101,10 @@ async function main() {
     const plan = planCatalog[slug];
     const stripePriceId = getStripePlanValue(slug, "PRICE");
     const stripeProductId = getStripePlanValue(slug, "PRODUCT");
+    // Optional so'm price for Payme/Click, e.g. PLAN_BASIC_PRICE_UZS=99000.
+    const priceUzsValue = Number(process.env[`PLAN_${slug.toUpperCase()}_PRICE_UZS`]);
+    const priceUzs =
+      Number.isInteger(priceUzsValue) && priceUzsValue > 0 ? priceUzsValue : undefined;
 
     await prisma.plan.upsert({
       where: { slug },
@@ -113,8 +121,10 @@ async function main() {
         isActive: true,
         ...(stripePriceId ? { stripePriceId } : {}),
         ...(stripeProductId ? { stripeProductId } : {}),
+        ...(priceUzs ? { priceUzs } : {}),
       },
       create: {
+        priceUzs,
         name: plan.name,
         slug,
         description: plan.description,

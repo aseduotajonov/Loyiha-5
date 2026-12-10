@@ -55,11 +55,14 @@ export function getAppUrl() {
 
   try {
     const url = new URL(value);
+    // Loopback hosts may use plain HTTP so a local production build
+    // (`next build` + `next start`) can run; public hosts still need HTTPS.
+    const isLoopback = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
     if (
       (url.protocol !== "http:" && url.protocol !== "https:") ||
       url.username ||
       url.password ||
-      (process.env.NODE_ENV === "production" && url.protocol !== "https:")
+      (process.env.NODE_ENV === "production" && url.protocol !== "https:" && !isLoopback)
     ) {
       throw new Error("invalid_app_url");
     }

@@ -15,6 +15,7 @@ import {
   transcribeSpeakingAudio,
 } from "@/lib/speaking";
 import { speakingRecordingMetadataSchema } from "@/lib/validations/speaking";
+import { limitUser } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
@@ -39,6 +40,8 @@ export async function POST(request: Request) {
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Login required." }, { status: 401 });
   }
+  const limited = await limitUser(session.user.id, "upload");
+  if (limited) return limited;
   if (!hasTrustedRequestOrigin(request)) {
     return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
   }

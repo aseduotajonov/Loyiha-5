@@ -85,10 +85,8 @@ type AudioPlaybackState =
   | "ended"
   | "error";
 
-type AudioPreflightState = "unchecked" | "checking" | "ready" | "error";
 
 export function ListeningTestRunner({
-  mode,
   preview = false,
   test,
   initialAttemptId,
@@ -118,13 +116,6 @@ export function ListeningTestRunner({
   const [audioDuration, setAudioDuration] = useState(0);
   const [audioState, setAudioState] = useState<AudioPlaybackState>("loading");
   const [audioMessage, setAudioMessage] = useState<string | null>(null);
-  const [preflightState, setPreflightState] =
-    useState<AudioPreflightState>("unchecked");
-  const [deviceMessage, setDeviceMessage] = useState(
-    "Audio output has not been checked on this device.",
-  );
-  const [testTonePlayed, setTestTonePlayed] = useState(false);
-  const [audioOutputConfirmed, setAudioOutputConfirmed] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [exitOpen, setExitOpen] = useState(false);
   const [exitDestination, setExitDestination] = useState("/tests/listening");
@@ -176,9 +167,6 @@ export function ListeningTestRunner({
   const markedCount = questions.filter(
     (question) => answers[question.id]?.markedForReview,
   ).length;
-  const progress = questions.length
-    ? (answeredCount / questions.length) * 100
-    : 0;
   const serializedAnswers = useMemo(
     () =>
       Object.fromEntries(
@@ -293,7 +281,6 @@ export function ListeningTestRunner({
     setAudioCurrentTime(restoredPosition);
     setAudioDuration(0);
     setAudioMessage(null);
-    setPreflightState("unchecked");
     setAudioState(currentQuestion.audio?.url ? "loading" : "error");
     audio.load();
   }, [
@@ -302,24 +289,6 @@ export function ListeningTestRunner({
     currentQuestion?.audio?.end,
     currentQuestion?.partOrder,
   ]);
-
-  useEffect(() => {
-    const mediaDevices = navigator.mediaDevices;
-    if (!mediaDevices?.addEventListener) return;
-
-    function handleDeviceChange() {
-      setAudioOutputConfirmed(false);
-      setTestTonePlayed(false);
-      setPreflightState("unchecked");
-      setDeviceMessage(
-        "Your audio devices changed. Run the audio check again before continuing.",
-      );
-    }
-
-    mediaDevices.addEventListener("devicechange", handleDeviceChange);
-    return () =>
-      mediaDevices.removeEventListener("devicechange", handleDeviceChange);
-  }, []);
 
   function setAnswer(
     questionId: string,
@@ -465,13 +434,6 @@ export function ListeningTestRunner({
       return;
     }
 
-    if (!audioOutputConfirmed || preflightState !== "ready") {
-      setAudioMessage(
-        "Complete the audio check and confirm the test tone before playing.",
-      );
-      return;
-    }
-
     if (audioState === "error") {
       setAudioMessage("Reload the recording before trying to play it again.");
       return;
@@ -517,9 +479,7 @@ export function ListeningTestRunner({
 
   function handleAudioEnded() {
     setAudioState("ended");
-    setAudioMessage(
-      "This practice recording has finished. You can replay it or review any part.",
-    );
+    setAudioMessage("The recording has finished. Use Replay to hear it again.");
   }
 
   function handleAudioTimeUpdate(value: number) {
@@ -569,7 +529,7 @@ export function ListeningTestRunner({
 
   async function replayAudio() {
     const audio = audioRef.current;
-    if (!audio || !audioOutputConfirmed || preflightState !== "ready") return;
+    if (!audio) return;
     audio.currentTime = currentQuestion?.audio?.start ?? 0;
     setAudioCurrentTime(0);
     if (currentQuestion)
@@ -580,7 +540,7 @@ export function ListeningTestRunner({
       if (playRequest !== audioPlayRequestRef.current) return;
       setAudioStarted(true);
       setAudioState("playing");
-      setAudioMessage("Replaying from the beginning in Practice mode.");
+      setAudioMessage(null);
     } catch {
       if (playRequest !== audioPlayRequestRef.current) return;
       setAudioState("blocked");
@@ -599,86 +559,6 @@ export function ListeningTestRunner({
       "Reloading the recording. Your playback position is preserved.",
     );
     audio.load();
-  }
-
-  async function runAudioPreflight() {
-    const audio = audioRef.current;
-    if (!audio || !currentQuestion?.audio?.url) {
-      setPreflightState("error");
-      setDeviceMessage("This part does not have a usable recording.");
-      return;
-    }
-
-    setPreflightState("checking");
-    setAudioMessage(null);
-    pendingAudioPositionRef.current = audio.currentTime || audioCurrentTime;
-
-    try {
-      try {
-        const devices = navigator.mediaDevices?.enumerateDevices
-          ? await navigator.mediaDevices.enumerateDevices()
-          : [];
-        const outputCount = devices.filter(
-          (device) => device.kind === "audiooutput",
-        ).length;
-        setDeviceMessage(
-          outputCount
-            ? `${outputCount} audio output ${outputCount === 1 ? "option" : "options"} reported by this browser. Use the test tone to confirm the active one.`
-            : "This browser does not expose audio-output details. Use the test tone to confirm your speakers or headphones.",
-        );
-      } catch {
-        setDeviceMessage(
-          "The browser did not share audio-output details. Use the test tone to confirm your speakers or headphones.",
-        );
-      }
-
-      await waitForAudioMetadata(audio);
-      setPreflightState("ready");
-      setAudioState("ready");
-    } catch (preflightError) {
-      setPreflightState("error");
-      setAudioState("error");
-      setAudioMessage(
-        preflightError instanceof Error
-          ? preflightError.message
-          : "The recording could not be checked.",
-      );
-    }
-  }
-
-  async function playTestTone() {
-    let context: AudioContext | null = null;
-    try {
-      context = new AudioContext();
-      const oscillator = context.createOscillator();
-      const gain = context.createGain();
-      oscillator.frequency.value = 440;
-      gain.gain.value = 0.08;
-      oscillator.connect(gain);
-      gain.connect(context.destination);
-      await context.resume();
-      const ended = new Promise<void>((resolve) => {
-        oscillator.onended = () => resolve();
-      });
-      oscillator.start();
-      oscillator.stop(context.currentTime + 0.35);
-      await ended;
-      setTestTonePlayed(true);
-      setAudioOutputConfirmed(false);
-      setDeviceMessage(
-        "Test tone played. Confirm below only if you heard it clearly.",
-      );
-    } catch {
-      setTestTonePlayed(false);
-      setAudioOutputConfirmed(false);
-      setDeviceMessage(
-        "The browser could not play the test tone. Check site audio permissions and your output device.",
-      );
-    } finally {
-      if (context && context.state !== "closed") {
-        await context.close().catch(() => undefined);
-      }
-    }
   }
 
   if (!currentQuestion) {
@@ -705,57 +585,49 @@ export function ListeningTestRunner({
 
   return (
     <div className="min-h-[calc(100svh-4rem)] w-full pb-20 text-foreground xl:pb-0">
-      <header className="sticky top-0 z-40 border-b border-border/70 bg-white/92 shadow-[0_8px_24px_rgba(15,35,70,0.06)] backdrop-blur-xl">
-        <div className="mx-auto grid max-w-6xl gap-2 px-4 py-3 sm:px-6">
-          <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
-            <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <span className="rounded-full bg-primary-subtle px-2.5 py-1 text-xs font-semibold text-primary">
-                {mode === "practice" ? "Practice" : mode}
-              </span>
-              <h1 className="min-w-0 truncate text-base font-semibold">
-                {test.title}
-              </h1>
-            </div>
-            <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
-              <span
-                role="timer"
-                aria-label={`${formatTime(secondsRemaining)} remaining`}
-                className="inline-flex items-center gap-1 font-medium text-foreground"
-              >
-                <PrepNovaIcon name="timer" className="h-4 w-4 text-primary" />
-                {formatTime(secondsRemaining)}
-              </span>
-              <span>
-                Question {safeCurrentIndex + 1} of {questions.length}
-              </span>
-              <span>{answeredCount} answered</span>
+      <header className="sticky top-0 z-40 border-b border-border/70 bg-white/95 shadow-[0_8px_24px_rgba(15,35,70,0.06)] backdrop-blur-xl">
+        <div className="mx-auto grid max-w-[1440px] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 px-4 py-2.5 sm:px-6">
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-muted-foreground">
+              IELTS Listening
+            </p>
+            <h1 className="truncate text-sm font-semibold text-foreground">
+              {test.title}
+            </h1>
+          </div>
+          <span
+            role="timer"
+            aria-label={`${formatTime(secondsRemaining)} remaining`}
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-1.5 text-lg font-bold tabular-nums ${
+              secondsRemaining <= 300
+                ? "bg-destructive/10 text-destructive"
+                : "bg-muted/70 text-foreground"
+            }`}
+          >
+            <PrepNovaIcon name="timer" className="h-4 w-4" />
+            {formatTime(secondsRemaining)}
+            <span className="hidden text-xs font-semibold text-muted-foreground sm:inline">
+              left
+            </span>
+          </span>
+          <div className="flex items-center justify-end gap-2">
+            <span className="hidden text-xs md:inline-flex">
               <AttemptSaveStatus
                 phase={autosave.phase}
                 lastSavedAt={autosave.lastSavedAt}
                 error={autosave.saveError}
                 onRetry={() => void autosave.save({ force: true })}
               />
-              <button
-                type="button"
-                onClick={() => requestExit("/tests/listening")}
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-border bg-white px-3 text-xs font-bold text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <PrepNovaIcon
-                  name="save"
-                  className="h-3.5 w-3.5 text-primary"
-                />
-                Save &amp; exit
-              </button>
-            </div>
-          </div>
-          <div
-            className="h-1.5 overflow-hidden rounded-full bg-muted"
-            aria-label="Answered progress"
-          >
-            <div
-              className="h-full rounded-full bg-primary"
-              style={{ width: `${progress}%` }}
-            />
+            </span>
+            <button
+              type="button"
+              onClick={() => requestExit("/tests/listening")}
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-border bg-white px-3 text-xs font-bold text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <PrepNovaIcon name="save" className="h-3.5 w-3.5 text-primary" />
+              <span className="hidden sm:inline">Save &amp; exit</span>
+              <span className="sm:hidden">Exit</span>
+            </button>
           </div>
         </div>
       </header>
@@ -763,7 +635,6 @@ export function ListeningTestRunner({
       <main className="mx-auto grid max-w-6xl gap-4 px-4 py-4 sm:px-6 sm:py-5">
         <div className="grid min-w-0 gap-4">
           <ListeningAudioCard
-            mode={mode}
             partOrder={currentQuestion.partOrder}
             audioTitle={currentQuestion.audio?.title}
             audioUrl={currentQuestion.audio?.url}
@@ -771,15 +642,8 @@ export function ListeningTestRunner({
             started={audioStarted}
             state={audioState}
             message={audioMessage}
-            preflightState={preflightState}
-            deviceMessage={deviceMessage}
-            testTonePlayed={testTonePlayed}
-            outputConfirmed={audioOutputConfirmed}
             currentTime={audioCurrentTime}
             duration={audioDuration}
-            onRunPreflight={() => void runAudioPreflight()}
-            onPlayTestTone={() => void playTestTone()}
-            onConfirmOutput={setAudioOutputConfirmed}
             onTogglePlayback={() => void toggleAudioPlayback()}
             onReplay={() => void replayAudio()}
             onSeek={seekAudio}
@@ -800,9 +664,13 @@ export function ListeningTestRunner({
                 Answer the questions below
               </p>
             </div>
-            <div className="border-b border-border bg-primary-subtle/55 px-5 py-3 text-sm leading-6 text-foreground">
-              {currentQuestion.instructions}
-            </div>
+            {currentQuestion.instructions.trim() &&
+            !test.parts.find((part) => part.id === currentQuestion.partId)
+              ?.groups?.length ? (
+              <div className="border-b border-border bg-primary-subtle/55 px-5 py-3 text-sm leading-6 text-foreground">
+                {currentQuestion.instructions}
+              </div>
+            ) : null}
             <fieldset
               disabled={secondsRemaining === 0 || isPending}
               className="border-0 p-0"
@@ -956,7 +824,6 @@ export function ListeningTestRunner({
 }
 
 function ListeningAudioCard({
-  mode,
   partOrder,
   audioTitle,
   audioUrl,
@@ -964,15 +831,8 @@ function ListeningAudioCard({
   started,
   state,
   message,
-  preflightState,
-  deviceMessage,
-  testTonePlayed,
-  outputConfirmed,
   currentTime,
   duration,
-  onRunPreflight,
-  onPlayTestTone,
-  onConfirmOutput,
   onTogglePlayback,
   onReplay,
   onSeek,
@@ -983,7 +843,6 @@ function ListeningAudioCard({
   onMessage,
   onEnded,
 }: {
-  mode: "practice";
   partOrder: number;
   audioTitle?: string;
   audioUrl?: string;
@@ -991,15 +850,8 @@ function ListeningAudioCard({
   started: boolean;
   state: AudioPlaybackState;
   message: string | null;
-  preflightState: AudioPreflightState;
-  deviceMessage: string;
-  testTonePlayed: boolean;
-  outputConfirmed: boolean;
   currentTime: number;
   duration: number;
-  onRunPreflight: () => void;
-  onPlayTestTone: () => void;
-  onConfirmOutput: (confirmed: boolean) => void;
   onTogglePlayback: () => void;
   onReplay: () => void;
   onSeek: (value: number) => void;
@@ -1012,12 +864,12 @@ function ListeningAudioCard({
 }) {
   const playbackActive =
     state === "playing" || (state === "buffering" && started);
-  const controlsReady =
-    Boolean(audioUrl) &&
-    preflightState === "ready" &&
-    outputConfirmed &&
-    state !== "loading" &&
-    state !== "error";
+  const controlsReady = Boolean(audioUrl) && state !== "error";
+  const showStatus =
+    Boolean(message) ||
+    state === "error" ||
+    state === "blocked" ||
+    state === "buffering";
 
   return (
     <section
@@ -1069,184 +921,80 @@ function ListeningAudioCard({
         onEnded={onEnded}
       />
 
-      <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2
-              id="listening-audio-title"
-              className="text-base font-bold text-foreground"
-            >
-              Audio player
-            </h2>
-            <span className="rounded-full bg-listening-subtle px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-listening-strong">
-              {mode === "practice" ? "Practice audio" : mode}
-            </span>
-          </div>
-          <p className="text-sm text-muted-foreground">
-            {audioTitle && new RegExp(`^Part\\s+${partOrder}\\b`, "i").test(audioTitle)
-              ? audioTitle
-              : `Part ${partOrder}${audioTitle ? ` - ${audioTitle}` : ""}`}
-          </p>
-        </div>
-        <p className="text-xs font-medium text-muted-foreground">
-          Pause, seek and replay are available
-        </p>
+      <h2 id="listening-audio-title" className="sr-only">
+        {audioTitle && new RegExp(`^Part\\s+${partOrder}\\b`, "i").test(audioTitle)
+          ? audioTitle
+          : `Part ${partOrder} recording`}
+      </h2>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button
+          type="button"
+          className="h-11 min-h-11 shrink-0 gap-2 rounded-full px-5"
+          onClick={onTogglePlayback}
+          disabled={!controlsReady && !playbackActive}
+        >
+          {playbackActive ? (
+            <PrepNovaIcon name="pause" className="h-4 w-4" />
+          ) : (
+            <PrepNovaIcon name="play" className="h-4 w-4" />
+          )}
+          {playbackActive ? "Pause" : started ? "Resume" : `Play Part ${partOrder}`}
+        </Button>
+        <input
+          type="range"
+          min={0}
+          max={Math.max(duration, 0)}
+          step={1}
+          value={Math.min(currentTime, duration || 0)}
+          disabled={!controlsReady || !duration}
+          onChange={(event) => onSeek(Number(event.target.value))}
+          aria-label="Playback position"
+          aria-valuetext={`${formatTime(Math.floor(currentTime))} of ${formatTime(Math.floor(duration))}`}
+          className="h-11 min-w-40 flex-1 accent-primary disabled:cursor-not-allowed disabled:opacity-50"
+        />
+        <span className="shrink-0 text-sm font-semibold tabular-nums text-muted-foreground">
+          {formatTime(Math.floor(currentTime))} /{" "}
+          {duration ? formatTime(Math.floor(duration)) : "--:--"}
+        </span>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="shrink-0"
+          onClick={onReplay}
+          disabled={!controlsReady}
+          aria-label="Replay from the start"
+          title="Replay from the start"
+        >
+          <PrepNovaIcon name="retry" className="h-4 w-4" />
+        </Button>
       </div>
 
-      <div className="grid gap-3">
-        {preflightState !== "ready" || !outputConfirmed ? (
-          <div className="grid gap-3 rounded-[14px] border border-border bg-muted/35 p-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
-            <div className="flex items-start gap-3">
-              <PrepNovaIcon
-                name="headphones"
-                className="mt-0.5 h-5 w-5 shrink-0 text-primary"
-              />
-              <div>
-                <p className="text-sm font-bold text-foreground">
-                  Check your audio before playing
-                </p>
-                <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
-                  {deviceMessage}
-                </p>
-              </div>
-            </div>
-            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
-              <Button
-                type="button"
-                variant="outline"
-                className="min-h-11"
-                onClick={onRunPreflight}
-                disabled={!audioUrl || preflightState === "checking"}
-              >
-                {preflightState === "checking" ? (
-                  <PrepNovaIcon
-                    name="refresh"
-                    className="h-4 w-4 animate-spin"
-                  />
-                ) : (
-                  <PrepNovaIcon name="devices" className="h-4 w-4" />
-                )}
-                {preflightState === "checking"
-                  ? "Checking..."
-                  : "Check audio setup"}
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                className="min-h-11"
-                onClick={onPlayTestTone}
-              >
-                <PrepNovaIcon name="volume" className="h-4 w-4" />
-                Play test tone
-              </Button>
-            </div>
-            <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-border bg-white px-3 py-2 text-sm text-foreground sm:col-span-2">
-              <input
-                type="checkbox"
-                checked={outputConfirmed}
-                disabled={!testTonePlayed}
-                onChange={(event) => onConfirmOutput(event.target.checked)}
-              />
-              I heard the test tone clearly
-            </label>
-            {preflightState === "error" ? (
-              <p
-                role="alert"
-                className="text-sm leading-6 text-destructive sm:col-span-2"
-              >
-                The audio check did not finish. Check your connection and output
-                device, then retry.
-              </p>
-            ) : null}
-          </div>
-        ) : (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-listening/20 bg-listening-subtle/45 px-3 py-2.5">
-            <span className="inline-flex items-center gap-2 text-xs font-semibold text-foreground">
-              <PrepNovaIcon name="check" className="h-4 w-4 text-listening-strong" />
-              Audio setup confirmed
-            </span>
-            <button
-              type="button"
-              onClick={onRunPreflight}
-              className="min-h-9 rounded-lg px-3 text-xs font-bold text-listening-strong hover:bg-white/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              Check again
-            </button>
-          </div>
-        )}
-
-        <div className="grid gap-3 rounded-[14px] border border-border p-3 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center">
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              className="min-h-11"
-              onClick={onTogglePlayback}
-              disabled={!controlsReady && !playbackActive}
-            >
-              {playbackActive ? (
-                <PrepNovaIcon name="pause" className="h-4 w-4" />
-              ) : (
-                <PrepNovaIcon name="play" className="h-4 w-4" />
-              )}
-              {playbackActive ? "Pause" : started ? "Resume" : "Play"}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              className="min-h-11"
-              onClick={onReplay}
-              disabled={!controlsReady}
-            >
-              <PrepNovaIcon name="retry" className="h-4 w-4" />
-              Replay
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              className="min-h-11"
-              onClick={onReload}
-              disabled={!audioUrl || state === "loading"}
-            >
-              <PrepNovaIcon name="refresh" className="h-4 w-4" />
-              Reload audio
-            </Button>
-          </div>
-
-          <label className="grid gap-2 text-sm font-medium text-foreground">
-            <span className="flex items-center justify-between gap-3">
-              <span>Playback position</span>
-              <span className="font-normal tabular-nums text-muted-foreground">
-                {formatTime(Math.floor(currentTime))} /{" "}
-                {duration ? formatTime(Math.floor(duration)) : "00:00"}
-              </span>
-            </span>
-            <input
-              type="range"
-              min={0}
-              max={Math.max(duration, 0)}
-              step={1}
-              value={Math.min(currentTime, duration || 0)}
-              disabled={!controlsReady || !duration}
-              onChange={(event) => onSeek(Number(event.target.value))}
-              aria-valuetext={`${formatTime(Math.floor(currentTime))} of ${formatTime(Math.floor(duration))}`}
-              className="h-11 w-full accent-primary disabled:cursor-not-allowed disabled:opacity-50"
-            />
-          </label>
-
-          <div
-            role={state === "error" ? "alert" : "status"}
-            aria-live={state === "error" ? "assertive" : "polite"}
-            className={`rounded-md px-3 py-2 text-xs leading-5 sm:col-span-2 ${
-              state === "error"
-                ? "bg-destructive/5 text-destructive"
-                : "bg-primary-subtle text-foreground"
-            }`}
-          >
+      {showStatus ? (
+        <div
+          role={state === "error" ? "alert" : "status"}
+          aria-live={state === "error" ? "assertive" : "polite"}
+          className={`flex flex-wrap items-center justify-between gap-2 rounded-md px-3 py-2 text-xs leading-5 ${
+            state === "error"
+              ? "bg-destructive/5 text-destructive"
+              : "bg-primary-subtle text-foreground"
+          }`}
+        >
+          <span>
             <span className="font-semibold">{getAudioStateLabel(state)}.</span>{" "}
             {message ?? getDefaultAudioStateMessage(state)}
-          </div>
+          </span>
+          {state === "error" || state === "buffering" ? (
+            <button
+              type="button"
+              onClick={onReload}
+              className="min-h-8 rounded-md px-2.5 text-xs font-bold underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              Reload audio
+            </button>
+          ) : null}
         </div>
-      </div>
+      ) : null}
     </section>
   );
 }
@@ -1658,58 +1406,6 @@ function renderPromptWithBlank(prompt: string) {
       {parts.slice(1).join("_____")}
     </>
   );
-}
-
-function waitForAudioMetadata(audio: HTMLAudioElement, timeoutMs = 12_000) {
-  if (
-    audio.readyState >= audio.HAVE_METADATA &&
-    Number.isFinite(audio.duration) &&
-    audio.duration > 0
-  ) {
-    return Promise.resolve();
-  }
-
-  return new Promise<void>((resolve, reject) => {
-    let timeoutId = 0;
-
-    function cleanup() {
-      window.clearTimeout(timeoutId);
-      audio.removeEventListener("loadedmetadata", handleLoadedMetadata);
-      audio.removeEventListener("error", handleError);
-    }
-
-    function handleLoadedMetadata() {
-      cleanup();
-      if (!Number.isFinite(audio.duration) || audio.duration <= 0) {
-        reject(
-          new Error(
-            "The recording loaded without a valid duration. Try reloading it.",
-          ),
-        );
-        return;
-      }
-      resolve();
-    }
-
-    function handleError() {
-      cleanup();
-      reject(new Error(getAudioErrorMessage(audio.error)));
-    }
-
-    audio.addEventListener("loadedmetadata", handleLoadedMetadata);
-    audio.addEventListener("error", handleError);
-    timeoutId = window.setTimeout(() => {
-      cleanup();
-      reject(
-        new Error(
-          navigator.onLine
-            ? "The recording took too long to load. Check the connection, then retry."
-            : "The recording cannot load while you are offline. Reconnect, then retry.",
-        ),
-      );
-    }, timeoutMs);
-    audio.load();
-  });
 }
 
 function getAudioErrorMessage(mediaError: MediaError | null) {

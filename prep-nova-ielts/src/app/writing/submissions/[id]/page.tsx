@@ -101,7 +101,7 @@ export default async function WritingSubmissionPage({ params }: WritingSubmissio
       ) : submission.aiEvaluation ? (
         <FeedbackRecovery submissionId={submission.id} />
       ) : isDraft ? (
-        <Card className="state-panel rounded-[20px]">
+        <Card className="state-panel rounded-3xl">
           <CardHeader>
             <CardTitle>This response is still a draft</CardTitle>
             <CardDescription>
@@ -120,13 +120,13 @@ export default async function WritingSubmissionPage({ params }: WritingSubmissio
 
       <section className="grid gap-4" aria-labelledby="answer-review-heading">
         <div>
-          <p className="text-sm font-semibold text-primary">Answer review</p>
-          <h2 id="answer-review-heading" className="mt-1 text-2xl font-semibold text-foreground">
+          <p className="text-xs font-bold uppercase tracking-[0.12em] text-primary">Answer review</p>
+          <h2 id="answer-review-heading" className="mt-1 text-xl font-bold tracking-tight text-foreground">
             Prompt and submitted response
           </h2>
         </div>
         <div className="grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
-          <Card className="rounded-[20px]">
+          <Card className="rounded-3xl">
             <CardHeader>
               <CardTitle>Question prompt</CardTitle>
               <CardDescription>
@@ -164,7 +164,7 @@ export default async function WritingSubmissionPage({ params }: WritingSubmissio
             </CardContent>
           </Card>
 
-          <Card className="rounded-[20px]">
+          <Card className="rounded-3xl">
             <CardHeader>
               <CardTitle>Your response</CardTitle>
               <CardDescription>
@@ -181,7 +181,7 @@ export default async function WritingSubmissionPage({ params }: WritingSubmissio
       </section>
 
       {criteria?.improvedVersion ? (
-        <Card className="rounded-[20px]">
+        <Card className="rounded-3xl">
           <CardHeader>
             <CardTitle>Practice rewrite</CardTitle>
             <CardDescription>
@@ -223,10 +223,12 @@ function CompletionReceipt({
   return (
     <section
       aria-labelledby="writing-receipt-title"
-      className="rounded-md border border-success/30 bg-success-subtle p-4 text-sm text-foreground"
+      className="rounded-3xl border border-success/25 bg-success-subtle/60 p-5 text-sm text-foreground"
     >
-      <div className="flex gap-3">
-        <FileCheck2 className="mt-0.5 h-5 w-5 shrink-0 text-success" aria-hidden="true" />
+      <div className="flex gap-4">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-success text-white">
+          <FileCheck2 className="h-5 w-5" aria-hidden="true" />
+        </span>
         <div>
           <h2 id="writing-receipt-title" className="font-semibold text-success">
             {isDraft ? "Draft saved" : "Response received"}
@@ -236,18 +238,18 @@ function CompletionReceipt({
               ? "Your response remains editable and has not been evaluated."
               : "Your writing is saved. Any score shown below is a PrepNova practice estimate, not an official IELTS result."}
           </p>
-          <dl className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-muted-foreground">
-            <div className="flex gap-1">
+          <dl className="mt-3 flex flex-wrap gap-2 text-xs text-muted-foreground">
+            <div className="flex gap-1 rounded-full bg-card px-3 py-1">
               <dt>Words:</dt>
               <dd>{wordCount}</dd>
             </div>
             {timeSpentSec ? (
-              <div className="flex gap-1">
+              <div className="flex gap-1 rounded-full bg-card px-3 py-1">
                 <dt>Elapsed:</dt>
                 <dd>{formatDuration(timeSpentSec)}</dd>
               </div>
             ) : null}
-            <div className="flex min-w-0 gap-1">
+            <div className="flex min-w-0 gap-1 rounded-full bg-card px-3 py-1">
               <dt>Reference:</dt>
               <dd>
                 <code className="break-all">{submissionId}</code>
@@ -288,7 +290,7 @@ function WritingFeedback({
     <section className="grid gap-4" aria-labelledby="writing-result-heading">
       {partial ? (
         <div
-          className="flex gap-3 rounded-md border border-warning/30 bg-warning-subtle p-4 text-sm text-foreground"
+          className="flex gap-3 rounded-2xl border border-warning/30 bg-warning-subtle p-4 text-sm text-foreground"
           role="status"
         >
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
@@ -300,7 +302,7 @@ function WritingFeedback({
       ) : null}
 
       {provider === "mock" ? (
-        <div className="rounded-md border border-warning/30 bg-warning-subtle p-4 text-sm leading-6 text-foreground">
+        <div className="rounded-2xl border border-warning/30 bg-warning-subtle p-4 text-sm leading-6 text-foreground">
           <p className="font-semibold text-warning">Rule-based sample feedback</p>
           <p className="mt-1">
             This response used PrepNova&apos;s limited fallback feedback, not an individual external
@@ -309,93 +311,79 @@ function WritingFeedback({
         </div>
       ) : null}
 
-      <Card className="action-spotlight rounded-[20px]">
-        <CardHeader>
-          <p className="text-sm font-semibold text-primary">Estimated result</p>
-          <CardTitle id="writing-result-heading">PrepNova Writing estimate</CardTitle>
-          <CardDescription>
-            Automated practice feedback using IELTS Writing criterion categories. It is not an
-            official score or a human examiner decision.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-5">
-          <div className="flex flex-col gap-3 border-b border-border pb-5 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <p className="text-sm font-medium text-muted-foreground">Estimated overall band</p>
-              <p className="mt-1 text-5xl font-semibold text-foreground">
-                {formatBand(criteria.estimatedBand)}
-              </p>
-            </div>
-            <p className="max-w-xl text-sm leading-6 text-muted-foreground">
-              The estimate is generated from this prompt and response across four Writing criterion
-              categories. Missing evidence is shown as unavailable rather than guessed.
+      <section className="pn-learner-hero rounded-[28px] p-6 sm:p-8">
+        <div className="grid gap-8 lg:grid-cols-[auto_minmax(0,1fr)] lg:items-center">
+          <div>
+            <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-semibold text-white/85">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#a5b4fc]" />
+              PrepNova Writing estimate
+            </p>
+            <h2 id="writing-result-heading" className="sr-only">
+              Estimated result
+            </h2>
+            <p className="mt-5 text-xs font-semibold uppercase tracking-[0.14em] text-white/55">
+              Estimated overall band
+            </p>
+            <p className="mt-1 bg-gradient-to-r from-white to-[#c7d2fe] bg-clip-text text-7xl font-bold tracking-tight text-transparent">
+              {formatBand(criteria.estimatedBand)}
+            </p>
+            <p className="mt-3 max-w-xs text-xs leading-5 text-white/60">
+              Automated practice feedback using IELTS Writing criterion
+              categories. Not an official score or a human examiner decision.
             </p>
           </div>
+          <dl className="grid gap-3 sm:grid-cols-2">
+            {breakdown.map((item) => (
+              <div
+                key={item.label}
+                className="rounded-2xl border border-white/12 bg-white/[0.07] p-4"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <dt className="text-sm font-semibold leading-snug text-white/85">
+                    {item.label}
+                  </dt>
+                  <dd className="text-2xl font-bold tracking-tight text-white">
+                    {formatBand(item.score)}
+                  </dd>
+                </div>
+                <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/10">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-[#a5b4fc] to-[#f0abfc]"
+                    style={{
+                      width: `${item.score == null ? 0 : Math.min(100, Math.max(0, (item.score / 9) * 100))}%`,
+                    }}
+                  />
+                </div>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
 
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="rounded-md border border-success/30 bg-success-subtle p-4">
-              <p className="inline-flex items-center gap-2 font-semibold text-success">
-                <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
-                Strongest signal
-              </p>
-              <p className="mt-2 text-sm leading-6 text-foreground">
-                {strongest
-                  ? `${strongest.label} is the highest estimated criterion at ${strongest.score.toFixed(1)}.`
-                  : "A strongest criterion could not be identified from the available feedback."}
-              </p>
-            </div>
-            <div className="rounded-md border border-warning/30 bg-warning-subtle p-4">
-              <p className="inline-flex items-center gap-2 font-semibold text-warning">
-                <Target className="h-5 w-5" aria-hidden="true" />
-                First improvement priority
-              </p>
-              <p className="mt-2 text-sm leading-6 text-foreground">
-                {topPriority ?? "No reliable priority was returned for this response."}
-              </p>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+      <div className="grid gap-4 md:grid-cols-2">
+        <div className="rounded-3xl border border-success/25 bg-success-subtle/60 p-5">
+          <p className="inline-flex items-center gap-2 font-bold text-success">
+            <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+            Strongest signal
+          </p>
+          <p className="mt-2 text-sm leading-6 text-foreground">
+            {strongest
+              ? `${strongest.label} is the highest estimated criterion at ${strongest.score.toFixed(1)}.`
+              : "A strongest criterion could not be identified from the available feedback."}
+          </p>
+        </div>
+        <div className="rounded-3xl border border-warning/25 bg-warning-subtle/60 p-5">
+          <p className="inline-flex items-center gap-2 font-bold text-warning">
+            <Target className="h-5 w-5" aria-hidden="true" />
+            First improvement priority
+          </p>
+          <p className="mt-2 text-sm leading-6 text-foreground">
+            {topPriority ?? "No reliable priority was returned for this response."}
+          </p>
+        </div>
+      </div>
 
-      <Card className="rounded-[20px]">
-        <CardHeader>
-          <CardTitle>Criterion breakdown</CardTitle>
-          <CardDescription>
-            Estimated bands only; unavailable values are not inferred.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-left text-sm">
-              <caption className="sr-only">Estimated Writing band by criterion</caption>
-              <thead>
-                <tr className="border-b border-border">
-                  <th scope="col" className="px-3 py-2 font-semibold text-foreground">
-                    Criterion
-                  </th>
-                  <th scope="col" className="px-3 py-2 text-right font-semibold text-foreground">
-                    Estimated band
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {breakdown.map((item) => (
-                  <tr key={item.label} className="border-b border-border last:border-0">
-                    <th scope="row" className="px-3 py-3 font-medium text-foreground">
-                      {item.label}
-                    </th>
-                    <td className="px-3 py-3 text-right text-muted-foreground">
-                      {formatBand(item.score)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card className="rounded-[20px]">
+      <Card className="rounded-3xl">
         <CardHeader>
           <CardTitle>Mistake patterns and detailed feedback</CardTitle>
           <CardDescription>
@@ -410,26 +398,26 @@ function WritingFeedback({
         </CardContent>
       </Card>
 
-      <Card className="action-spotlight rounded-[20px]">
-        <CardHeader>
-          <p className="text-sm font-semibold text-primary">Recommended next action</p>
-          <CardTitle>Apply one change in a fresh response</CardTitle>
-          <CardDescription>
-            This recommendation comes from the first improvement item returned for this submission.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-center">
-          <p className="text-sm leading-6 text-foreground">
+      <section className="grid gap-4 rounded-[28px] bg-gradient-to-r from-primary via-[#4f46e5] to-[#7c3aed] p-6 text-white shadow-[0_18px_40px_rgba(79,70,229,0.25)] sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:p-8 dark:shadow-none">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-[0.12em] text-white/70">
+            Recommended next action
+          </p>
+          <h3 className="mt-1 text-xl font-bold tracking-tight text-white">
+            Apply one change in a fresh response
+          </h3>
+          <p className="mt-2 text-sm leading-6 text-white/80">
             {nextAction ?? "Review the criterion breakdown, then practise the same prompt again."}
           </p>
-          <Button asChild>
-            <Link href={actionUrl}>
-              {actionLabel}
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
-          </Button>
-        </CardContent>
-      </Card>
+        </div>
+        <Link
+          href={actionUrl}
+          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-white px-5 text-sm font-bold text-[#0d1530] transition hover:bg-[#eef2ff] dark:bg-white dark:text-[#0d1530]"
+        >
+          {actionLabel}
+          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+        </Link>
+      </section>
     </section>
   );
 }
@@ -510,7 +498,7 @@ function FeedbackRecovery({ submissionId }: { submissionId: string }) {
   const encodedId = encodeURIComponent(submissionId);
 
   return (
-    <Card className="state-panel rounded-[20px]">
+    <Card className="state-panel rounded-3xl">
       <CardHeader>
         <div className="flex items-start gap-3">
           <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-warning" aria-hidden="true" />
@@ -553,7 +541,7 @@ function FeedbackUnavailable({
   const encodedId = encodeURIComponent(submissionId);
 
   return (
-    <Card className="state-panel rounded-[20px]">
+    <Card className="state-panel rounded-3xl">
       <CardHeader>
         <CardTitle>Estimated feedback is unavailable</CardTitle>
         <CardDescription>

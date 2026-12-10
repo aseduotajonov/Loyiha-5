@@ -1,36 +1,19 @@
 import type { Metadata } from "next";
-import { visiblePlanFeatures } from "@/constants/speaking";
-import Image from "next/image";
+import type { CSSProperties } from "react";
+import { SPEAKING_ENABLED, visiblePlanFeatures } from "@/constants/speaking";
 import Link from "next/link";
 import {
   ArrowRight,
-  BarChart3,
   BookOpenCheck,
-  CalendarDays,
-  Check,
   CheckCircle2,
-  ChevronRight,
-  Clock3,
-  FileCheck2,
   Headphones,
-  LayoutDashboard,
-  LineChart,
   Mic2,
   PenLine,
-  Play,
-  ShieldCheck,
-  Target,
-  WandSparkles,
+  Plus,
+  Sparkles,
+  TrendingUp,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { prepnovaBrand } from "@/components/prepnova/prepnova-assets";
 import {
   formatPlanFeature,
   formatPlanPrice,
@@ -40,8 +23,9 @@ import { faqs } from "@/constants/marketing";
 
 export const metadata: Metadata = {
   title: "Intelligent IELTS preparation",
-  description:
-    "Practise Listening, Reading, Writing, and Speaking with reliable progress tracking and actionable feedback.",
+  description: SPEAKING_ENABLED
+    ? "Practise Listening, Reading, Writing, and Speaking with reliable progress tracking and actionable feedback."
+    : "Practise Listening, Reading, and Writing with reliable progress tracking and actionable feedback.",
 };
 
 const skills = [
@@ -50,76 +34,54 @@ const skills = [
     href: "/tests/listening",
     icon: Headphones,
     tone: "bg-listening-subtle text-listening-strong",
-    detail:
-      "Audio-led practice with saved answers, review flags, and raw-score feedback.",
-    points: [
-      "Four-part practice",
-      "IELTS question formats",
-      "Audio readiness check",
-    ],
+    accent: "from-listening/25",
+    detail: "Four-part audio tests in real IELTS formats.",
+    soon: false,
   },
   {
     title: "Reading",
     href: "/tests/reading",
     icon: BookOpenCheck,
     tone: "bg-reading-subtle text-reading-strong",
-    detail:
-      "Focused passage practice with question-type analysis and evidence-led review.",
-    points: [
-      "Academic-style passages",
-      "Responsive passage view",
-      "Review and explanations",
-    ],
+    accent: "from-reading/25",
+    detail: "Academic passages with answer explanations.",
+    soon: false,
   },
   {
     title: "Writing",
     href: "/writing",
     icon: PenLine,
     tone: "bg-writing-subtle text-writing-strong",
-    detail:
-      "Task 1 and Task 2 drafting with recovery, criterion feedback, and revision guidance.",
-    points: [
-      "Autosaved drafts",
-      "Four-criterion review",
-      "Revision-focused feedback",
-    ],
+    accent: "from-writing/25",
+    detail: "Task 1 and 2 with criterion-level AI feedback.",
+    soon: false,
   },
   {
     title: "Speaking",
     href: "/speaking",
     icon: Mic2,
     tone: "bg-speaking-subtle text-speaking-strong",
-    detail:
-      "Part 1, 2, and 3 recording practice with transcript and structured feedback.",
-    points: [
-      "Microphone preflight",
-      "Timed cue-card practice",
-      "Playback and transcript",
-    ],
+    accent: "from-speaking/25",
+    detail: "Recorded Part 1–3 practice with transcripts.",
+    soon: !SPEAKING_ENABLED,
   },
 ] as const;
 
-const aiFeatures = [
+const steps = [
   {
-    icon: FileCheck2,
-    eyebrow: "AI Writing Reviewer",
-    title: "Feedback that points to the next revision.",
-    text: "Review Task 1 and Task 2 against Task Achievement or Response, Coherence and Cohesion, Lexical Resource, and Grammatical Range and Accuracy.",
-    note: "AI band estimates are study guidance, not official examiner scores.",
+    number: "01",
+    title: "Find your band",
+    text: "A free 25-minute diagnostic sets your starting point.",
   },
   {
-    icon: Mic2,
-    eyebrow: "AI Speaking Partner",
-    title: "Practise the structure before exam day.",
-    text: "Move through Parts 1, 2, and 3, then review your recording, transcript, language patterns, and criterion-level feedback.",
-    note: "Acoustic observations and AI inference are identified separately.",
+    number: "02",
+    title: "Practise what's weak",
+    text: "Real-format tests with feedback after every attempt.",
   },
   {
-    icon: WandSparkles,
-    eyebrow: "Adaptive Recommendations",
-    title: "Turn saved evidence into one useful action.",
-    text: "PrepNova combines recent attempts, open mistakes, target band, exam date, and available study time to recommend the next focused task.",
-    note: "When evidence is limited, PrepNova recommends a diagnostic instead of inventing a weakness.",
+    number: "03",
+    title: "Watch it rise",
+    text: "Track trends and always get one clear next task.",
   },
 ] as const;
 
@@ -127,563 +89,268 @@ export default function Home() {
   return (
     <div className="bg-background text-foreground">
       <Hero />
-      <TrustStrip />
-      <DiagnosticSection />
-
-      <section
-        id="skills"
-        className="scroll-mt-20 px-4 py-20 sm:px-6 lg:px-8 lg:py-28"
-      >
-        <div className="mx-auto max-w-7xl">
-          <SectionIntro
-            eyebrow="Four skills. One clear system."
-            title="IELTS preparation designed around how each skill actually works."
-            description="Objective questions, extended writing, and recorded speaking need different workspaces. PrepNova keeps them connected without forcing them into one interaction model."
-          />
-          <div className="mt-10 grid gap-5 md:grid-cols-2 xl:grid-cols-4">
-            {skills.map((skill) => (
-              <Card
-                key={skill.title}
-                className="group flex h-full flex-col overflow-hidden transition duration-200 hover:-translate-y-1 hover:border-primary/25 hover:shadow-xl"
-              >
-                <CardHeader className="flex-1">
-                  <span
-                    className={`flex h-12 w-12 items-center justify-center rounded-xl ${skill.tone}`}
-                  >
-                    <skill.icon className="h-6 w-6" aria-hidden="true" />
-                  </span>
-                  <CardTitle className="mt-4 text-2xl">{skill.title}</CardTitle>
-                  <CardDescription>{skill.detail}</CardDescription>
-                  <ul className="mt-4 grid gap-2 text-sm text-muted-foreground">
-                    {skill.points.map((point) => (
-                      <li key={point} className="flex items-start gap-2">
-                        <Check
-                          className="mt-0.5 h-4 w-4 shrink-0 text-success"
-                          aria-hidden="true"
-                        />
-                        {point}
-                      </li>
-                    ))}
-                  </ul>
-                </CardHeader>
-                <CardContent>
-                  <Link
-                    href={skill.href}
-                    prefetch={false}
-                    className="inline-flex min-h-11 items-center gap-2 font-semibold text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    Practise {skill.title}
-                    <ArrowRight
-                      className="h-4 w-4 transition group-hover:translate-x-1"
-                      aria-hidden="true"
-                    />
-                  </Link>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section
-        id="ai-features"
-        className="scroll-mt-20 border-y border-border bg-white px-4 py-20 sm:px-6 lg:px-8 lg:py-28"
-      >
-        <div className="mx-auto max-w-7xl">
-          <SectionIntro
-            eyebrow="AI with clear limits"
-            title="Feedback should explain what to do, not just produce a number."
-            description="Every estimate is labeled, tied to visible evidence, and followed by a practical revision or practice step."
-          />
-          <div className="mt-12 grid gap-5 lg:grid-cols-3">
-            {aiFeatures.map((feature) => (
-              <article
-                key={feature.eyebrow}
-                className="rounded-2xl border border-border bg-background p-6 sm:p-7"
-              >
-                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary-subtle text-primary">
-                  <feature.icon className="h-5 w-5" aria-hidden="true" />
-                </span>
-                <p className="mt-6 text-sm font-semibold text-primary">
-                  {feature.eyebrow}
-                </p>
-                <h3 className="text-balance mt-2 text-2xl font-semibold tracking-[-0.02em]">
-                  {feature.title}
-                </h3>
-                <p className="mt-3 text-sm leading-6 text-muted-foreground">
-                  {feature.text}
-                </p>
-                <p className="mt-5 border-t border-border pt-4 text-xs leading-5 text-muted-foreground">
-                  {feature.note}
-                </p>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <AnalyticsPreview />
+      <SkillsSection />
       <HowItWorks />
-      <PricingPreview />
+      <PricingSection />
       <FaqSection />
-
-      <section className="px-4 pb-20 sm:px-6 lg:px-8 lg:pb-28">
-        <div className="relative mx-auto max-w-7xl overflow-hidden rounded-3xl bg-[#101828] px-6 py-12 text-white shadow-2xl sm:px-10 lg:flex lg:items-center lg:justify-between lg:gap-12 lg:px-14 lg:py-14">
-          <div
-            className="absolute -right-16 -top-24 h-64 w-64 rounded-full bg-primary/30 blur-3xl"
-            aria-hidden="true"
-          />
-          <div className="relative max-w-3xl">
-            <p className="text-sm font-semibold text-[#b9c7ff]">
-              Start with evidence
-            </p>
-            <h2 className="text-balance mt-3 text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">
-              Find your starting point, then practise with purpose.
-            </h2>
-            <p className="mt-4 max-w-2xl text-base leading-7 text-white/65">
-              Your diagnostic, attempts, drafts, recordings, and review work
-              stay connected to one learning plan.
-            </p>
-          </div>
-          <Button
-            asChild
-            variant="pricingContrast"
-            size="lg"
-            className="relative mt-7 w-full lg:mt-0 lg:w-auto"
-          >
-            <Link href="/tests/diagnostic" prefetch={false}>
-              Start Free Diagnostic
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
-          </Button>
-        </div>
-      </section>
+      <FinalCta />
     </div>
   );
 }
+
+/* ------------------------------------------------------------------ */
+/* Hero                                                                */
+/* ------------------------------------------------------------------ */
 
 function Hero() {
   return (
     <section
       data-hero
-      className="pn-hero-canvas relative isolate overflow-hidden bg-[#fbfbfd] px-5 pb-14 pt-14 sm:px-6 sm:pb-16 sm:pt-16 lg:px-8 lg:pb-20 lg:pt-20"
+      className="pn-hero-canvas relative isolate overflow-hidden px-5 pb-16 pt-12 sm:px-6 sm:pb-20 sm:pt-16 lg:px-8 lg:pb-24 lg:pt-20"
     >
-      <div className="relative mx-auto max-w-[1240px]">
-        <div className="mx-auto flex max-w-[980px] flex-col items-center text-center">
-          <div className="pn-hero-enter pn-hero-enter--one inline-flex items-center gap-2 text-[13px] font-semibold tracking-[-0.01em] text-muted-foreground sm:text-sm">
-            <span
-              className="h-1.5 w-1.5 rounded-full bg-primary"
-              aria-hidden="true"
-            />
-            Listening&nbsp; · &nbsp;Reading&nbsp; · &nbsp;Writing&nbsp; ·
-            &nbsp;Speaking
-          </div>
-
-          <h1 className="pn-hero-enter pn-hero-enter--two mt-5 max-w-[940px] text-[clamp(2.5rem,11.5vw,2.875rem)] font-bold leading-none tracking-[-0.04em] text-foreground md:text-[clamp(3.25rem,5.65vw,4.5rem)] md:tracking-[-0.045em]">
-            <span className="block">Master IELTS with</span>{" "}
-            <span className="block text-primary">smarter practice.</span>
-          </h1>
-
-          <p className="pn-hero-enter pn-hero-enter--three mt-5 max-w-[610px] text-base leading-7 text-muted-foreground sm:mt-6 sm:text-lg sm:leading-8 lg:text-[19px]">
-            Practise Listening, Reading, Writing, and Speaking with realistic
-            tests, focused feedback, and a clear view of what to improve next.
+      <div className="mx-auto grid max-w-[1200px] items-center gap-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.92fr)] lg:gap-10">
+        <div className="text-center lg:text-left">
+          <p className="pn-hero-enter pn-hero-enter--one inline-flex items-center gap-2 rounded-full border border-primary/15 bg-white/80 py-1 pl-1 pr-3.5 text-[13px] font-semibold text-foreground shadow-[0_4px_14px_rgba(39,57,108,0.06)] backdrop-blur">
+            <span className="grid h-6 w-6 place-items-center rounded-full bg-primary text-white">
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+            </span>
+            Free diagnostic · 25 min
           </p>
 
-          <div className="pn-hero-enter pn-hero-enter--four mt-7 flex w-full max-w-[430px] flex-col gap-3 sm:mt-8 sm:w-auto sm:max-w-none sm:flex-row">
+          <h1 className="pn-hero-enter pn-hero-enter--two mt-6 text-[clamp(2.7rem,12vw,3.6rem)] font-bold leading-[0.98] tracking-[-0.055em] text-foreground md:text-[4.25rem] xl:text-[4.9rem]">
+            Know your band.
+            <br />
+            <span className="pn-hero-gradient-text">Then raise it.</span>
+          </h1>
+
+          <p className="text-balance pn-hero-enter pn-hero-enter--three mx-auto mt-6 max-w-[480px] text-lg leading-8 text-muted-foreground lg:mx-0">
+            Real IELTS-format practice with clear feedback and one next step.
+          </p>
+
+          <div className="pn-hero-enter pn-hero-enter--four mt-9 flex flex-col items-center gap-4 sm:flex-row sm:justify-center lg:justify-start">
             <Button
               asChild
               size="lg"
-              className="group h-[50px] rounded-[13px] px-6 shadow-[0_8px_22px_rgba(49,87,225,0.18)] transition-[background-color,border-color,color,box-shadow,transform] duration-200 ease-out hover:-translate-y-px hover:shadow-[0_11px_26px_rgba(49,87,225,0.22)] active:translate-y-0 active:scale-[0.99]"
+              className="group h-14 w-full rounded-2xl px-8 text-base shadow-[0_12px_30px_rgba(49,87,225,0.3)] transition-[background-color,box-shadow,transform] duration-200 ease-out hover:-translate-y-px hover:shadow-[0_16px_34px_rgba(49,87,225,0.36)] active:translate-y-0 active:scale-[0.99] sm:w-auto"
             >
               <Link href="/tests/diagnostic" prefetch={false}>
-                Start practising
+                Start free diagnostic
                 <ArrowRight
-                  data-icon="inline-end"
                   className="h-4 w-4 transition-transform duration-200 ease-out group-hover:translate-x-0.5"
                   aria-hidden="true"
                 />
               </Link>
             </Button>
-            <Button
-              asChild
-              size="lg"
-              variant="outline"
-              className="group h-[50px] rounded-[13px] border-[#d6dcea] bg-white px-6 transition-[background-color,border-color,color,box-shadow,transform] duration-200 ease-out hover:-translate-y-px hover:border-[#c5cee1] hover:shadow-[0_9px_22px_rgba(39,57,108,0.08)] active:translate-y-0 active:scale-[0.99]"
+            <a
+              href="#how-it-works"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-[15px] font-semibold text-foreground/80 transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <Link href="/tests" prefetch={false}>
-                Explore tests
-                <ArrowRight
-                  data-icon="inline-end"
-                  className="h-4 w-4 transition-transform duration-200 ease-out group-hover:translate-x-0.5"
-                  aria-hidden="true"
-                />
-              </Link>
-            </Button>
+              How it works
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </a>
           </div>
         </div>
 
-        <div className="pn-hero-preview-enter mt-12 sm:mt-16 lg:mt-[76px]">
-          <DashboardPreview />
+        <div className="pn-hero-enter pn-hero-enter--three">
+          <HeroVisual />
         </div>
       </div>
     </section>
   );
 }
 
-function DashboardPreview() {
-  const previewSkills = [
-    {
-      label: "Listening",
-      score: "7.0",
-      status: "Objective score",
-      progress: "78%",
-      icon: Headphones,
-      tone: "bg-listening-subtle text-listening-strong",
-      bar: "bg-listening",
-    },
-    {
-      label: "Reading",
-      score: "6.5",
-      status: "Objective score",
-      progress: "72%",
-      icon: BookOpenCheck,
-      tone: "bg-reading-subtle text-reading-strong",
-      bar: "bg-reading",
-    },
-    {
-      label: "Writing",
-      score: "6.0",
-      status: "AI estimate",
-      progress: "67%",
-      icon: PenLine,
-      tone: "bg-writing-subtle text-writing-strong",
-      bar: "bg-writing",
-    },
-    {
-      label: "Speaking",
-      score: "6.5",
-      status: "AI estimate",
-      progress: "72%",
-      icon: Mic2,
-      tone: "bg-speaking-subtle text-speaking-strong",
-      bar: "bg-speaking",
-    },
-  ] as const;
+const heroBands = [
+  { label: "Listening", band: 7.0, bar: "bg-listening" },
+  { label: "Reading", band: 6.5, bar: "bg-reading" },
+  { label: "Writing", band: 6.0, bar: "bg-writing" },
+] as const;
 
-  const previewNavigation = [
-    { label: "Dashboard", icon: LayoutDashboard, active: true },
-    { label: "Practice", icon: BookOpenCheck, active: false },
-    { label: "Results", icon: BarChart3, active: false },
-  ] as const;
+/** Illustrative progress card: a band ring, three skill bars, two chips. */
+function HeroVisual() {
+  const current = 6.5;
+  const target = 7.5;
+  const radius = 70;
+  const circumference = 2 * Math.PI * radius;
+  const progress = current / 9;
+  // Angle measured clockwise from 12 o'clock, to match the ring's start.
+  const targetAngle = ((target / 9) * 360 - 90) * (Math.PI / 180);
+  const markerX = 90 + radius * Math.cos(targetAngle);
+  const markerY = 90 + radius * Math.sin(targetAngle);
+
   return (
     <div
-      data-hero-preview
       role="img"
-      aria-label="Sample PrepNova learner dashboard with illustrative progress data"
-      className="pn-hero-preview-frame relative mx-auto max-w-[1180px] rounded-[22px] border border-[#dce3f0] bg-white/85 p-1.5 sm:rounded-[26px] sm:p-2"
+      aria-label="Sample progress: overall band 6.5 with a target of 7.5"
+      className="relative mx-auto w-full max-w-[440px] select-none"
     >
-      <div className="overflow-hidden rounded-[20px] border border-[#e3e8f3] bg-[#f6f8fd]">
-        <div className="flex min-h-[58px] items-center justify-between border-b border-[#e4e9f3] bg-white px-4 sm:min-h-16 sm:px-5">
-          <div className="flex items-center gap-3">
-            <Image
-              src={prepnovaBrand.mark}
-              alt=""
-              width={32}
-              height={32}
-              className="h-8 w-8"
-            />
-            <div>
-              <p className="text-sm font-bold tracking-[-0.02em] text-foreground">
-                PrepNova
-              </p>
-              <p className="hidden text-[11px] text-muted-foreground sm:block">
-                IELTS preparation
-              </p>
-            </div>
-          </div>
-          <span className="rounded-lg border border-primary/10 bg-primary-subtle px-2.5 py-1.5 text-[11px] font-semibold text-primary sm:text-xs">
-            Sample learner view
+      <div
+        className="absolute -inset-10 -z-10 rounded-full bg-[radial-gradient(circle_at_50%_45%,rgba(99,102,241,0.28),transparent_65%)] blur-2xl"
+        aria-hidden="true"
+      />
+
+      <div className="rounded-[28px] border border-white/70 bg-white/85 p-6 pb-12 shadow-[0_30px_80px_rgba(39,57,108,0.16),0_2px_6px_rgba(39,57,108,0.05)] backdrop-blur-xl sm:p-7 sm:pb-12">
+        <div className="flex items-center justify-between">
+          <p className="text-sm font-bold text-foreground">Your progress</p>
+          <span className="rounded-full bg-primary-subtle px-2.5 py-1 text-[11px] font-bold text-primary">
+            Target {target.toFixed(1)}
           </span>
         </div>
 
-        <div className="grid lg:grid-cols-[190px_minmax(0,1fr)]">
-          <aside className="hidden border-r border-[#e4e9f3] bg-white/70 p-4 lg:flex lg:flex-col">
-            <div className="grid gap-1">
-              {previewNavigation.map((item) => (
-                <div
-                  key={item.label}
-                  className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-semibold ${
-                    item.active
-                      ? "bg-primary-subtle text-primary"
-                      : "text-muted-foreground"
-                  }`}
-                >
-                  <item.icon className="h-4 w-4" aria-hidden="true" />
-                  {item.label}
-                </div>
-              ))}
-            </div>
-            <div className="mt-5 border-t border-[#e8ecf4] pt-4">
-              <p className="px-3 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground/70">
-                IELTS skills
+        <div className="relative mx-auto mt-4 h-[180px] w-[180px]">
+          <svg viewBox="0 0 180 180" className="h-full w-full">
+            <defs>
+              <linearGradient id="pn-ring" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#3157e1" />
+                <stop offset="100%" stopColor="#8b5cf6" />
+              </linearGradient>
+            </defs>
+            <circle
+              cx="90"
+              cy="90"
+              r={radius}
+              fill="none"
+              stroke="#edf0f8"
+              strokeWidth="14"
+            />
+            <circle
+              className="pn-ring-progress"
+              cx="90"
+              cy="90"
+              r={radius}
+              fill="none"
+              stroke="url(#pn-ring)"
+              strokeWidth="14"
+              strokeLinecap="round"
+              strokeDasharray={circumference}
+              strokeDashoffset={circumference * (1 - progress)}
+              transform="rotate(-90 90 90)"
+              style={{ "--pn-ring-from": circumference } as CSSProperties}
+            />
+          </svg>
+          <span
+            className="absolute h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-white bg-success shadow"
+            style={{
+              left: `${markerX / 1.8}%`,
+              top: `${markerY / 1.8}%`,
+            }}
+            aria-hidden="true"
+          />
+          <div className="absolute inset-0 grid place-items-center text-center">
+            <div>
+              <p className="text-[54px] font-bold leading-none tracking-[-0.05em] text-foreground">
+                {current.toFixed(1)}
               </p>
-              <div className="mt-2 grid gap-1">
-                {["Listening", "Reading", "Writing", "Speaking"].map(
-                  (label) => (
-                    <div
-                      key={label}
-                      className="rounded-lg px-3 py-2 text-xs text-muted-foreground"
-                    >
-                      {label}
-                    </div>
-                  ),
-                )}
-              </div>
-            </div>
-            <div className="mt-auto rounded-xl border border-[#e3e8f2] bg-white p-3">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">
-                Target band
-              </p>
-              <p className="mt-1 text-xl font-bold tracking-[-0.04em] text-foreground">
-                7.5
+              <p className="mt-1 text-xs font-semibold text-muted-foreground">
+                Overall band
               </p>
             </div>
-          </aside>
-
-          <div className="p-3.5 sm:p-5 lg:p-6">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-              <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-primary">
-                  Your IELTS progress
-                </p>
-                <h2 className="mt-1 text-xl font-bold tracking-[-0.035em] text-foreground sm:text-2xl">
-                  Keep building on your baseline.
-                </h2>
-              </div>
-              <div className="grid grid-cols-2 gap-2 sm:flex">
-                <div className="flex min-w-0 items-center gap-2 rounded-xl border border-[#e3e8f2] bg-white px-3 py-2.5 sm:min-w-[142px]">
-                  <CalendarDays
-                    className="h-4 w-4 shrink-0 text-primary"
-                    aria-hidden="true"
-                  />
-                  <div className="min-w-0">
-                    <p className="truncate text-[10px] text-muted-foreground">
-                      Exam countdown
-                    </p>
-                    <p className="truncate text-xs font-bold text-foreground">
-                      42 days
-                    </p>
-                  </div>
-                </div>
-                <div className="flex min-w-0 items-center gap-2 rounded-xl border border-primary/15 bg-primary-subtle px-3 py-2.5 sm:min-w-[142px]">
-                  <Target
-                    className="h-4 w-4 shrink-0 text-primary"
-                    aria-hidden="true"
-                  />
-                  <div className="min-w-0">
-                    <p className="truncate text-[10px] text-muted-foreground">
-                      Estimated overall
-                    </p>
-                    <p className="truncate text-xs font-bold text-foreground">
-                      6.5 · target 7.5
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="mt-4 grid grid-cols-2 gap-2.5 sm:mt-5 sm:grid-cols-4 sm:gap-3">
-              {previewSkills.map((skill) => (
-                <div
-                  key={skill.label}
-                  className="rounded-2xl border border-[#e3e8f2] bg-white p-3 sm:p-4"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <span
-                      className={`flex h-8 w-8 items-center justify-center rounded-lg ${skill.tone}`}
-                    >
-                      <skill.icon className="h-4 w-4" aria-hidden="true" />
-                    </span>
-                    <span className="text-lg font-bold tracking-[-0.04em] text-foreground">
-                      {skill.score}
-                    </span>
-                  </div>
-                  <p className="mt-3 text-xs font-bold text-foreground sm:text-sm">
-                    {skill.label}
-                  </p>
-                  <p className="mt-0.5 truncate text-[10px] text-muted-foreground sm:text-[11px]">
-                    {skill.status}
-                  </p>
-                  <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[#edf0f6]">
-                    <div
-                      className={`h-full rounded-full ${skill.bar}`}
-                      style={{ width: skill.progress }}
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <div className="mt-2.5 grid gap-2.5 sm:mt-3 sm:grid-cols-[1.25fr_0.75fr] sm:gap-3">
-              <div className="flex items-center gap-3 rounded-2xl border border-primary/15 bg-primary-subtle p-3.5 sm:p-4">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-white shadow-sm">
-                  <Play className="h-4 w-4 fill-current" aria-hidden="true" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-primary">
-                    Continue practice
-                  </p>
-                  <p className="mt-1 truncate text-sm font-bold text-foreground">
-                    Reading · Passage 2
-                  </p>
-                  <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
-                    Question 18 · autosaved
-                  </p>
-                </div>
-                <ChevronRight
-                  className="h-4 w-4 shrink-0 text-primary"
-                  aria-hidden="true"
-                />
-              </div>
-
-              <div className="hidden rounded-2xl border border-[#e3e8f2] bg-white p-4 sm:block">
-                <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-muted-foreground">
-                      Recent progress
-                    </p>
-                    <p className="mt-1 text-sm font-bold text-foreground">
-                      Reading · comparable tests
-                    </p>
-                  </div>
-                  <LineChart
-                    className="h-5 w-5 text-primary"
-                    aria-hidden="true"
-                  />
-                </div>
-                <div className="mt-3 flex items-end gap-1.5" aria-hidden="true">
-                  {["h-3", "h-5", "h-4", "h-7", "h-8", "h-10"].map(
-                    (height, index) => (
-                      <span
-                        key={height + index}
-                        className={`flex-1 rounded-sm ${height} ${index === 5 ? "bg-primary" : "bg-primary/15"}`}
-                      />
-                    ),
-                  )}
-                </div>
-              </div>
-            </div>
-
-            <p className="mt-3 text-[10px] leading-4 text-muted-foreground">
-              Illustrative sample data. Score labels distinguish objective
-              results from AI estimates.
-            </p>
           </div>
         </div>
-      </div>
-    </div>
-  );
-}
 
-function TrustStrip() {
-  return (
-    <section className="border-b border-border bg-primary-subtle px-4 py-6 sm:px-6 lg:px-8">
-      <div className="mx-auto grid max-w-7xl gap-4 text-sm text-muted-foreground sm:grid-cols-3">
-        <TrustItem
-          icon={ShieldCheck}
-          title="Clear product limits"
-          text="Independent preparation, not an official test provider."
-        />
-        <TrustItem
-          icon={Target}
-          title="Evidence-led recommendations"
-          text="No invented weaknesses when your data is incomplete."
-        />
-        <TrustItem
-          icon={FileCheck2}
-          title="Saved learning history"
-          text="Attempts, drafts, recordings, and review work stay connected."
-        />
-      </div>
-    </section>
-  );
-}
-
-function TrustItem({
-  icon: Icon,
-  title,
-  text,
-}: {
-  icon: typeof ShieldCheck;
-  title: string;
-  text: string;
-}) {
-  return (
-    <div className="flex items-start gap-3">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-primary shadow-sm">
-        <Icon className="h-4 w-4" aria-hidden="true" />
-      </span>
-      <div>
-        <p className="font-semibold text-foreground">{title}</p>
-        <p className="mt-0.5 leading-5">{text}</p>
-      </div>
-    </div>
-  );
-}
-
-function DiagnosticSection() {
-  return (
-    <section className="border-b border-border bg-white px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
-      <div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:items-center">
-        <div>
-          <p className="text-sm font-semibold text-primary">Free diagnostic</p>
-          <h2 className="text-balance mt-3 text-4xl font-semibold tracking-[-0.035em] sm:text-5xl">
-            Start with a useful baseline, even if you do not know your level.
-          </h2>
-          <p className="mt-5 text-lg leading-8 text-muted-foreground">
-            A focused cross-skill diagnostic creates a saved starting point and
-            shows where more evidence is needed.
-          </p>
-          <Button asChild size="lg" className="mt-7">
-            <Link href="/tests/diagnostic" prefetch={false}>
-              Take the Free Diagnostic{" "}
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
-          </Button>
-        </div>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {[
-            [
-              Clock3,
-              "About 25 minutes",
-              "A focused baseline rather than a full exam simulation.",
-            ],
-            [
-              BookOpenCheck,
-              "Four-skill coverage",
-              "Listening, Reading, Writing, and Speaking prompts where published.",
-            ],
-            [
-              BarChart3,
-              "Mixed result states",
-              "Objective answers are measured; productive skills may be estimated or pending.",
-            ],
-            [
-              ArrowRight,
-              "One next action",
-              "Continue with the skill that needs the most useful evidence.",
-            ],
-          ].map(([Icon, title, text]) => (
-            <div
-              key={String(title)}
-              className="rounded-2xl border border-border bg-background p-5"
-            >
-              <Icon className="h-5 w-5 text-primary" aria-hidden="true" />
-              <h3 className="mt-4 font-semibold">{String(title)}</h3>
-              <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                {String(text)}
-              </p>
+        <div className="mt-6 grid gap-3">
+          {heroBands.map((skill) => (
+            <div key={skill.label} className="flex items-center gap-3">
+              <span className="w-[68px] text-xs font-semibold text-muted-foreground">
+                {skill.label}
+              </span>
+              <span className="h-2 flex-1 overflow-hidden rounded-full bg-[#edf0f8]">
+                <span
+                  className={`pn-bar-grow block h-full rounded-full ${skill.bar}`}
+                  style={{ width: `${(skill.band / 9) * 100}%` }}
+                />
+              </span>
+              <span className="w-7 text-right text-sm font-bold text-foreground">
+                {skill.band.toFixed(1)}
+              </span>
             </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="pn-float absolute -right-3 top-[36%] flex items-center gap-2 rounded-2xl border border-white/80 bg-white px-3 py-2 shadow-[0_14px_30px_rgba(39,57,108,0.14)] sm:-right-8">
+        <span className="grid h-7 w-7 place-items-center rounded-lg bg-success/15 text-success">
+          <TrendingUp className="h-4 w-4" aria-hidden="true" />
+        </span>
+        <span className="text-sm font-bold text-foreground">+0.5</span>
+        <span className="text-xs text-muted-foreground">this month</span>
+      </div>
+
+      <div className="pn-float pn-float--late absolute -bottom-6 -left-3 flex items-center gap-2.5 rounded-2xl bg-[#101828] px-3.5 py-2.5 text-white shadow-[0_16px_34px_rgba(16,24,40,0.28)] sm:-left-8">
+        <span className="grid h-7 w-7 place-items-center rounded-lg bg-white/10">
+          <PenLine className="h-4 w-4" aria-hidden="true" />
+        </span>
+        <span>
+          <span className="block text-[10px] font-semibold uppercase tracking-[0.1em] text-white/55">
+            Next step
+          </span>
+          <span className="block text-[13px] font-semibold">
+            Writing Task 2 · 15 min
+          </span>
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Skills                                                              */
+/* ------------------------------------------------------------------ */
+
+function SkillsSection() {
+  return (
+    <section
+      id="skills"
+      className="scroll-mt-20 border-t border-border bg-white px-4 py-20 sm:px-6 lg:px-8 lg:py-24"
+    >
+      <div className="mx-auto max-w-[1200px]">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="text-sm font-semibold text-primary">IELTS skills</p>
+            <h2 className="text-balance mt-2 max-w-xl text-3xl font-bold tracking-[-0.04em] sm:text-[2.6rem] sm:leading-[1.1]">
+              One workspace for every part of the exam.
+            </h2>
+          </div>
+          <Link
+            href="/tests"
+            prefetch={false}
+            className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-primary hover:underline"
+          >
+            All tests <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        </div>
+
+        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {skills.map((skill) => (
+            <Link
+              key={skill.title}
+              href={skill.href}
+              prefetch={false}
+              className={`group relative flex flex-col overflow-hidden rounded-3xl border border-border bg-gradient-to-b ${skill.accent} to-white to-60% p-6 transition duration-200 hover:-translate-y-1 hover:shadow-[0_20px_44px_rgba(16,24,40,0.1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}
+            >
+              <span
+                className={`grid h-12 w-12 place-items-center rounded-2xl ${skill.tone}`}
+              >
+                <skill.icon className="h-6 w-6" aria-hidden="true" />
+              </span>
+              <h3 className="mt-8 flex items-center gap-2 text-xl font-bold tracking-[-0.02em]">
+                {skill.title}
+                {skill.soon ? (
+                  <span className="rounded-full bg-speaking-subtle px-2 py-0.5 text-[11px] font-bold text-speaking-strong">
+                    Soon
+                  </span>
+                ) : null}
+              </h3>
+              <p className="mt-1.5 text-sm leading-6 text-muted-foreground">
+                {skill.detail}
+              </p>
+              <span className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-foreground transition-colors group-hover:text-primary">
+                {skill.soon ? "See what's coming" : "Practise"}
+                <ArrowRight
+                  className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
+                  aria-hidden="true"
+                />
+              </span>
+            </Link>
           ))}
         </div>
       </div>
@@ -691,189 +358,130 @@ function DiagnosticSection() {
   );
 }
 
-function AnalyticsPreview() {
-  return (
-    <section className="px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
-      <div className="mx-auto grid max-w-7xl gap-8 rounded-3xl bg-[#101828] p-6 text-white shadow-2xl sm:p-8 lg:grid-cols-[0.8fr_1.2fr] lg:p-12">
-        <div className="max-w-xl self-center">
-          <p className="text-sm font-semibold text-[#b9c7ff]">
-            Product analytics
-          </p>
-          <h2 className="text-balance mt-3 text-4xl font-semibold tracking-[-0.035em]">
-            See what changed and why the next task matters.
-          </h2>
-          <p className="mt-5 text-base leading-7 text-white/65">
-            PrepNova separates measured, converted, estimated, pending, and
-            insufficient-data results so progress is not overstated.
-          </p>
-        </div>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <PreviewMetric
-            label="Current estimate"
-            value="6.5"
-            detail="AI-assisted · medium confidence"
-          />
-          <PreviewMetric
-            label="Target"
-            value="7.5"
-            detail="Saved learner goal"
-          />
-          <PreviewMetric
-            label="Recent change"
-            value="+0.5"
-            detail="Across comparable Reading attempts"
-          />
-          <PreviewMetric
-            label="Priority area"
-            value="Task response"
-            detail="Lowest current Writing criterion"
-          />
-          <div className="rounded-2xl bg-white p-5 text-foreground sm:col-span-2">
-            <div className="flex items-start gap-3">
-              <LineChart
-                className="mt-0.5 h-5 w-5 text-primary"
-                aria-hidden="true"
-              />
-              <div>
-                <p className="font-semibold">Recommended next action</p>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Rewrite one Task 2 introduction · about 15 minutes · improves
-                  position clarity.
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function PreviewMetric({
-  label,
-  value,
-  detail,
-}: {
-  label: string;
-  value: string;
-  detail: string;
-}) {
-  return (
-    <div className="rounded-2xl border border-white/10 bg-white/[0.07] p-5">
-      <p className="text-xs font-semibold uppercase tracking-[0.1em] text-white/50">
-        {label}
-      </p>
-      <p className="mt-3 text-3xl font-semibold">{value}</p>
-      <p className="mt-2 text-xs leading-5 text-white/55">{detail}</p>
-    </div>
-  );
-}
+/* ------------------------------------------------------------------ */
+/* How it works                                                        */
+/* ------------------------------------------------------------------ */
 
 function HowItWorks() {
   return (
     <section
       id="how-it-works"
-      className="scroll-mt-20 border-y border-border bg-white px-4 py-20 sm:px-6 lg:px-8 lg:py-28"
+      className="scroll-mt-20 px-4 py-6 sm:px-6 lg:px-8"
     >
-      <div className="mx-auto max-w-7xl">
-        <SectionIntro
-          eyebrow="How it works"
-          title="A simple loop from baseline to focused improvement."
-          description="The interface keeps one decision visually dominant at each stage."
+      <div className="relative mx-auto max-w-[1240px] overflow-hidden rounded-[32px] bg-[#0d1530] px-6 py-16 text-white sm:px-10 lg:px-16 lg:py-20">
+        <div
+          className="absolute -left-24 -top-32 h-80 w-80 rounded-full bg-primary/40 blur-[90px]"
+          aria-hidden="true"
         />
-        <ol className="mt-12 grid gap-5 md:grid-cols-3">
-          {[
-            [
-              "01",
-              "Take a diagnostic",
-              "Create a saved baseline without needing to guess your current band.",
-            ],
-            [
-              "02",
-              "Understand the evidence",
-              "Review skill results, question patterns, criteria, and confidence labels.",
-            ],
-            [
-              "03",
-              "Follow focused practice",
-              "Complete one recommended task, then update the plan with new evidence.",
-            ],
-          ].map(([number, title, text]) => (
-            <li
-              key={number}
-              className="relative overflow-hidden rounded-2xl border border-border bg-background p-6"
-            >
-              <span className="text-5xl font-semibold tracking-[-0.05em] text-primary/15">
-                {number}
-              </span>
-              <h3 className="mt-5 text-xl font-semibold">{title}</h3>
-              <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                {text}
-              </p>
-            </li>
-          ))}
-        </ol>
+        <div
+          className="absolute -bottom-40 right-0 h-80 w-80 rounded-full bg-[#8b5cf6]/30 blur-[90px]"
+          aria-hidden="true"
+        />
+
+        <div className="relative">
+          <p className="text-sm font-semibold text-[#a9b8ff]">How it works</p>
+          <h2 className="text-balance mt-2 max-w-xl text-3xl font-bold tracking-[-0.04em] sm:text-[2.6rem] sm:leading-[1.1]">
+            Three steps. No guesswork.
+          </h2>
+
+          <ol className="mt-12 grid gap-8 md:grid-cols-3 md:gap-6">
+            {steps.map((step, index) => (
+              <li key={step.number} className="relative">
+                <div className="flex items-center gap-4">
+                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-white/15 bg-white/[0.06] text-sm font-bold text-white">
+                    {step.number}
+                  </span>
+                  {index < steps.length - 1 ? (
+                    <span
+                      className="hidden h-px flex-1 bg-gradient-to-r from-white/25 to-transparent md:block"
+                      aria-hidden="true"
+                    />
+                  ) : null}
+                </div>
+                <h3 className="mt-5 text-xl font-bold">{step.title}</h3>
+                <p className="mt-2 max-w-xs text-[15px] leading-6 text-white/60">
+                  {step.text}
+                </p>
+              </li>
+            ))}
+          </ol>
+
+          <Button
+            asChild
+            variant="pricingContrast"
+            size="lg"
+            className="mt-12 h-12 rounded-xl px-6"
+          >
+            <Link href="/tests/diagnostic" prefetch={false}>
+              Take the diagnostic
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </Button>
+        </div>
       </div>
     </section>
   );
 }
 
-function PricingPreview() {
+/* ------------------------------------------------------------------ */
+/* Pricing                                                             */
+/* ------------------------------------------------------------------ */
+
+function PricingSection() {
   const plans = Object.entries(planCatalog);
   return (
     <section
       id="pricing"
-      className="scroll-mt-20 px-4 py-20 sm:px-6 lg:px-8 lg:py-28"
+      className="scroll-mt-20 px-4 py-20 sm:px-6 lg:px-8 lg:py-24"
     >
-      <div className="mx-auto max-w-7xl">
-        <SectionIntro
-          eyebrow="Transparent pricing"
-          title="Choose the feedback depth you need."
-          description="The selected plan stays attached to your sign-in and checkout journey. Paid access is activated only after verified payment state."
-        />
+      <div className="mx-auto max-w-[1200px]">
+        <div className="mx-auto max-w-2xl text-center">
+          <p className="text-sm font-semibold text-primary">Pricing</p>
+          <h2 className="text-balance mt-2 text-3xl font-bold tracking-[-0.04em] sm:text-[2.6rem] sm:leading-[1.1]">
+            Start free. Upgrade when you need more.
+          </h2>
+        </div>
+
         <div className="mt-12 grid gap-5 lg:grid-cols-3">
-          {plans.map(([slug, plan]) => (
-            <Card
-              key={slug}
-              className={
-                plan.isPopular
-                  ? "relative border-primary bg-[#101828] text-white"
-                  : "relative"
-              }
-            >
-              {plan.isPopular ? (
-                <span className="absolute right-5 top-5 rounded-full bg-white px-3 py-1 text-xs font-semibold text-primary">
-                  Most popular
-                </span>
-              ) : null}
-              <CardHeader className={plan.isPopular ? "pr-28" : undefined}>
-                <CardTitle
-                  className={plan.isPopular ? "text-white" : undefined}
-                >
-                  {plan.name}
-                </CardTitle>
-                <CardDescription
-                  className={plan.isPopular ? "text-white/60" : undefined}
-                >
-                  {plan.description}
-                </CardDescription>
-                <p className="pt-3 text-4xl font-semibold tracking-[-0.04em]">
+          {plans.map(([slug, plan]) => {
+            const popular = plan.isPopular;
+            return (
+              <div
+                key={slug}
+                className={`relative flex flex-col rounded-3xl p-7 ${
+                  popular
+                    ? "bg-gradient-to-b from-primary to-[#4338ca] text-white shadow-[0_24px_60px_rgba(49,87,225,0.35)] lg:-my-3 lg:py-10"
+                    : "border border-border bg-white"
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <p className="text-lg font-bold">{plan.name}</p>
+                  {popular ? (
+                    <span className="rounded-full bg-white/20 px-3 py-1 text-xs font-semibold">
+                      Most popular
+                    </span>
+                  ) : null}
+                </div>
+                <p className="mt-5 text-[2.6rem] font-bold leading-none tracking-[-0.04em]">
                   {formatPlanPrice(plan.priceCents, plan.currency)}
                   <span
-                    className={`text-sm font-normal ${plan.isPopular ? "text-white/50" : "text-muted-foreground"}`}
+                    className={`text-sm font-medium tracking-normal ${popular ? "text-white/60" : "text-muted-foreground"}`}
                   >
                     {plan.priceCents ? " / month" : ""}
                   </span>
                 </p>
-              </CardHeader>
-              <CardContent className="grid gap-5">
+                <p
+                  className={`mt-3 text-sm leading-6 ${popular ? "text-white/70" : "text-muted-foreground"}`}
+                >
+                  {plan.description}
+                </p>
                 <ul
-                  className={`grid gap-3 text-sm ${plan.isPopular ? "text-white/70" : "text-muted-foreground"}`}
+                  className={`mt-6 grid flex-1 content-start gap-3 text-sm ${popular ? "text-white/85" : "text-foreground/80"}`}
                 >
                   {visiblePlanFeatures(plan.features).map((feature) => (
                     <li key={feature} className="flex items-start gap-2">
                       <CheckCircle2
-                        className={`mt-0.5 h-4 w-4 shrink-0 ${plan.isPopular ? "text-[#b9c7ff]" : "text-success"}`}
+                        className={`mt-0.5 h-4 w-4 shrink-0 ${popular ? "text-white" : "text-success"}`}
                         aria-hidden="true"
                       />
                       {formatPlanFeature(feature)}
@@ -883,13 +491,13 @@ function PricingPreview() {
                 <Button
                   asChild
                   variant={
-                    plan.isPopular
+                    popular
                       ? "pricingContrast"
                       : slug === "free"
                         ? "outline"
                         : "default"
                   }
-                  className="w-full"
+                  className="mt-8 h-12 w-full rounded-xl"
                 >
                   <Link
                     href={
@@ -899,80 +507,87 @@ function PricingPreview() {
                     }
                     prefetch={false}
                   >
-                    {slug === "free" ? "Start Free" : `Choose ${plan.name}`}
+                    {slug === "free" ? "Start free" : `Choose ${plan.name}`}
                   </Link>
                 </Button>
-              </CardContent>
-            </Card>
-          ))}
+              </div>
+            );
+          })}
         </div>
-        <p className="mt-5 text-center text-sm text-muted-foreground">
-          Monthly plans renew until canceled. Review billing, cancellation, and
-          refund information before payment.
-        </p>
       </div>
     </section>
   );
 }
 
+/* ------------------------------------------------------------------ */
+/* FAQ                                                                 */
+/* ------------------------------------------------------------------ */
+
 function FaqSection() {
   return (
-    <section className="border-y border-border bg-white px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
-      <div className="mx-auto max-w-4xl">
-        <SectionIntro
-          eyebrow="Frequently asked questions"
-          title="Know how practice, estimates, and access work."
-        />
-        <div className="mt-10 grid gap-3">
-          {faqs.slice(0, 8).map((faq) => (
-            <details
-              key={faq.question}
-              className="group rounded-xl border border-border bg-background p-5 open:bg-white open:shadow-sm"
-            >
-              <summary className="cursor-pointer list-none pr-8 font-semibold marker:content-none">
+    <section
+      id="faq"
+      className="scroll-mt-20 border-t border-border bg-white px-4 py-20 sm:px-6 lg:px-8 lg:py-24"
+    >
+      <div className="mx-auto grid max-w-[1200px] gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
+        <div>
+          <p className="text-sm font-semibold text-primary">FAQ</p>
+          <h2 className="text-balance mt-2 text-3xl font-bold tracking-[-0.04em] sm:text-[2.6rem] sm:leading-[1.1]">
+            Questions, answered.
+          </h2>
+          <Link
+            href="/faq"
+            prefetch={false}
+            className="mt-6 inline-flex min-h-11 items-center gap-1.5 font-semibold text-primary hover:underline"
+          >
+            View all questions
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        </div>
+        <div className="divide-y divide-border border-y border-border">
+          {faqs.slice(0, 5).map((faq) => (
+            <details key={faq.question} className="group py-5">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[17px] font-semibold marker:content-none [&::-webkit-details-marker]:hidden">
                 {faq.question}
+                <Plus
+                  className="h-5 w-5 shrink-0 text-muted-foreground transition-transform duration-200 group-open:rotate-45"
+                  aria-hidden="true"
+                />
               </summary>
-              <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
+              <p className="mt-3 max-w-2xl text-[15px] leading-7 text-muted-foreground">
                 {faq.answer}
               </p>
             </details>
           ))}
         </div>
-        <div className="mt-6 text-center">
-          <Link
-            href="/faq"
-            prefetch={false}
-            className="inline-flex min-h-11 items-center gap-2 font-semibold text-primary"
-          >
-            View all questions{" "}
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
-        </div>
       </div>
     </section>
   );
 }
 
-function SectionIntro({
-  eyebrow,
-  title,
-  description,
-}: {
-  eyebrow: string;
-  title: string;
-  description?: string;
-}) {
+/* ------------------------------------------------------------------ */
+/* Final call to action                                                */
+/* ------------------------------------------------------------------ */
+
+function FinalCta() {
   return (
-    <div className="mx-auto max-w-3xl text-center">
-      <p className="text-sm font-semibold text-primary">{eyebrow}</p>
-      <h2 className="text-balance mt-3 text-3xl font-semibold tracking-[-0.035em] sm:text-4xl lg:text-5xl">
-        {title}
-      </h2>
-      {description ? (
-        <p className="mt-5 text-base leading-7 text-muted-foreground sm:text-lg">
-          {description}
-        </p>
-      ) : null}
-    </div>
+    <section className="px-4 py-20 sm:px-6 lg:px-8 lg:py-24">
+      <div className="mx-auto max-w-3xl text-center">
+        <h2 className="text-balance text-3xl font-bold tracking-[-0.04em] sm:text-5xl">
+          Ready to find your{" "}
+          <span className="pn-hero-gradient-text">starting band</span>?
+        </h2>
+        <Button
+          asChild
+          size="lg"
+          className="mt-8 h-14 rounded-2xl px-8 text-base shadow-[0_12px_30px_rgba(49,87,225,0.3)]"
+        >
+          <Link href="/tests/diagnostic" prefetch={false}>
+            Start free diagnostic
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        </Button>
+      </div>
+    </section>
   );
 }

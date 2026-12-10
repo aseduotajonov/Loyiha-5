@@ -1,6 +1,10 @@
 import "dotenv/config";
 
-const mode = process.argv[2] || process.env.ENV_CHECK_MODE || process.env.NODE_ENV || "development";
+const mode =
+  process.argv[2] ||
+  process.env.ENV_CHECK_MODE ||
+  process.env.NODE_ENV ||
+  "development";
 const production = mode === "production";
 const errors: string[] = [];
 const warnings: string[] = [];
@@ -35,17 +39,79 @@ if (production) {
   }
 }
 
-validateGroup(
-  "Stripe",
+const paymentGroups: [string, string[]][] = [
   [
-    "STRIPE_SECRET_KEY",
-    "STRIPE_WEBHOOK_SECRET",
-    "STRIPE_BASIC_PRICE_ID",
-    "STRIPE_PREMIUM_PRICE_ID",
+    "Stripe",
+    [
+      "STRIPE_SECRET_KEY",
+      "STRIPE_WEBHOOK_SECRET",
+      "STRIPE_BASIC_PRICE_ID",
+      "STRIPE_PREMIUM_PRICE_ID",
+    ],
   ],
+  ["Payme", ["PAYME_MERCHANT_ID", "PAYME_SECRET_KEY"]],
+  ["Click", ["CLICK_SERVICE_ID", "CLICK_MERCHANT_ID", "CLICK_SECRET_KEY"]],
+];
+const configuredPayments = paymentGroups.filter(([, names]) =>
+  names.some((name) => process.env[name]?.trim()),
+);
+if (!configuredPayments.length) {
+  report(
+    "No payment provider is configured (Stripe, Payme or Click).",
+    production,
+  );
+}
+for (const [label, names] of configuredPayments)
+  validateGroup(label, names, true);
+
+if (configuredPayments.some(([label]) => label !== "Stripe")) {
+  for (const slug of ["BASIC", "PREMIUM"]) {
+    const value = process.env[`PLAN_${slug}_PRICE_UZS`];
+    if (!value) {
+      warnings.push(
+        `PLAN_${slug}_PRICE_UZS is not set; Payme/Click need a so'm price on the Plan row.`,
+      );
+    } else if (!/^\d+$/.test(value) || Number(value) < 1000) {
+      errors.push(
+        `PLAN_${slug}_PRICE_UZS must be a whole number of so'm (for example 99000).`,
+      );
+    }
+  }
+}
+if (process.env.PAYME_TEST_MODE === "true" && production) {
+  warnings.push("PAYME_TEST_MODE=true sends buyers to the Payme sandbox.");
+}
+
+validateGroup(
+  "password reset email",
+  ["RESEND_API_KEY", "EMAIL_FROM"],
   production,
 );
-validateGroup("password reset email", ["RESEND_API_KEY", "EMAIL_FROM"], production);
+validateOptionalGroup("Google sign-in", [
+  "GOOGLE_CLIENT_ID",
+  "GOOGLE_CLIENT_SECRET",
+]);
+validateOptionalGroup("Captcha", [
+  "TURNSTILE_SECRET_KEY",
+  "NEXT_PUBLIC_TURNSTILE_SITE_KEY",
+]);
+validateOptionalGroup("Telegram alerts", [
+  "TELEGRAM_ALERT_BOT_TOKEN",
+  "TELEGRAM_ALERT_CHAT_ID",
+]);
+if (production && !process.env.TURNSTILE_SECRET_KEY) {
+  warnings.push(
+    "Captcha (Cloudflare Turnstile) is off; registration relies on rate limits only.",
+  );
+}
+if (production && !process.env.TELEGRAM_ALERT_BOT_TOKEN) {
+  warnings.push(
+    "Telegram alerts are off; server errors only appear in the hosting logs.",
+  );
+}
+if (production && process.env.RATE_LIMIT_DISABLED === "true") {
+  errors.push("RATE_LIMIT_DISABLED must not be true in production.");
+}
 
 if (production) {
   requireValue("SUPPORT_EMAIL");
@@ -58,14 +124,18 @@ validateOperatorName("LEGAL_OPERATOR_NAME", production);
 validateIsoDate("LEGAL_POLICY_EFFECTIVE_DATE", production);
 
 if (!process.env.OPENAI_API_KEY) {
-  warnings.push("OPENAI_API_KEY is missing; Writing and Speaking will use practice fallback mode.");
+  warnings.push(
+    "OPENAI_API_KEY is missing; Writing and Speaking will use practice fallback mode.",
+  );
 }
 
 for (const warning of warnings) console.warn(`WARN: ${warning}`);
 for (const error of errors) console.error(`ERROR: ${error}`);
 
 if (errors.length) {
-  console.error(`Environment check failed for ${mode} with ${errors.length} error(s).`);
+  console.error(
+    `Environment check failed for ${mode} with ${errors.length} error(s).`,
+  );
   process.exit(1);
 }
 
@@ -94,7 +164,8 @@ function requireHttps(name: string) {
   if (!value) return;
 
   try {
-    if (new URL(value).protocol !== "https:") errors.push(`${name} must use HTTPS in production.`);
+    if (new URL(value).protocol !== "https:")
+      errors.push(`${name} must use HTTPS in production.`);
   } catch {
     // validateUrl reports the malformed value.
   }
@@ -114,6 +185,15 @@ function validateGroup(label: string, names: string[], required: boolean) {
   }
 }
 
+function validateOptionalGroup(label: string, names: string[]) {
+  const configured = names.filter((name) => Boolean(process.env[name]?.trim()));
+  if (configured.length && configured.length !== names.length) {
+    errors.push(
+      `${label} is partly configured; set all of ${names.join(", ")}.`,
+    );
+  }
+}
+
 function validatePublicEmail(name: string, required: boolean) {
   const value = process.env[name]?.trim().toLowerCase();
   if (!value) return;
@@ -122,7 +202,9 @@ function validatePublicEmail(name: string, required: boolean) {
   const valid = /^\S+@\S+\.\S+$/.test(value);
   const placeholder =
     !domain ||
-    [".test", ".example", ".invalid", ".localhost"].some((suffix) => domain.endsWith(suffix)) ||
+    [".test", ".example", ".invalid", ".localhost"].some((suffix) =>
+      domain.endsWith(suffix),
+    ) ||
     ["example.com", "example.org", "example.net"].includes(domain);
   if (!valid || placeholder)
     report(`${name} must be a deliverable, non-placeholder email.`, required);
@@ -134,7 +216,11 @@ function validateIsoDate(name: string, required: boolean) {
 
   const validFormat = /^\d{4}-\d{2}-\d{2}$/.test(value);
   const parsed = validFormat ? new Date(`${value}T00:00:00Z`) : null;
-  if (!parsed || Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value) {
+  if (
+    !parsed ||
+    Number.isNaN(parsed.getTime()) ||
+    parsed.toISOString().slice(0, 10) !== value
+  ) {
     report(`${name} must use a valid YYYY-MM-DD date.`, required);
   }
 }
@@ -148,7 +234,10 @@ function validateOperatorName(name: string, required: boolean) {
       value,
     )
   ) {
-    report(`${name} must identify the real service operator, not a placeholder.`, required);
+    report(
+      `${name} must identify the real service operator, not a placeholder.`,
+      required,
+    );
   }
 }
 

@@ -1,0 +1,152 @@
+/*
+ * Learner workspace surfaces, refreshed.
+ *
+ * The workspace used translucent "glass" (gradients, blur, white inner
+ * highlights). The refreshed look is solid cards with a hairline border and a
+ * soft shadow, matching the dashboard and marketing pages. Exam screens
+ * (.pn-force-light) keep their own exam styling and are left out on purpose.
+ *
+ * Imported after theme-dark.css, so equal-specificity dark rules here win.
+ */
+
+.learner-app:not(.pn-force-light) {
+  --pn-surface: #ffffff;
+  --pn-surface-sunken: #f6f8fd;
+  --pn-surface-line: rgba(23, 33, 63, 0.08);
+  --pn-surface-line-strong: rgba(47, 91, 255, 0.28);
+  --pn-surface-shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 8px 24px rgba(36, 60, 110, 0.06);
+  --pn-surface-shadow-hover: 0 2px 4px rgba(16, 24, 40, 0.05), 0 16px 36px rgba(36, 60, 110, 0.1);
+}
+
+html.dark .learner-app:not(.pn-force-light) {
+  --pn-surface: #111830;
+  --pn-surface-sunken: #0d1328;
+  --pn-surface-line: #1f2847;
+  --pn-surface-line-strong: rgba(115, 144, 255, 0.45);
+  --pn-surface-shadow: none;
+  --pn-surface-shadow-hover: 0 16px 36px rgba(0, 0, 0, 0.35);
+}
+
+/* Panels and cards: solid, hairline border, soft shadow. */
+.learner-app:not(.pn-force-light) :is(.glass-panel, .glass-card, .surface-card),
+html.dark .learner-app:not(.pn-force-light) :is(.glass-panel, .glass-card, .surface-card) {
+  background: var(--pn-surface);
+  border-color: var(--pn-surface-line);
+  box-shadow: var(--pn-surface-shadow);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* A card inside a panel sits slightly sunken instead of stacking shadows. */
+.learner-app:not(.pn-force-light) .glass-panel :is(.glass-card, .surface-card),
+html.dark .learner-app:not(.pn-force-light) .glass-panel :is(.glass-card, .surface-card) {
+  background: var(--pn-surface-sunken);
+  box-shadow: none;
+}
+
+.learner-app:not(.pn-force-light) .glass-card-interactive:focus-within,
+html.dark .learner-app:not(.pn-force-light) .glass-card-interactive:focus-within {
+  border-color: var(--pn-surface-line-strong);
+  box-shadow: var(--pn-surface-shadow-hover);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .learner-app:not(.pn-force-light) .glass-card-interactive:hover,
+  html.dark .learner-app:not(.pn-force-light) .glass-card-interactive:hover {
+    transform: translateY(-2px);
+    background: var(--pn-surface);
+    border-color: var(--pn-surface-line-strong);
+    box-shadow: var(--pn-surface-shadow-hover);
+  }
+}
+
+/* Quieter inner blocks. */
+.learner-app:not(.pn-force-light) :is(.inset-surface, .quiet-row),
+html.dark .learner-app:not(.pn-force-light) :is(.inset-surface, .quiet-row) {
+  background: var(--pn-surface-sunken);
+  border-color: var(--pn-surface-line);
+  box-shadow: none;
+}
+
+html.dark .learner-app:not(.pn-force-light) :is(.floating-control, .state-panel) {
+  background: var(--pn-surface);
+  border-color: var(--pn-surface-line);
+  box-shadow: none;
+}
+
+/* Sidebar: solid rail with a single divider line. */
+.learner-app:not(.pn-force-light) .glass-sidebar {
+  background: #ffffff;
+  border-color: var(--pn-surface-line);
+  box-shadow: 1px 0 0 var(--pn-surface-line);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+html.dark .learner-app:not(.pn-force-light) .glass-sidebar {
+  background: #0c1226;
+  border-color: var(--pn-surface-line);
+  box-shadow: none;
+}
+
+/* Calmer canvas: drop the decorative grid and route motif lines. */
+.learner-app:not(.pn-force-light) .pn-route-motif-host,
+html.dark .learner-app:not(.pn-force-light) .pn-route-motif-host {
+  opacity: 0;
+}
+
+/* ---- Shared building blocks for redesigned learner pages ---- */
+
+/* Navy feature block, same family as the dashboard's recommended action. */
+.pn-learner-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(135deg, #0d1530 0%, #16205a 55%, #2a1f6b 100%);
+  color: #ffffff;
+}
+
+.pn-learner-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(28rem 18rem at 100% 0%, rgba(99, 102, 241, 0.45), transparent 70%),
+    radial-gradient(22rem 16rem at 0% 100%, rgba(49, 87, 225, 0.35), transparent 70%);
+}
+
+.pn-learner-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1px);
+  background-size: 18px 18px;
+  -webkit-mask-image: linear-gradient(90deg, transparent 30%, #000 100%);
+  mask-image: linear-gradient(90deg, transparent 30%, #000 100%);
+}
+
+html.dark .pn-learner-hero {
+  background: linear-gradient(135deg, #121a3a 0%, #19225e 55%, #2b2170 100%);
+  box-shadow: inset 0 0 0 1px rgba(140, 165, 255, 0.14);
+}
+
+/* White search field that sits on a navy hero, in both themes. */
+.learner-app .pn-learner-hero input.pn-hero-search,
+html.dark .learner-app:not(.pn-force-light) .pn-learner-hero input.pn-hero-search {
+  background-color: #ffffff;
+  color: #17213f;
+  border-color: transparent;
+  box-shadow: 0 18px 40px rgba(5, 10, 40, 0.35);
+}
+
+.learner-app .pn-learner-hero input.pn-hero-search::placeholder {
+  color: #7c86a8;
+}
+
+.learner-app .pn-learner-hero input.pn-hero-search:focus-visible {
+  box-shadow:
+    0 0 0 4px rgba(165, 180, 252, 0.5),
+    0 18px 40px rgba(5, 10, 40, 0.35);
+}

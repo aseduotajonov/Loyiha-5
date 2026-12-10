@@ -1,15 +1,8 @@
+import { SPEAKING_ENABLED } from "@/constants/speaking";
 import type { ReactNode } from "react";
-import Image from "next/image";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { BrandLogo } from "@/components/prepnova/brand-logo";
 import {
   PrepNovaIcon,
-  prepnovaBrand,
   type PrepNovaIconName,
 } from "@/components/prepnova/prepnova-assets";
 
@@ -23,55 +16,58 @@ export function AuthShell({ title, description, children }: AuthShellProps) {
   const context = getAuthContext(title);
 
   return (
-    <div className="mx-auto grid min-h-[80vh] w-full max-w-7xl gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[1.05fr_0.8fr] lg:px-8 lg:py-12">
-      <div className="marketing-grid relative hidden overflow-hidden rounded-3xl border border-primary/15 bg-gradient-to-br from-primary-subtle via-white to-reading-subtle p-10 lg:grid">
+    <div className="mx-auto grid min-h-[80vh] w-full max-w-[1200px] gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[1fr_0.9fr] lg:gap-8 lg:px-8 lg:py-12">
+      <div className="relative hidden overflow-hidden rounded-[32px] bg-[#0d1530] p-12 text-white lg:flex lg:flex-col">
         <div
-          className="absolute -left-16 -top-20 h-64 w-64 rounded-full bg-primary/10 blur-3xl"
+          className="absolute -left-24 -top-24 h-80 w-80 rounded-full bg-primary/45 blur-[90px]"
           aria-hidden="true"
         />
-        <div className="max-w-xl self-center">
-          <p className="text-sm font-semibold uppercase tracking-[0.16em] text-primary">
+        <div
+          className="absolute -bottom-32 -right-16 h-80 w-80 rounded-full bg-[#8b5cf6]/35 blur-[90px]"
+          aria-hidden="true"
+        />
+        <div
+          className="absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.08)_1px,transparent_1px)] [background-size:22px_22px] [mask-image:radial-gradient(ellipse_70%_60%_at_70%_30%,#000_20%,transparent_70%)]"
+          aria-hidden="true"
+        />
+        <div className="relative mt-auto max-w-lg">
+          <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-3.5 py-1.5 text-[13px] font-semibold text-white/85">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#a9b8ff]" aria-hidden="true" />
             {context.eyebrow}
           </p>
-          <h1 className="mt-4 text-4xl font-semibold leading-tight tracking-tight text-foreground">
+          <p className="text-balance mt-6 text-[2.6rem] font-bold leading-[1.08] tracking-[-0.045em]">
             {context.headline}
-          </h1>
-          <p className="mt-4 text-base leading-7 text-muted-foreground">
-            {context.body}
           </p>
-          <div className="mt-8 grid gap-3">
+          <p className="mt-4 text-base leading-7 text-white/65">{context.body}</p>
+          <ul className="mt-10 grid gap-3">
             {context.items.map((item) => (
-              <div
+              <li
                 key={item.label}
-                className="flex items-center gap-3 rounded-xl border border-white/80 bg-white/80 p-4 shadow-sm backdrop-blur"
+                className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.05] p-3.5 backdrop-blur"
               >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-accent text-primary">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/10 text-white">
                   <PrepNovaIcon name={item.icon} className="h-5 w-5" />
                 </span>
-                <span className="font-semibold text-foreground">
+                <span className="text-[15px] font-semibold text-white/90">
                   {item.label}
                 </span>
-              </div>
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
       </div>
+
       <div className="flex items-center">
-        <Card className="w-full border-border shadow-lifted">
-          <CardHeader className="border-b border-border bg-white">
-            <Image
-              src={prepnovaBrand.horizontal}
-              alt="PrepNova"
-              width={180}
-              height={61}
-              className="mb-4 h-auto w-40"
-              priority
-            />
-            <CardTitle>{title}</CardTitle>
-            <CardDescription>{description}</CardDescription>
-          </CardHeader>
-          <CardContent className="p-6">{children}</CardContent>
-        </Card>
+        <div className="w-full rounded-[32px] border border-border bg-card p-7 shadow-[0_24px_60px_rgba(16,24,40,0.08)] dark:shadow-none sm:p-10">
+          <BrandLogo width={180} height={61} priority className="w-36" />
+          <h1 className="mt-8 text-3xl font-bold tracking-[-0.04em] text-foreground">
+            {title}
+          </h1>
+          <p className="mt-2 text-[15px] leading-6 text-muted-foreground">
+            {description}
+          </p>
+          <div className="mt-8">{children}</div>
+        </div>
       </div>
     </div>
   );
@@ -121,7 +117,12 @@ function getAuthContext(title: string): {
     body: "Sign in to resume attempts, review feedback, and use the plan connected to your IELTS goal.",
     items: [
       { icon: "headphones", label: "Resume Listening and Reading attempts" },
-      { icon: "writing", label: "Return to Writing and Speaking practice" },
+      {
+        icon: "writing",
+        label: SPEAKING_ENABLED
+          ? "Return to Writing and Speaking practice"
+          : "Return to your Writing drafts and feedback",
+      },
       {
         icon: "results",
         label: "See progress, priorities, and your study plan",

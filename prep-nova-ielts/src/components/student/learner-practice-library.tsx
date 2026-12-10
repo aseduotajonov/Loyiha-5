@@ -11,12 +11,7 @@ import {
   PrepNovaStateIllustration,
   type PrepNovaSkillIconName,
 } from "@/components/prepnova/prepnova-assets";
-import {
-  DifficultyBadge,
-  EntitlementBadge,
-  SkillBadge,
-  StatusBadge,
-} from "@/components/student/learner-badges";
+import { EntitlementBadge, StatusBadge } from "@/components/student/learner-badges";
 import type {
   LearnerLibraryData,
   LearnerLibraryDifficulty,
@@ -63,30 +58,40 @@ const skillStyle = {
     iconClass: "bg-listening-subtle text-listening-strong",
     buttonVariant: "skillListening" as const,
     cardClass: "skill-card--listening",
+    softButton: "bg-listening-subtle text-listening-strong",
+    bar: "from-listening to-listening/60",
   },
   Reading: {
     skillIcon: "reading" as PrepNovaSkillIconName,
     iconClass: "bg-reading-subtle text-reading-strong",
     buttonVariant: "skillReading" as const,
     cardClass: "skill-card--reading",
+    softButton: "bg-reading-subtle text-reading-strong",
+    bar: "from-reading to-reading/60",
   },
   Writing: {
     skillIcon: "writing" as PrepNovaSkillIconName,
     iconClass: "bg-writing-subtle text-writing-strong",
     buttonVariant: "skillWriting" as const,
     cardClass: "skill-card--writing",
+    softButton: "bg-writing-subtle text-writing-strong",
+    bar: "from-writing to-writing/60",
   },
   Speaking: {
     skillIcon: "speaking" as PrepNovaSkillIconName,
     iconClass: "bg-speaking-subtle text-speaking-strong",
     buttonVariant: "skillSpeaking" as const,
     cardClass: "skill-card--speaking",
+    softButton: "bg-speaking-subtle text-speaking-strong",
+    bar: "from-speaking to-speaking/60",
   },
   "All skills": {
     skillIcon: "full-mock" as PrepNovaSkillIconName,
     iconClass: "bg-primary-subtle text-primary",
     buttonVariant: "skillMock" as const,
     cardClass: "skill-card--mock",
+    softButton: "bg-primary-subtle text-primary",
+    bar: "from-primary to-[#8b5cf6]",
   },
 } as const;
 
@@ -119,12 +124,10 @@ export function LibrarySummaryCards({
     const visual = skillStyle[skill];
     return (
       <section
-        className="library-focus glass-panel grid gap-5 rounded-[22px] border p-5 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-center sm:p-6"
+        className="pn-learner-hero grid gap-5 rounded-[28px] p-6 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-center sm:p-8"
         aria-label={`${skill} next action and summary`}
       >
-        <span
-          className={`skill-icon-tile flex h-16 w-16 items-center justify-center rounded-[20px] ${visual.iconClass}`}
-        >
+        <span className="flex h-[72px] w-[72px] items-center justify-center rounded-3xl bg-white shadow-[0_12px_30px_rgba(5,10,40,0.35)]">
           <PrepNovaSkillIcon
             name={visual.skillIcon}
             className="h-14 w-14"
@@ -132,24 +135,24 @@ export function LibrarySummaryCards({
           />
         </span>
         <div className="relative z-10 min-w-0">
-          <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-primary">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#a5b4fc]">
             {nextItem?.status === "in-progress"
               ? "Continue your practice"
               : `${skill} focus`}
           </p>
-          <h2 className="mt-1 text-lg font-bold text-foreground">
+          <h2 className="mt-1.5 text-xl font-bold tracking-tight text-white sm:text-2xl">
             {nextItem?.title ?? `No published ${skill.toLowerCase()} activity`}
           </h2>
-          <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted-foreground">
-            <span>
-              <strong className="text-foreground">{items.length}</strong>{" "}
+          <div className="mt-4 flex flex-wrap gap-2 text-xs text-white/70">
+            <span className="rounded-full bg-white/10 px-3 py-1.5">
+              <strong className="text-white">{items.length}</strong>{" "}
               available
             </span>
-            <span>
-              <strong className="text-foreground">{completed}</strong> completed
+            <span className="rounded-full bg-white/10 px-3 py-1.5">
+              <strong className="text-white">{completed}</strong> completed
             </span>
-            <span>
-              <strong className="text-foreground">
+            <span className="rounded-full bg-white/10 px-3 py-1.5">
+              <strong className="text-white">
                 {average == null ? "—" : average.toFixed(1)}
               </strong>{" "}
               score average
@@ -160,13 +163,7 @@ export function LibrarySummaryCards({
           <Link
             href={nextItem.href}
             prefetch={false}
-            className={cn(
-              buttonVariants({
-                variant: visual.buttonVariant,
-                size: "default",
-              }),
-              "relative z-10 min-h-11 whitespace-nowrap",
-            )}
+            className="relative z-10 inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-white px-5 text-sm font-bold text-[#0d1530] transition hover:bg-[#eef2ff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 dark:bg-white dark:text-[#0d1530]"
           >
             {nextItem.actionLabel}
             <PrepNovaIcon name="arrow-right" className="h-4 w-4" />
@@ -176,16 +173,66 @@ export function LibrarySummaryCards({
     );
   }
 
+  const inProgress = items.filter(
+    (item) => item.status === "in-progress",
+  ).length;
   return (
-    <section className="grid gap-3 lg:grid-cols-3" aria-label="Skill focus">
-      {(["Listening", "Reading", "Writing"] as const).map((focusSkill) => (
-        <SkillFocusCard
-          key={focusSkill}
-          skill={focusSkill}
-          items={items.filter((item) => item.skill === focusSkill)}
-        />
-      ))}
+    <section
+      className="pn-learner-hero rounded-[28px] p-6 sm:p-8"
+      aria-label="Skill focus"
+    >
+      <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+        <div>
+          <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-semibold text-white/85">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#a5b4fc]" />
+            Practice library
+          </p>
+          <h2 className="mt-4 max-w-xl text-3xl font-bold leading-[1.1] tracking-tight text-white sm:text-4xl">
+            Pick a skill.{" "}
+            <span className="bg-gradient-to-r from-[#a5b4fc] to-[#c4b5fd] bg-clip-text text-transparent">
+              Keep the streak going.
+            </span>
+          </h2>
+        </div>
+        <dl className="grid grid-cols-3 gap-3 lg:w-[26rem]">
+          <HeroStat label="Available" value={String(items.length)} />
+          <HeroStat label="In progress" value={String(inProgress)} />
+          <HeroStat
+            label="Avg band"
+            value={average == null ? "—" : average.toFixed(1)}
+          />
+        </dl>
+      </div>
+      <div className="mt-7 grid gap-3 lg:grid-cols-3">
+        {(["Listening", "Reading", "Writing"] as const).map((focusSkill) => (
+          <SkillFocusCard
+            key={focusSkill}
+            skill={focusSkill}
+            items={items.filter((item) => item.skill === focusSkill)}
+          />
+        ))}
+      </div>
     </section>
+  );
+}
+
+function HeroStat({
+  label,
+  value,
+  hint,
+}: {
+  label: string;
+  value: string;
+  hint?: string;
+}) {
+  return (
+    <div className="flex flex-col-reverse rounded-2xl border border-white/12 bg-white/[0.07] px-4 py-3">
+      <dt className="text-xs font-medium text-white/60">
+        {label}
+        {hint ? <span className="text-white/40"> · {hint}</span> : null}
+      </dt>
+      <dd className="text-2xl font-bold tracking-tight text-white">{value}</dd>
+    </div>
   );
 }
 
@@ -213,69 +260,42 @@ function SkillFocusCard({
     : null;
 
   return (
-    <article
-      className={`glass-card ${visual.cardClass} flex min-w-0 flex-col rounded-[18px] border p-4`}
-    >
-      <div className="flex min-w-0 items-center gap-3">
-        <span
-          className={`skill-icon-tile flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${visual.iconClass}`}
-        >
-          <PrepNovaSkillIcon name={visual.skillIcon} className="h-8 w-8" />
+    <article className="flex min-w-0 flex-col rounded-3xl border border-white/12 bg-white/[0.07] p-5 transition hover:bg-white/[0.1]">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white">
+            <PrepNovaSkillIcon name={visual.skillIcon} className="h-9 w-9" />
+          </span>
+          <h3 className="text-base font-bold text-white">{skill}</h3>
+        </div>
+        <span className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white/75">
+          {completed}/{items.length} done
         </span>
-        <div className="min-w-0">
-          <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-muted-foreground">
-            Focus
-          </p>
-          <h2 className="text-sm font-bold text-foreground">{skill}</h2>
-        </div>
       </div>
-
-      <h3 className="mt-3 line-clamp-2 min-h-10 text-sm font-semibold leading-5 text-foreground">
+      <p className="mt-4 text-[11px] font-semibold uppercase tracking-[0.12em] text-white/50">
+        {current?.status === "in-progress" ? "Continue" : "Up next"}
+      </p>
+      <p className="mt-1 line-clamp-2 min-h-10 text-sm font-semibold leading-5 text-white">
         {current?.title ?? "No activities yet"}
-      </h3>
-
-      <dl className="mt-3 grid grid-cols-3 gap-2 border-y border-border/60 py-3 text-center">
-        <div>
-          <dt className="text-[9px] font-semibold uppercase tracking-wide text-muted-foreground">
-            Available
-          </dt>
-          <dd className="mt-0.5 text-sm font-bold text-foreground">
-            {items.length}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-[9px] font-semibold uppercase tracking-wide text-muted-foreground">
-            Completed
-          </dt>
-          <dd className="mt-0.5 text-sm font-bold text-foreground">
-            {completed}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-[9px] font-semibold uppercase tracking-wide text-muted-foreground">
-            Average score
-          </dt>
-          <dd className="mt-0.5 text-sm font-bold text-foreground">
+      </p>
+      <div className="mt-4 flex items-center justify-between gap-3">
+        <span className="text-xs text-white/60">
+          Avg band{" "}
+          <strong className="text-white">
             {average == null ? "—" : average.toFixed(1)}
-          </dd>
-        </div>
-      </dl>
-
-      <div className="mt-3 flex min-h-11 items-center">
+          </strong>
+        </span>
         {current ? (
           <Link
             href={current.href}
             prefetch={false}
-            className={cn(
-              buttonVariants({ variant: visual.buttonVariant, size: "sm" }),
-              "min-h-10 w-full",
-            )}
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-white px-4 text-xs font-bold text-[#0d1530] transition hover:bg-[#eef2ff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 dark:bg-white dark:text-[#0d1530]"
           >
-            {current.status === "in-progress" ? "Continue" : "Start task"}
+            {current.status === "in-progress" ? "Continue" : "Start"}
             <PrepNovaIcon name="arrow-right" className="h-3.5 w-3.5" />
           </Link>
         ) : (
-          <span className="inline-flex min-h-9 items-center rounded-lg bg-muted px-3 text-[11px] font-semibold text-muted-foreground">
+          <span className="rounded-xl bg-white/10 px-3 py-2 text-[11px] font-semibold text-white/70">
             Coming soon
           </span>
         )}
@@ -354,9 +374,11 @@ export function LearnerPracticeLibrary({
         Practice sets
       </h2>
 
+      {summary}
+
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h3 className="text-lg font-bold text-foreground">
+          <h3 className="text-xl font-bold tracking-tight text-foreground">
             Available practice
           </h3>
           <p className="mt-1 text-xs text-muted-foreground">
@@ -364,68 +386,44 @@ export function LearnerPracticeLibrary({
             shown.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-semibold text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-muted-foreground">
           {stats ? (
             <>
-              <span>{stats.inProgress} in progress</span>
-              <span>{stats.completed} completed</span>
+              <span className="rounded-full bg-muted px-3 py-1.5">
+                {stats.inProgress} in progress
+              </span>
+              <span className="rounded-full bg-muted px-3 py-1.5">
+                {stats.completed} completed
+              </span>
             </>
           ) : null}
-          <span>
+          <span className="rounded-full bg-primary-subtle px-3 py-1.5 text-primary">
             {filtered.length} {filtered.length === 1 ? "result" : "results"}
           </span>
         </div>
       </div>
 
-      {summary}
-
-      <div className="library-toolbar glass-panel grid gap-3 rounded-[20px] border p-3 sm:p-4">
-        <label className="relative">
-          <span className="sr-only">Search practice sets</span>
-          <PrepNovaIcon
-            name="search"
-            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-          />
-          <input
-            type="search"
-            value={query}
-            onChange={(event) =>
-              changeFilter(() => setQuery(event.target.value.slice(0, 100)))
-            }
-            placeholder={
-              searchPlaceholder ??
-              `Search ${skill?.toLowerCase() ?? "tests"}...`
-            }
-            className="min-h-12 w-full rounded-xl border border-input pl-10 pr-3 text-sm outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/10"
-          />
-        </label>
-
-        <div className="grid min-w-0 gap-3 lg:grid-cols-[minmax(0,1fr)_9rem_9rem_auto] lg:items-center">
-          <div
-            className="segmented-track flex min-w-0 max-w-full gap-1 overflow-x-auto rounded-xl p-1 scrollbar-thin"
-            aria-label={skill ? `${skill} categories` : "Skills"}
-          >
-            {(skill ? categories : ["All", ...skills]).map((value) => {
-              const active = skill ? category === value : activeSkill === value;
-              return (
-                <button
-                  key={value}
-                  type="button"
-                  onClick={() =>
-                    changeFilter(() =>
-                      skill
-                        ? setCategory(value)
-                        : setActiveSkill(value as LearnerLibrarySkill | "All"),
-                    )
-                  }
-                  aria-pressed={active}
-                  className="segmented-option min-h-11 shrink-0 rounded-lg px-4 text-xs font-semibold text-muted-foreground transition hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring xl:min-h-10"
-                >
-                  {value === "All skills" ? "All-skill tests" : value}
-                </button>
-              );
-            })}
-          </div>
+      <div className="grid gap-3">
+        <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_10rem_10rem_auto] lg:items-center">
+          <label className="relative">
+            <span className="sr-only">Search practice sets</span>
+            <PrepNovaIcon
+              name="search"
+              className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+            />
+            <input
+              type="search"
+              value={query}
+              onChange={(event) =>
+                changeFilter(() => setQuery(event.target.value.slice(0, 100)))
+              }
+              placeholder={
+                searchPlaceholder ??
+                `Search ${skill?.toLowerCase() ?? "tests"}...`
+              }
+              className="min-h-12 w-full rounded-2xl border border-input bg-card pl-11 pr-3 text-sm outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/10"
+            />
+          </label>
           <FilterSelect
             label="Level"
             value={difficulty}
@@ -447,11 +445,41 @@ export function LearnerPracticeLibrary({
             type="button"
             onClick={resetFilters}
             disabled={!hasFilters}
-            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-bold text-primary hover:bg-primary-subtle disabled:pointer-events-none disabled:opacity-35"
+            className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-2xl px-4 text-xs font-bold text-primary hover:bg-primary-subtle disabled:pointer-events-none disabled:opacity-35"
           >
             <PrepNovaIcon name="refresh" className="h-3.5 w-3.5" />
             Reset
           </button>
+        </div>
+        <div
+          className="flex min-w-0 max-w-full gap-2 overflow-x-auto pb-1 scrollbar-thin"
+          aria-label={skill ? `${skill} categories` : "Skills"}
+        >
+          {(skill ? categories : ["All", ...skills]).map((value) => {
+            const active = skill ? category === value : activeSkill === value;
+            return (
+              <button
+                key={value}
+                type="button"
+                onClick={() =>
+                  changeFilter(() =>
+                    skill
+                      ? setCategory(value)
+                      : setActiveSkill(value as LearnerLibrarySkill | "All"),
+                  )
+                }
+                aria-pressed={active}
+                className={cn(
+                  "min-h-10 shrink-0 rounded-full border px-4 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  active
+                    ? "border-transparent bg-foreground text-background"
+                    : "border-border bg-card text-muted-foreground hover:border-primary/30 hover:text-foreground",
+                )}
+              >
+                {value === "All skills" ? "All-skill tests" : value}
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -466,7 +494,7 @@ export function LearnerPracticeLibrary({
           ))}
         </div>
       ) : (
-        <div className="glass-panel rounded-2xl border border-dashed p-8 text-center">
+        <div className="rounded-3xl border border-dashed border-border p-10 text-center">
           <PrepNovaStateIllustration
             name={hasFilters ? "no-search-results" : "empty-tests"}
             className="mx-auto h-36 w-auto"
@@ -497,7 +525,7 @@ export function LearnerPracticeLibrary({
         <button
           type="button"
           onClick={() => setVisible((value) => value + 8)}
-          className="glass-control mx-auto min-h-11 rounded-lg border border-primary/30 px-8 text-sm font-bold text-primary hover:bg-primary-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="mx-auto inline-flex min-h-11 items-center gap-2 rounded-full border border-border bg-card px-6 text-sm font-bold text-foreground shadow-sm transition hover:border-primary/30 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           Load more sets
         </button>
@@ -509,51 +537,48 @@ export function LearnerPracticeLibrary({
 function PracticeCard({ item }: { item: LearnerLibraryItem }) {
   const styles = skillStyle[item.skill];
   const skillIcon = item.kind === "diagnostic" ? "results" : styles.skillIcon;
+  const primaryAction = item.status === "in-progress";
   return (
-    <article
-      className={`glass-card glass-card-interactive ${styles.cardClass} group flex min-h-[16.25rem] flex-col rounded-[20px] border`}
-    >
-      <div className="p-5 pb-3">
-        <div className="mb-3 flex items-center justify-between gap-2">
-          <SkillBadge skill={item.skill} />
+    <article className="glass-card glass-card-interactive group relative flex min-h-[15rem] flex-col overflow-hidden rounded-3xl border">
+      <span
+        aria-hidden="true"
+        className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${styles.bar}`}
+      />
+      <div className="flex items-start justify-between gap-3 p-5 pb-0">
+        <span
+          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${styles.iconClass}`}
+        >
+          <PrepNovaSkillIcon name={skillIcon} className="h-10 w-10" />
+        </span>
+        <div className="flex flex-wrap justify-end gap-1.5">
           {item.isPremium ? <EntitlementBadge entitlement="Premium" /> : null}
-        </div>
-        <div className="flex min-w-0 items-center gap-3.5">
-          <span
-            className={`skill-icon-tile flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl ${styles.iconClass}`}
-          >
-            <PrepNovaSkillIcon name={skillIcon} className="h-12 w-12" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <h3 className="line-clamp-2 text-[0.93rem] font-bold leading-5 text-foreground">
-              {item.title}
-            </h3>
-            <div className="mt-1 flex min-w-0 items-center gap-1.5">
-              <p className="line-clamp-1 min-w-0 text-xs font-medium text-muted-foreground">
-                {item.category}
-              </p>
-              <DifficultyBadge
-                difficulty={item.difficulty}
-                className="min-h-5 shrink-0 py-0.5"
-              />
-            </div>
-          </div>
+          <StatusBadge status={item.status} className="px-2 text-[10px]" />
         </div>
       </div>
 
-      <div className="mt-auto">
+      <div className="px-5 pt-4">
+        <h3 className="line-clamp-2 text-base font-bold leading-snug text-foreground transition-colors group-hover:text-primary">
+          {item.title}
+        </h3>
+        <p className="mt-1.5 line-clamp-1 text-xs font-medium text-muted-foreground">
+          <SkillLabel skill={item.skill} /> · {item.category} ·{" "}
+          {item.difficulty}
+        </p>
+      </div>
+
+      <div className="mt-auto px-5 pt-4">
         {item.progressPercent != null ? (
           <div
-            className="px-5 pb-3"
+            className="pb-3"
             aria-label={`${item.progressPercent}% complete`}
           >
-            <div className="mb-1.5 flex items-center justify-between text-[10px] font-semibold text-muted-foreground">
+            <div className="mb-1.5 flex items-center justify-between text-[11px] font-semibold text-muted-foreground">
               <span>Progress</span>
-              <span>{item.progressPercent}%</span>
+              <span className="tabular-nums">{item.progressPercent}%</span>
             </div>
             <div className="h-1.5 overflow-hidden rounded-full bg-muted">
               <div
-                className="h-full rounded-full bg-primary"
+                className={`h-full rounded-full bg-gradient-to-r ${styles.bar}`}
                 style={{
                   width: `${Math.min(Math.max(item.progressPercent, 0), 100)}%`,
                 }}
@@ -561,9 +586,9 @@ function PracticeCard({ item }: { item: LearnerLibraryItem }) {
             </div>
           </div>
         ) : null}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-5 pb-4 text-[11px] font-medium text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-1.5 pb-4 text-[11px] font-medium text-muted-foreground">
           {item.questionCount != null ? (
-            <span className="inline-flex items-center gap-1">
+            <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1">
               <PrepNovaIcon name="all-tests" className="h-3.5 w-3.5" />
               {item.questionCount}{" "}
               {item.kind === "writing"
@@ -573,37 +598,44 @@ function PracticeCard({ item }: { item: LearnerLibraryItem }) {
                   : "questions"}
             </span>
           ) : null}
-          <span className="inline-flex items-center gap-1">
+          <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1">
             <PrepNovaIcon name="timer" className="h-3.5 w-3.5" />
             {item.durationMinutes} min
           </span>
           {item.score != null ? (
-            <span className="inline-flex items-center gap-1 font-bold text-foreground">
-              <PrepNovaIcon
-                name="results"
-                className="h-3.5 w-3.5 text-primary"
-              />{" "}
+            <span className="inline-flex items-center gap-1 rounded-full bg-primary-subtle px-2.5 py-1 font-bold text-primary">
+              <PrepNovaIcon name="results" className="h-3.5 w-3.5" />
               Band {item.score.toFixed(1)}
             </span>
           ) : null}
         </div>
-        <div className="flex items-center justify-between gap-2 border-t border-border/55 px-5 py-3.5">
-          <StatusBadge status={item.status} className="px-1.5 text-[10px]" />
-          <Link
-            href={item.href}
-            prefetch={false}
-            className={cn(
-              buttonVariants({ variant: styles.buttonVariant, size: "sm" }),
-              "min-h-11 shrink-0 whitespace-nowrap px-2.5 text-[11px] xl:min-h-10",
-            )}
-          >
-            {item.actionLabel}
-            <PrepNovaIcon name="arrow-right" className="h-3.5 w-3.5" />
-          </Link>
-        </div>
+      </div>
+
+      <div className="border-t border-border/60 p-3">
+        <Link
+          href={item.href}
+          prefetch={false}
+          className={cn(
+            "flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl text-sm font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            primaryAction
+              ? buttonVariants({ variant: styles.buttonVariant, size: "sm" })
+              : `${styles.softButton} hover:brightness-95`,
+            "min-h-11 w-full",
+          )}
+        >
+          {item.actionLabel}
+          <PrepNovaIcon
+            name="arrow-right"
+            className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
+          />
+        </Link>
       </div>
     </article>
   );
+}
+
+function SkillLabel({ skill }: { skill: LearnerLibrarySkill }) {
+  return <>{skill === "All skills" ? "Full mock" : skill}</>;
 }
 
 function FilterSelect({
@@ -621,13 +653,13 @@ function FilterSelect({
 }) {
   return (
     <label className="relative">
-      <span className="pointer-events-none absolute left-3 top-1.5 text-[9px] font-semibold text-muted-foreground">
+      <span className="pointer-events-none absolute left-4 top-1.5 text-[10px] font-semibold text-muted-foreground">
         {label}
       </span>
       <select
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="min-h-11 w-full rounded-xl border border-input px-3 pb-1 pt-4 text-xs font-semibold outline-none focus:border-primary focus:ring-4 focus:ring-primary/10"
+        className="min-h-12 w-full rounded-2xl border border-input bg-card px-4 pb-1 pt-4 text-xs font-semibold outline-none focus:border-primary focus:ring-4 focus:ring-primary/10"
       >
         {options.map((option) => (
           <option key={option} value={option}>

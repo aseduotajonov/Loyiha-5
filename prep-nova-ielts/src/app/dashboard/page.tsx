@@ -15,7 +15,7 @@ import { getSafeInternalPath } from "@/lib/safe-redirect";
 export const dynamic = "force-dynamic";
 type DashboardData = Awaited<ReturnType<typeof getDashboardData>>;
 const panel =
-  "rounded-2xl border border-border/80 bg-white/95 shadow-[0_3px_16px_rgba(36,60,110,0.035)]";
+  "rounded-3xl border border-border/80 bg-card shadow-[0_6px_24px_rgba(36,60,110,0.06)] dark:shadow-none";
 const textLink =
   "inline-flex min-h-10 items-center gap-2 rounded-lg text-xs font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
@@ -62,7 +62,9 @@ export default async function DashboardPage() {
           className={`grid grid-cols-2 gap-3 ${
             skills.length === 4
               ? "xl:grid-cols-[1.4fr_repeat(4,minmax(0,1fr))]"
-              : "xl:grid-cols-[1.4fr_repeat(3,minmax(0,1fr))]"
+              : // Three skills leave the last card alone in a two-column row:
+                // let it span the row until the xl layout puts all in one line.
+                "xl:grid-cols-[1.4fr_repeat(3,minmax(0,1fr))] [&>*:last-child]:col-span-2 xl:[&>*:last-child]:col-span-1"
           }`}
         >
           <OverallBandCard data={data} />
@@ -91,43 +93,83 @@ export default async function DashboardPage() {
 
 function OverallBandCard({ data }: { data: DashboardData }) {
   const { band, targetBand, gap } = data.overall;
+  const radius = 34;
+  const circumference = 2 * Math.PI * radius;
+  const progress = band == null ? 0 : Math.min(band / 9, 1);
   return (
-    <article
-      className={`${panel} col-span-2 border-primary/20 bg-linear-to-br from-blue-50/90 to-violet-50/60 p-5 xl:col-span-1`}
-    >
-      <h3 className="text-sm font-semibold text-primary">Overall band</h3>
-      {band == null ? (
-        <div className="my-4">
-          <p className="text-2xl font-bold tracking-tight">Not assessed yet</p>
-          <p className="mt-2 text-xs leading-5 text-muted-foreground">
-            Take a full mock test to establish your overall band.
-          </p>
+    <article className="relative col-span-2 flex flex-col overflow-hidden rounded-3xl bg-gradient-to-br from-primary via-[#4f46e5] to-[#7c3aed] p-5 text-white shadow-[0_18px_40px_rgba(79,70,229,0.32)] xl:col-span-1">
+      <div
+        className="absolute -right-10 -top-12 h-40 w-40 rounded-full bg-white/15 blur-2xl"
+        aria-hidden="true"
+      />
+      <div className="relative flex items-start justify-between gap-3">
+        <div>
+          <h3 className="text-sm font-semibold text-white/80">Overall band</h3>
+          {band == null ? (
+            <p className="mt-3 text-2xl font-bold tracking-tight">
+              Not assessed yet
+            </p>
+          ) : (
+            <p className="mt-2 flex items-baseline gap-1.5">
+              <strong className="text-5xl font-bold tracking-[-0.05em] tabular-nums">
+                {band.toFixed(1)}
+              </strong>
+              <span className="text-sm text-white/70">/ 9</span>
+            </p>
+          )}
         </div>
-      ) : (
-        <div className="my-3 flex items-baseline gap-2">
-          <strong className="text-5xl font-bold tracking-[-0.05em] tabular-nums">
-            {band.toFixed(1)}
-          </strong>
-          <span className="text-sm text-muted-foreground">/ 9</span>
-        </div>
-      )}
-      <div className="flex flex-wrap items-center gap-2 text-xs">
-        <span className="rounded-md border border-primary/10 bg-white/80 px-2 py-1 font-semibold">
+        <svg
+          viewBox="0 0 80 80"
+          className="h-20 w-20 shrink-0"
+          role="img"
+          aria-label={
+            band == null
+              ? "No overall band yet"
+              : `Overall band ${band.toFixed(1)} of 9`
+          }
+        >
+          <circle
+            cx="40"
+            cy="40"
+            r={radius}
+            fill="none"
+            stroke="rgba(255,255,255,0.2)"
+            strokeWidth="8"
+          />
+          <circle
+            cx="40"
+            cy="40"
+            r={radius}
+            fill="none"
+            stroke="white"
+            strokeWidth="8"
+            strokeLinecap="round"
+            strokeDasharray={circumference}
+            strokeDashoffset={circumference * (1 - progress)}
+            transform="rotate(-90 40 40)"
+          />
+        </svg>
+      </div>
+      <div className="relative mt-4 flex flex-wrap items-center gap-2 text-xs">
+        <span className="rounded-full bg-white/20 px-2.5 py-1 font-semibold">
           Target {targetBand == null ? "not set" : targetBand.toFixed(1)}
         </span>
         {gap != null ? (
-          <span className="font-semibold text-primary">
+          <span className="font-semibold text-white/90">
             {gap > 0 ? `+${gap.toFixed(1)} needed` : "Target reached"}
           </span>
         ) : null}
       </div>
       {band == null ? (
-        <Link href="/full-mock" className={`${textLink} mt-2`}>
+        <Link
+          href="/full-mock"
+          className="relative mt-auto inline-flex min-h-10 items-center gap-2 pt-3 text-xs font-semibold text-white hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+        >
           Take a full mock{" "}
           <PrepNovaIcon name="arrow-right" className="h-3.5 w-3.5" />
         </Link>
       ) : (
-        <p className="mt-3 text-[11px] text-muted-foreground">
+        <p className="relative mt-auto pt-3 text-[11px] text-white/70">
           {data.overall.assessmentType} · Practice estimate
         </p>
       )}
@@ -142,7 +184,10 @@ const skillStyles = {
   },
   reading: { tone: "bg-reading-subtle text-reading-strong", bar: "bg-reading" },
   writing: { tone: "bg-writing-subtle text-writing-strong", bar: "bg-writing" },
-  speaking: { tone: "bg-speaking-subtle text-speaking-strong", bar: "bg-speaking" },
+  speaking: {
+    tone: "bg-speaking-subtle text-speaking-strong",
+    bar: "bg-speaking",
+  },
 } as const;
 
 function SkillCard({ skill }: { skill: DashboardSkillSummary }) {
@@ -155,15 +200,15 @@ function SkillCard({ skill }: { skill: DashboardSkillSummary }) {
     <Link
       href={getSafeInternalPath(skill.actionRoute, "/tests")}
       prefetch={false}
-      className={`${panel} group flex min-w-0 flex-col p-4 transition-colors hover:border-primary/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}
+      className={`${panel} group flex min-w-0 flex-col p-5 transition duration-200 hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-[0_16px_36px_rgba(36,60,110,0.1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}
     >
       <div className="flex items-center gap-2">
         <span
-          className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${style.tone}`}
+          className={`grid h-10 w-10 shrink-0 place-items-center rounded-2xl ${style.tone}`}
         >
           <PrepNovaIcon name={skill.skill} className="h-4 w-4" />
         </span>
-        <h3 className="text-xs font-semibold">{skill.label}</h3>
+        <h3 className="text-sm font-semibold">{skill.label}</h3>
       </div>
       {skill.band == null ? (
         <>
@@ -176,14 +221,14 @@ function SkillCard({ skill }: { skill: DashboardSkillSummary }) {
         </>
       ) : (
         <>
-          <p className="mb-3 mt-4 text-3xl font-bold tracking-tight tabular-nums">
+          <p className="mb-3 mt-5 text-[2rem] font-bold leading-none tracking-[-0.04em] tabular-nums">
             {skill.band.toFixed(1)}
             <span className="ml-1 text-xs font-normal text-muted-foreground">
               / 9
             </span>
           </p>
           <div
-            className="relative h-1.5 rounded-full bg-slate-100"
+            className="relative h-2 rounded-full bg-muted"
             role="meter"
             aria-label={`${skill.label} band`}
             aria-valuemin={0}
@@ -198,7 +243,7 @@ function SkillCard({ skill }: { skill: DashboardSkillSummary }) {
             />
             {skill.targetBand != null ? (
               <span
-                className="absolute -top-0.5 h-2.5 w-px bg-slate-400"
+                className="absolute -top-0.5 h-3 w-0.5 rounded-full bg-foreground/40"
                 style={{ left: `${(skill.targetBand / 9) * 100}%` }}
               />
             ) : null}
@@ -231,40 +276,59 @@ function SkillCard({ skill }: { skill: DashboardSkillSummary }) {
 function RecommendedAction({ data }: { data: DashboardData }) {
   const item = data.recommendation;
   return (
-    <section className={`${panel} p-5`} aria-labelledby="next-action-title">
-      <div className="flex items-center gap-2 text-primary">
-        <PrepNovaIcon name={item.skill ?? "learning"} className="h-4 w-4" />
-        <h2 id="next-action-title" className="text-sm font-bold">
-          Recommended next
-        </h2>
+    <section
+      className="relative overflow-hidden rounded-3xl bg-[#0d1530] p-6 text-white"
+      aria-labelledby="next-action-title"
+    >
+      <div
+        className="absolute -right-16 -top-20 h-52 w-52 rounded-full bg-primary/50 blur-[70px]"
+        aria-hidden="true"
+      />
+      <div className="relative">
+        <div className="flex items-center gap-2">
+          <span className="grid h-8 w-8 place-items-center rounded-xl bg-white/10">
+            <PrepNovaIcon name={item.skill ?? "learning"} className="h-4 w-4" />
+          </span>
+          <h2
+            id="next-action-title"
+            className="text-[11px] font-bold uppercase tracking-[0.12em] text-white/60"
+          >
+            Recommended next
+          </h2>
+        </div>
+        <h3 className="mt-5 text-lg font-bold tracking-tight">{item.title}</h3>
+        <p className="mt-2 text-[13px] leading-6 text-white/65">
+          {item.reason}
+        </p>
+        <div className="mt-4 flex flex-wrap gap-2 text-xs">
+          {item.estimatedMinutes ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1">
+              <PrepNovaIcon name="timer" className="h-3.5 w-3.5" />
+              About {item.estimatedMinutes} min
+            </span>
+          ) : null}
+          {item.progressPercent != null ? (
+            <span className="rounded-full bg-white/10 px-2.5 py-1 font-semibold">
+              {item.progressPercent}% complete · saved
+            </span>
+          ) : null}
+        </div>
+        <Link
+          href={getSafeInternalPath(item.targetRoute, "/tests")}
+          prefetch={false}
+          className="mt-6 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-white px-3 text-sm font-bold text-[#0d1530] transition hover:bg-white/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#0d1530] dark:bg-white dark:text-[#0d1530]"
+        >
+          {item.actionLabel}
+          <PrepNovaIcon name="arrow-right" className="h-4 w-4" />
+        </Link>
+        <Link
+          href="/study-plan"
+          className="mt-2 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg text-xs font-semibold text-white/75 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+        >
+          View full plan{" "}
+          <PrepNovaIcon name="arrow-right" className="h-3.5 w-3.5" />
+        </Link>
       </div>
-      <h3 className="mt-4 text-base font-bold tracking-tight">{item.title}</h3>
-      <p className="mt-2 text-xs leading-5 text-muted-foreground">
-        {item.reason}
-      </p>
-      {item.estimatedMinutes ? (
-        <p className="mt-3 flex items-center gap-1.5 text-xs text-muted-foreground">
-          <PrepNovaIcon name="timer" className="h-3.5 w-3.5" />
-          About {item.estimatedMinutes} min
-        </p>
-      ) : null}
-      {item.progressPercent != null ? (
-        <p className="mt-2 text-xs font-semibold">
-          {item.progressPercent}% complete · Progress saved
-        </p>
-      ) : null}
-      <Link
-        href={getSafeInternalPath(item.targetRoute, "/tests")}
-        prefetch={false}
-        className="mt-4 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg bg-primary px-3 text-xs font-bold text-white hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-      >
-        {item.actionLabel}
-        <PrepNovaIcon name="arrow-right" className="h-4 w-4" />
-      </Link>
-      <Link href="/study-plan" className={`${textLink} mt-2`}>
-        View full plan{" "}
-        <PrepNovaIcon name="arrow-right" className="h-3.5 w-3.5" />
-      </Link>
     </section>
   );
 }
@@ -329,7 +393,7 @@ function RecentRow({ attempt }: { attempt: DashboardRecentAttempt }) {
     <article className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 py-4 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
       <div className="flex min-w-0 items-center gap-3">
         <span
-          className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg ${skill ? skillStyles[skill].tone : "bg-primary-subtle text-primary"}`}
+          className={`grid h-10 w-10 shrink-0 place-items-center rounded-2xl ${skill ? skillStyles[skill].tone : "bg-primary-subtle text-primary"}`}
         >
           <PrepNovaIcon name={skill ?? "full-mock"} className="h-4 w-4" />
         </span>

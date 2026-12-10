@@ -4,6 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { hasTrustedRequestOrigin } from "@/lib/request-origin";
 import { submitWriting, WritingSubmissionError } from "@/lib/writing";
 import { writingSubmitSchema } from "@/lib/validations/writing";
+import { limitUser } from "@/lib/rate-limit";
 
 export async function POST(request: Request) {
   const session = await getServerSession(authOptions);
@@ -11,6 +12,8 @@ export async function POST(request: Request) {
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Login required." }, { status: 401 });
   }
+  const limited = await limitUser(session.user.id, "ai");
+  if (limited) return limited;
   if (!hasTrustedRequestOrigin(request)) {
     return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
   }

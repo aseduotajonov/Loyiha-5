@@ -21,6 +21,7 @@ async function main() {
       passwordHash: await hashPassword(password),
       role: UserRole.ADMIN,
       status: UserStatus.ACTIVE,
+      emailVerified: new Date(),
     },
     create: {
       name,
@@ -28,6 +29,7 @@ async function main() {
       passwordHash: await hashPassword(password),
       role: UserRole.ADMIN,
       status: UserStatus.ACTIVE,
+      emailVerified: new Date(),
       profile: { create: { onboardingCompleted: true } },
     },
   });

@@ -1,5 +1,6 @@
 "use client";
 
+import { SPEAKING_ENABLED } from "@/constants/speaking";
 import { useMemo, useState, useTransition } from "react";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -13,7 +14,6 @@ import {
 import { Input } from "@/components/ui/input";
 import {
   PrepNovaIcon,
-  PrepNovaIllustration,
   PrepNovaStateIllustration,
 } from "@/components/prepnova/prepnova-assets";
 
@@ -353,18 +353,18 @@ export function VocabularyNotebook({
   return (
     <div className="grid gap-6">
       <section className="grid gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(19rem,0.85fr)]">
-        <article className="action-spotlight glass-panel relative min-h-72 overflow-hidden rounded-[22px] border p-5 sm:p-6">
-          <div className="relative z-10 max-w-xl lg:max-w-[62%]">
-            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.12em] text-primary">
-              <PrepNovaIcon name="retry" className="h-4 w-4" />
+        <article className="pn-learner-hero rounded-[28px] p-6 sm:p-8">
+          <div className="max-w-xl">
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-semibold text-white/85">
+              <PrepNovaIcon name="retry" className="h-3.5 w-3.5" />
               Review session
             </div>
-            <h2 className="mt-3 text-2xl font-bold tracking-tight text-foreground">
+            <h2 className="mt-4 text-3xl font-bold leading-[1.1] tracking-tight text-white sm:text-4xl">
               {dueItems.length
                 ? `${dueItems.length} ${dueItems.length === 1 ? "word" : "words"} due today`
                 : "You're caught up"}
             </h2>
-            <p className="mt-2 text-sm leading-6 text-muted-foreground">
+            <p className="mt-3 text-sm leading-6 text-white/70">
               {dueItems.length
                 ? `A focused review should take about ${Math.max(2, dueItems.length)} minutes.`
                 : nextScheduledReview
@@ -373,23 +373,29 @@ export function VocabularyNotebook({
                     ? "No review is scheduled yet. You can still practise all saved words."
                     : "Save your first word to begin spaced review."}
             </p>
-            <div className="mt-5 flex flex-wrap gap-5 text-xs text-muted-foreground">
-              <span>
-                <strong className="block text-lg text-foreground">
+            <div className="mt-6 grid grid-cols-2 gap-3 text-xs text-white/60 sm:grid-cols-4">
+              <span className="rounded-2xl border border-white/12 bg-white/[0.07] px-4 py-3">
+                <strong className="block text-2xl font-bold tracking-tight text-white">
+                  {items.length}
+                </strong>
+                Saved words
+              </span>
+              <span className="rounded-2xl border border-white/12 bg-white/[0.07] px-4 py-3">
+                <strong className="block text-2xl font-bold tracking-tight text-white">
                   {dueItems.length}
                 </strong>
                 Due now
               </span>
-              <span>
-                <strong className="block text-lg text-foreground">
+              <span className="rounded-2xl border border-white/12 bg-white/[0.07] px-4 py-3">
+                <strong className="block text-2xl font-bold tracking-tight text-white">
                   {reviewTotals.reviews
                     ? `${Math.round((reviewTotals.correct / reviewTotals.reviews) * 100)}%`
                     : "—"}
                 </strong>
                 Recall rate
               </span>
-              <span>
-                <strong className="block text-lg text-foreground">
+              <span className="rounded-2xl border border-white/12 bg-white/[0.07] px-4 py-3">
+                <strong className="block text-2xl font-bold tracking-tight text-white">
                   {items.length
                     ? `${Math.round(items.reduce((sum, item) => sum + item.mastery, 0) / items.length)}%`
                     : "—"}
@@ -398,60 +404,55 @@ export function VocabularyNotebook({
               </span>
             </div>
             {items.length ? (
-              <Button
+              <button
                 type="button"
-                className="mt-5 min-h-11"
+                className="mt-7 inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-5 text-sm font-bold text-[#0d1530] transition hover:bg-[#eef2ff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 dark:bg-white dark:text-[#0d1530]"
                 onClick={startReview}
               >
                 <PrepNovaIcon name="play" className="h-4 w-4" />
                 {dueItems.length ? "Start due review" : "Practise saved words"}
-              </Button>
+              </button>
             ) : null}
           </div>
-          <PrepNovaIllustration
-            route="vocabulary"
-            className="pointer-events-none absolute -bottom-12 -right-8 hidden h-64 w-64 opacity-80 lg:block"
-          />
         </article>
 
-        <article className="glass-panel rounded-[22px] border p-5 sm:p-6">
+        <article className="rounded-[28px] bg-gradient-to-br from-primary via-[#5b5cf0] to-[#8b5cf6] p-6 text-white shadow-[0_18px_40px_rgba(91,92,240,0.25)] sm:p-8 dark:shadow-none">
           <div className="flex items-center justify-between gap-3">
-            <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-primary">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-white/70">
               Word of the day
             </p>
-            <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary-subtle text-primary">
+            <span className="grid h-10 w-10 place-items-center rounded-xl bg-white/15 text-white">
               <PrepNovaIcon name="vocabulary" className="h-5 w-5" />
             </span>
           </div>
           {wordOfDay ? (
             <>
-              <h2 className="mt-4 text-3xl font-bold tracking-tight text-foreground">
+              <h2 className="mt-5 text-4xl font-bold tracking-tight text-white">
                 {wordOfDay.word}
               </h2>
-              <p className="mt-2 text-sm leading-6 text-foreground">
+              <p className="mt-3 text-sm leading-6 text-white/85">
                 {wordOfDay.meaning}
               </p>
               {wordOfDay.example ? (
-                <p className="mt-3 border-l-2 border-primary pl-3 text-sm italic leading-6 text-muted-foreground">
-                  {wordOfDay.example}
+                <p className="mt-4 rounded-2xl bg-white/10 p-3.5 text-sm italic leading-6 text-white/80">
+                  “{wordOfDay.example}”
                 </p>
               ) : null}
-              <div className="mt-4 flex flex-wrap gap-2 text-xs text-muted-foreground">
-                <span className="rounded-full bg-muted px-3 py-1.5">
+              <div className="mt-5 flex flex-wrap gap-2 text-xs font-semibold text-white/85">
+                <span className="rounded-full bg-white/15 px-3 py-1.5">
                   {wordOfDay.topic ?? "General"}
                 </span>
-                <span className="rounded-full bg-muted px-3 py-1.5">
+                <span className="rounded-full bg-white/15 px-3 py-1.5">
                   {wordOfDay.mastery}% mastery
                 </span>
               </div>
             </>
           ) : (
-            <div className="grid justify-items-center py-5 text-center">
-              <PrepNovaStateIllustration
-                name="empty-vocabulary"
-                className="h-28 w-28"
-              />
-              <p className="mt-2 text-sm text-muted-foreground">
+            <div className="py-8">
+              <p className="text-2xl font-bold tracking-tight text-white">
+                Nothing saved yet
+              </p>
+              <p className="mt-2 text-sm leading-6 text-white/75">
                 Your first saved word will appear here.
               </p>
             </div>
@@ -459,17 +460,8 @@ export function VocabularyNotebook({
         </article>
       </section>
 
-      <section className="glass-panel grid overflow-hidden rounded-[22px] border sm:grid-cols-3">
-        <Metric label="Saved words" value={String(items.length)} />
-        <Metric label="Due for review" value={String(dueItems.length)} />
-        <Metric
-          label="Average mastery"
-          value={`${items.length ? Math.round(items.reduce((sum, item) => sum + item.mastery, 0) / items.length) : 0}%`}
-        />
-      </section>
-
       <div
-        className="segmented-track flex w-fit max-w-full gap-1 overflow-x-auto rounded-xl p-1"
+        className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-2xl border border-border bg-card p-1.5"
         aria-label="Vocabulary views"
       >
         {(["NOTEBOOK", "REVIEW", "SUGGESTIONS"] as const).map((option) => (
@@ -478,7 +470,7 @@ export function VocabularyNotebook({
             type="button"
             variant="ghost"
             aria-pressed={mode === option}
-            className={`segmented-option shrink-0 ${mode === option ? "text-primary" : "text-muted-foreground"}`}
+            className={`min-h-11 shrink-0 rounded-xl px-4 ${mode === option ? "bg-gradient-to-r from-primary to-[#6366f1] text-white shadow-[0_8px_20px_rgba(49,87,225,0.28)] hover:text-white" : "text-muted-foreground"}`}
             onClick={() => {
               if (option === "REVIEW") {
                 startReview();
@@ -506,7 +498,7 @@ export function VocabularyNotebook({
 
       {mode === "NOTEBOOK" ? (
         <>
-          <section className="glass-panel grid gap-3 rounded-[22px] border p-4 lg:grid-cols-[minmax(0,1fr)_12rem_11rem_auto]">
+          <section className="glass-panel grid gap-3 rounded-3xl border p-4 lg:grid-cols-[minmax(0,1fr)_12rem_11rem_auto]">
             <div className="relative">
               <PrepNovaIcon
                 name="search"
@@ -531,7 +523,7 @@ export function VocabularyNotebook({
                   setTopicFilter(event.target.value);
                   setVisibleCount(NOTEBOOK_PAGE_SIZE);
                 }}
-                className="min-h-11 rounded-md border border-input bg-white px-3 text-sm text-foreground"
+                className="min-h-11 rounded-xl border border-input bg-card px-3 text-sm text-foreground"
               >
                 <option value="ALL">All topics</option>
                 {topics.map((topic) => (
@@ -549,7 +541,7 @@ export function VocabularyNotebook({
                   setMasteryFilter(event.target.value);
                   setVisibleCount(NOTEBOOK_PAGE_SIZE);
                 }}
-                className="min-h-11 rounded-md border border-input bg-white px-3 text-sm text-foreground"
+                className="min-h-11 rounded-xl border border-input bg-card px-3 text-sm text-foreground"
               >
                 <option value="ALL">All mastery</option>
                 <option value="NEW">New</option>
@@ -682,7 +674,7 @@ export function VocabularyNotebook({
             </Card>
           ) : null}
 
-          <section className="overflow-hidden rounded-[22px] border border-border bg-white/80">
+          <section className="overflow-hidden rounded-3xl border border-border bg-card">
             <div className="hidden grid-cols-[minmax(11rem,0.7fr)_minmax(0,1.3fr)_8rem_9rem] gap-4 border-b border-border bg-muted/35 px-5 py-3 text-xs font-bold text-muted-foreground md:grid">
               <span>Word</span>
               <span>Meaning and usage</span>
@@ -784,7 +776,7 @@ export function VocabularyNotebook({
           ) : null}
 
           {recentlyMastered.length ? (
-            <section className="glass-panel rounded-[22px] border p-5 sm:p-6">
+            <section className="glass-panel rounded-3xl border p-5 sm:p-6">
               <h2 className="text-base font-bold">Recently mastered</h2>
               <p className="mt-1 text-xs text-muted-foreground">
                 Words currently at 80% mastery or higher.
@@ -806,7 +798,7 @@ export function VocabularyNotebook({
 
       {mode === "REVIEW" ? (
         reviewComplete ? (
-          <section className="state-panel mx-auto grid w-full max-w-2xl justify-items-center rounded-[22px] p-8 text-center sm:p-10">
+          <section className="state-panel mx-auto grid w-full max-w-2xl justify-items-center rounded-3xl p-8 text-center sm:p-10">
             <span className="grid h-14 w-14 place-items-center rounded-2xl bg-success-subtle text-success">
               <PrepNovaIcon name="check" className="h-7 w-7" />
             </span>
@@ -927,8 +919,8 @@ export function VocabularyNotebook({
                 Suggested vocabulary
               </h2>
               <p className="text-sm text-muted-foreground">
-                Based on unresolved mistakes and recent Writing or Speaking
-                feedback.
+                Based on unresolved mistakes and recent{" "}
+                {SPEAKING_ENABLED ? "Writing or Speaking" : "Writing"} feedback.
               </p>
             </div>
             <Button
@@ -1015,15 +1007,6 @@ function Field({
       <span>{label}</span>
       {children}
     </label>
-  );
-}
-
-function Metric({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="border-b border-border/55 p-5 last:border-b-0 sm:border-b-0 sm:border-r sm:last:border-r-0">
-      <p className="text-xs font-medium text-muted-foreground">{label}</p>
-      <p className="mt-1 text-2xl font-bold text-foreground">{value}</p>
-    </div>
   );
 }
 

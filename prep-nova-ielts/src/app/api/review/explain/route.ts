@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { limitUser } from "@/lib/rate-limit";
 
 const explainSchema = z.object({
   attemptId: z.string().min(1),
@@ -15,6 +16,8 @@ export async function POST(request: Request) {
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Login required." }, { status: 401 });
   }
+  const limited = await limitUser(session.user.id, "ai");
+  if (limited) return limited;
 
   const body = await request.json().catch(() => null);
   const parsed = explainSchema.safeParse(body);

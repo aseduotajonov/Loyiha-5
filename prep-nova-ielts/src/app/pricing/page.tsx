@@ -6,7 +6,13 @@ import { getServerSession } from "next-auth";
 import { CheckoutButton } from "@/components/billing/checkout-button";
 import { PageHeader } from "@/components/marketing/page-header";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import {
   formatBillingInterval,
   formatPlanFeature,
@@ -14,7 +20,15 @@ import {
   isRecurringBillingInterval,
 } from "@/constants/billing";
 import { authOptions } from "@/lib/auth";
-import { getPublicSiteConfiguration, isPaidCheckoutAvailable } from "@/lib/public-site";
+import {
+  formatUzs,
+  getCheckoutProviders,
+  getPlanPriceUzs,
+} from "@/lib/local-payments";
+import {
+  getPublicSiteConfiguration,
+  isPaidCheckoutAvailable,
+} from "@/lib/public-site";
 import {
   getActivePlans,
   getManageableStripeSubscription,
@@ -47,19 +61,29 @@ export default async function PricingPage({ searchParams }: PricingPageProps) {
     : [null, null];
   const publicSite = getPublicSiteConfiguration();
   const checkoutAvailable = isPaidCheckoutAvailable(publicSite);
+  const checkoutProviders = getCheckoutProviders();
+  const localPriceLabel = (plan: { slug: string; priceUzs: number | null }) => {
+    const price = getPlanPriceUzs(plan);
+    return price ? formatUzs(price) : undefined;
+  };
 
   return (
-    <div>
+    <div className="bg-white dark:bg-background">
       <PageHeader
         eyebrow="Pricing"
-        title="Choose the preparation depth you need"
-        description="Start with limited practice, then unlock review tools, advanced analysis, and higher AI usage as your exam approaches."
+        title="Start free."
+        highlight="Upgrade when ready."
+        description="Begin with limited practice, then unlock deeper review, analytics, and more AI feedback as your exam approaches."
       />
-      <section className="mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
+      <section className="mx-auto grid max-w-[1200px] gap-8 px-5 py-14 sm:px-6 lg:px-8 lg:py-20">
         {query.required ? (
           <div className="flex items-start gap-3 rounded-xl border border-information/25 bg-information-subtle p-4 text-sm text-foreground">
-            <LockKeyhole className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-            That feature is not included in your current plan. Choose a plan below to unlock it.
+            <LockKeyhole
+              className="mt-0.5 h-4 w-4 shrink-0 text-primary"
+              aria-hidden="true"
+            />
+            That feature is not included in your current plan. Choose a plan
+            below to unlock it.
           </div>
         ) : null}
         {!checkoutAvailable ? (
@@ -67,44 +91,49 @@ export default async function PricingPage({ searchParams }: PricingPageProps) {
             className="rounded-xl border border-warning/25 bg-warning-subtle p-4 text-sm text-warning"
             role="status"
           >
-            Paid checkout is temporarily unavailable. The Free plan remains available.
+            Paid checkout is temporarily unavailable. The Free plan remains
+            available.
           </div>
         ) : null}
 
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid items-stretch gap-5 md:grid-cols-3">
           {plans.map((plan) => (
             <Card
               key={plan.id}
               id={`plan-${plan.slug}`}
-              className={`relative h-full overflow-hidden ${
+              className={`relative h-full overflow-hidden rounded-[28px] ${
                 plan.isPopular
-                  ? "border-primary bg-gradient-to-br from-[#101828] via-[#172554] to-primary text-white shadow-lifted"
-                  : "bg-white"
-              } ${query.plan === plan.slug ? "ring-2 ring-primary ring-offset-2" : ""}`}
+                  ? "border-transparent bg-gradient-to-b from-primary to-[#4338ca] text-white shadow-[0_24px_60px_rgba(49,87,225,0.35)] md:-my-3"
+                  : "border-border bg-[#fbfbfd] shadow-none"
+              } ${query.plan === plan.slug ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : ""}`}
             >
               {plan.isPopular ? (
-                <span className="absolute right-4 top-4 inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-xs font-semibold text-primary">
+                <span className="absolute right-6 top-6 inline-flex items-center gap-1 rounded-full bg-white/20 px-3 py-1 text-xs font-semibold text-white">
                   <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                   Regular practice
                 </span>
               ) : null}
-              <CardHeader className="pr-24">
-                <CardTitle className={plan.isPopular ? "text-white" : "text-foreground"}>
+              <CardHeader className="p-7 pr-28 sm:p-8 sm:pr-32">
+                <CardTitle
+                  className={plan.isPopular ? "text-white" : "text-foreground"}
+                >
                   {plan.name}
                 </CardTitle>
                 <CardDescription
-                  className={plan.isPopular ? "text-white/70" : "text-muted-foreground"}
+                  className={
+                    plan.isPopular ? "text-white/70" : "text-muted-foreground"
+                  }
                 >
                   {plan.description}
                 </CardDescription>
               </CardHeader>
-              <CardContent className="grid gap-5">
+              <CardContent className="grid gap-6 p-7 pt-0 sm:p-8 sm:pt-0">
                 <p
-                  className={`text-4xl font-semibold tracking-tight ${plan.isPopular ? "text-white" : "text-foreground"}`}
+                  className={`text-[2.75rem] font-bold leading-none tracking-[-0.04em] ${plan.isPopular ? "text-white" : "text-foreground"}`}
                 >
                   {formatPlanPrice(plan.priceCents, plan.currency)}
                   <span
-                    className={`text-sm font-normal ${
+                    className={`ml-1.5 text-sm font-medium tracking-normal ${
                       plan.isPopular ? "text-white/60" : "text-muted-foreground"
                     }`}
                   >
@@ -115,13 +144,13 @@ export default async function PricingPage({ searchParams }: PricingPageProps) {
                   </span>
                 </p>
                 <ul
-                  className={`grid gap-3 text-sm ${plan.isPopular ? "text-white/80" : "text-muted-foreground"}`}
+                  className={`grid gap-3 text-sm ${plan.isPopular ? "text-white/85" : "text-foreground/80"}`}
                 >
                   {visiblePlanFeatures(plan.features).map((feature) => (
                     <li key={feature} className="flex gap-2">
                       <CheckCircle2
                         className={`mt-0.5 h-4 w-4 shrink-0 ${
-                          plan.isPopular ? "text-[#b9c7ff]" : "text-primary"
+                          plan.isPopular ? "text-white" : "text-success"
                         }`}
                       />
                       <span>{formatPlanFeature(feature)}</span>
@@ -129,9 +158,15 @@ export default async function PricingPage({ searchParams }: PricingPageProps) {
                   ))}
                 </ul>
                 {plan.slug === "free" ? (
-                  <Button asChild variant="outline" className="w-full">
+                  <Button
+                    asChild
+                    variant="outline"
+                    className="h-12 w-full rounded-xl"
+                  >
                     <Link href={session ? "/dashboard" : "/register"}>
-                      {access?.plan.slug === "free" ? "Current plan" : "Start free"}
+                      {access?.plan.slug === "free"
+                        ? "Current plan"
+                        : "Start free"}
                     </Link>
                   </Button>
                 ) : plan.slug === "basic" || plan.slug === "premium" ? (
@@ -141,11 +176,21 @@ export default async function PricingPage({ searchParams }: PricingPageProps) {
                       authenticated={Boolean(session?.user?.id)}
                       currentPlanSlug={access?.plan.slug}
                       contrastOnDark={plan.isPopular}
-                      checkoutAvailable={checkoutAvailable && plan.interval !== "LIFETIME"}
-                      manageExistingSubscription={Boolean(manageableStripeSubscription)}
-                      priceLabel={formatPlanPrice(plan.priceCents, plan.currency)}
+                      checkoutAvailable={
+                        checkoutAvailable && plan.interval !== "LIFETIME"
+                      }
+                      manageExistingSubscription={Boolean(
+                        manageableStripeSubscription,
+                      )}
+                      priceLabel={formatPlanPrice(
+                        plan.priceCents,
+                        plan.currency,
+                      )}
                       intervalLabel={formatBillingInterval(plan.interval)}
                       recurring={isRecurringBillingInterval(plan.interval)}
+                      providers={checkoutProviders}
+                      localPriceLabel={localPriceLabel(plan)}
+                      prepaidActive={access?.subscription?.source === "PREPAID"}
                     />
                   </div>
                 ) : null}
@@ -153,30 +198,37 @@ export default async function PricingPage({ searchParams }: PricingPageProps) {
             </Card>
           ))}
         </div>
-        <div className="grid gap-4 rounded-2xl border border-border bg-white p-6 text-sm leading-6 text-muted-foreground shadow-card md:grid-cols-[1fr_auto] md:items-center">
+        <div className="mt-4 grid gap-5 rounded-[28px] border border-border bg-[#fbfbfd] p-7 text-sm leading-6 text-muted-foreground md:grid-cols-[1fr_auto] md:items-center sm:p-8">
           <div className="grid gap-1">
             <p>
-              Stripe processes paid checkout and confirms the final total before payment. Recurring
-              plans renew at the interval shown until canceled through Stripe billing.
+              Stripe processes paid checkout and confirms the final total before
+              payment. Recurring plans renew at the interval shown until
+              canceled through Stripe billing.
             </p>
             <p>
-              Usage limits marked “per month” reset at the start of each calendar month. Taxes,
-              discounts, cancellation timing, and any refund eligibility are not estimated on this
-              page.
+              Usage limits marked “per month” reset at the start of each
+              calendar month. Taxes, discounts, cancellation timing, and any
+              refund eligibility are not estimated on this page.
             </p>
             <p>
               Review the{" "}
-              <Link className="font-medium text-primary hover:underline" href="/terms">
+              <Link
+                className="font-medium text-primary hover:underline"
+                href="/terms"
+              >
                 Terms
               </Link>{" "}
               or{" "}
-              <Link className="font-medium text-primary hover:underline" href="/contact">
+              <Link
+                className="font-medium text-primary hover:underline"
+                href="/contact"
+              >
                 contact support
               </Link>{" "}
               before purchasing if you need clarification.
             </p>
           </div>
-          <Button asChild variant="outline">
+          <Button asChild variant="outline" className="h-12 rounded-xl px-5">
             <Link href="/tests/diagnostic">
               Try free diagnostic
               <ArrowRight className="h-4 w-4" aria-hidden="true" />

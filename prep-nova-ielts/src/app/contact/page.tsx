@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Mail } from "lucide-react";
+import { ArrowRight, CreditCard, LifeBuoy, Mail } from "lucide-react";
 import { PageHeader } from "@/components/marketing/page-header";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getPublicSiteConfiguration } from "@/lib/public-site";
 
 export const metadata: Metadata = {
@@ -15,54 +13,104 @@ export default function ContactPage() {
   const { supportEmail } = getPublicSiteConfiguration();
 
   return (
-    <div className="bg-white">
+    <div className="bg-white dark:bg-background">
       <PageHeader
         eyebrow="Contact"
-        title="Contact PrepNova IELTS"
-        description="Use email when direct support is available, or open the FAQ and account tools for self-service help."
+        title="How can we"
+        highlight="help?"
+        description="Email us when direct support is available, or use the self-service options below."
       />
-      <section className="mx-auto grid max-w-6xl gap-6 px-4 py-14 sm:px-6 md:grid-cols-[0.8fr_1.2fr] lg:px-8">
-        <Card>
-          <CardHeader>
-            <div className="flex h-11 w-11 items-center justify-center rounded-md bg-secondary text-primary">
-              <Mail className="h-5 w-5" aria-hidden="true" />
-            </div>
-            <CardTitle>{supportEmail ? "Email support" : "Support status"}</CardTitle>
-            <CardDescription>
-              {supportEmail
-                ? "Use email for account, privacy, or billing questions."
-                : "Email support is currently unavailable."}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {supportEmail ? (
-              <Button asChild variant="outline">
-                <Link href={`mailto:${supportEmail}`}>{supportEmail}</Link>
-              </Button>
-            ) : (
-              <p className="text-sm text-muted-foreground" role="status">
-                Please use the self-service links on this page while email support is unavailable.
+
+      <section className="px-5 py-16 sm:px-6 lg:px-8 lg:py-20">
+        <div className="mx-auto grid max-w-[1100px] gap-5 lg:grid-cols-[1.15fr_1fr]">
+          <div className="relative overflow-hidden rounded-[28px] bg-[#0d1530] p-8 text-white sm:p-10">
+            <div
+              className="absolute -right-16 -top-20 h-64 w-64 rounded-full bg-primary/45 blur-[80px]"
+              aria-hidden="true"
+            />
+            <div className="relative">
+              <span className="grid h-12 w-12 place-items-center rounded-2xl bg-white/10">
+                <Mail className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <h2 className="mt-10 text-2xl font-bold tracking-[-0.03em] sm:text-3xl">
+                {supportEmail ? "Email support" : "Support status"}
+              </h2>
+              <p className="mt-3 max-w-sm text-[15px] leading-7 text-white/65">
+                {supportEmail
+                  ? "For account, privacy, or billing questions. Never send passwords or full card details."
+                  : "Email support is currently unavailable. Please use the self-service options while we set it up."}
               </p>
-            )}
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>Self-service</CardTitle>
-            <CardDescription>
-              Review common questions or manage an existing subscription from your account.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3 sm:flex-row">
-            <Button asChild>
-              <Link href="/faq">Read help and FAQ</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link href="/billing">Manage billing</Link>
-            </Button>
-          </CardContent>
-        </Card>
+              {supportEmail ? (
+                <Link
+                  href={`mailto:${supportEmail}`}
+                  className="mt-8 inline-flex min-h-12 items-center gap-2 rounded-xl bg-white px-5 font-semibold text-[#0d1530] transition hover:bg-white/90"
+                >
+                  {supportEmail}
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              ) : (
+                <p
+                  className="mt-8 inline-flex rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-sm text-white/75"
+                  role="status"
+                >
+                  Self-service help is available below.
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div className="grid gap-5">
+            <SelfServiceLink
+              href="/faq"
+              icon={LifeBuoy}
+              title="Help & FAQ"
+              text="Answers about practice, plans, and AI feedback."
+            />
+            <SelfServiceLink
+              href="/billing"
+              icon={CreditCard}
+              title="Manage billing"
+              text="Update, cancel, or review your subscription."
+            />
+          </div>
+        </div>
       </section>
     </div>
+  );
+}
+
+function SelfServiceLink({
+  href,
+  icon: Icon,
+  title,
+  text,
+}: {
+  href: string;
+  icon: typeof Mail;
+  title: string;
+  text: string;
+}) {
+  return (
+    <Link
+      href={href}
+      prefetch={false}
+      className="group flex items-center gap-5 rounded-[28px] border border-border bg-[#fbfbfd] p-6 transition duration-200 hover:-translate-y-0.5 hover:bg-white hover:shadow-[0_20px_44px_rgba(16,24,40,0.08)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:p-8"
+    >
+      <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-primary-subtle text-primary">
+        <Icon className="h-5 w-5" aria-hidden="true" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-lg font-bold tracking-[-0.02em] text-foreground">
+          {title}
+        </span>
+        <span className="mt-1 block text-sm leading-6 text-muted-foreground">
+          {text}
+        </span>
+      </span>
+      <ArrowRight
+        className="h-5 w-5 shrink-0 text-muted-foreground transition group-hover:translate-x-1 group-hover:text-primary"
+        aria-hidden="true"
+      />
+    </Link>
   );
 }

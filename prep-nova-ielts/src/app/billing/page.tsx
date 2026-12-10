@@ -1,3 +1,4 @@
+import { SPEAKING_ENABLED } from "@/constants/speaking";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { CheckoutButton } from "@/components/billing/checkout-button";
@@ -30,6 +31,7 @@ import { requireAuth } from "@/lib/rbac";
 import { getSpeakingAiUsage } from "@/lib/speaking";
 import { getStudentProfile } from "@/lib/student-dashboard";
 import { getBillingOverview, getPracticeUsage } from "@/lib/subscription";
+import { formatUzs, getCheckoutProviders, getPlanPriceUzs } from "@/lib/local-payments";
 import { getWritingAiUsage } from "@/lib/writing";
 
 export const dynamic = "force-dynamic";
@@ -126,7 +128,7 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
         ) : null}
 
         <section
-          className="glass-panel grid gap-5 rounded-[22px] border p-5 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-center sm:p-6"
+          className="pn-learner-hero grid gap-5 rounded-[28px] p-6 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-center sm:p-8"
           aria-labelledby="account-summary-title"
         >
           {user.image ? (
@@ -134,31 +136,31 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
             <img
               src={user.image}
               alt=""
-              className="h-16 w-16 rounded-full object-cover ring-1 ring-border"
+              className="h-[72px] w-[72px] rounded-full object-cover ring-4 ring-white/15"
             />
           ) : (
-            <span className="flex h-16 w-16 items-center justify-center rounded-full bg-primary text-xl font-bold text-white">
+            <span className="flex h-[72px] w-[72px] items-center justify-center rounded-full bg-gradient-to-br from-primary to-[#8b5cf6] text-2xl font-bold text-white ring-4 ring-white/15">
               {initials(displayName)}
             </span>
           )}
           <div className="min-w-0">
             <h2
               id="account-summary-title"
-              className="truncate text-lg font-bold"
+              className="truncate text-2xl font-bold tracking-tight text-white"
             >
               {displayName}
             </h2>
-            <p className="mt-1 truncate text-xs text-muted-foreground">
+            <p className="mt-1 truncate text-sm text-white/65">
               {user.email}
             </p>
-            <p className="mt-2 inline-flex items-center gap-2 rounded-full bg-writing-subtle px-3 py-1 text-[11px] font-bold text-writing-strong">
+            <p className="mt-3 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-semibold text-white/90">
               <PrepNovaIcon name="premium" className="h-3.5 w-3.5" />
               {access.plan.name} · {accessStatus}
             </p>
           </div>
           <Link
             href="/profile"
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] border border-border bg-white/70 px-4 text-sm font-bold text-primary hover:border-primary/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-white px-5 text-sm font-bold text-[#0d1530] transition hover:bg-[#eef2ff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 dark:bg-white dark:text-[#0d1530]"
           >
             <PrepNovaIcon name="edit" className="h-4 w-4" />
             Edit profile
@@ -168,11 +170,11 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
         <section className="grid gap-5 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)]">
           <div className="grid h-fit gap-5">
             <section
-              className="glass-panel rounded-[22px] border p-5 sm:p-6"
+              className="glass-panel rounded-3xl border p-5 sm:p-6"
               aria-labelledby="current-plan-title"
             >
               <div className="flex items-start gap-3">
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-writing-subtle text-writing-strong">
+                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-primary to-[#8b5cf6] text-white shadow-[0_8px_20px_rgba(91,92,240,0.3)]">
                   <PrepNovaIcon name="premium" className="h-5 w-5" />
                 </span>
                 <div>
@@ -181,7 +183,7 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
                   </p>
                   <h2
                     id="current-plan-title"
-                    className="mt-1 text-xl font-bold"
+                    className="mt-0.5 text-2xl font-bold tracking-tight"
                   >
                     {access.plan.name}
                   </h2>
@@ -228,7 +230,7 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
                 <p className="mt-1 text-xs text-muted-foreground">
                   Allowances reset at the start of each calendar month.
                 </p>
-                <div className="mt-4 grid gap-1">
+                <div className="mt-4 grid gap-2">
                   <UsageRow
                     icon="all-tests"
                     label="Practice tests"
@@ -247,12 +249,14 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
                     used={writingUsage.used}
                     limit={writingUsage.limit}
                   />
-                  <UsageRow
-                    icon="speaking"
-                    label="Speaking AI practice"
-                    used={speakingUsage.used}
-                    limit={speakingUsage.limit}
-                  />
+                  {SPEAKING_ENABLED ? (
+                    <UsageRow
+                      icon="speaking"
+                      label="Speaking AI practice"
+                      used={speakingUsage.used}
+                      limit={speakingUsage.limit}
+                    />
+                  ) : null}
                 </div>
               </div>
 
@@ -271,7 +275,7 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
             </section>
 
             <section
-              className="glass-card rounded-[22px] border p-5 sm:p-6"
+              className="glass-card rounded-3xl border p-5 sm:p-6"
               aria-labelledby="payment-method-title"
             >
               <div className="flex items-center gap-3">
@@ -297,7 +301,7 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
 
           <div className="grid h-fit gap-5">
             <section
-              className="glass-panel rounded-[22px] border p-5 sm:p-6"
+              className="glass-panel rounded-3xl border p-5 sm:p-6"
               aria-labelledby="account-security-title"
             >
               <div className="flex items-center gap-3">
@@ -348,7 +352,7 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
             </section>
 
             <section
-              className="glass-card rounded-[22px] border p-5 sm:p-6"
+              className="glass-card rounded-3xl border p-5 sm:p-6"
               aria-labelledby="sign-in-method-title"
             >
               <div className="flex items-center gap-3">
@@ -395,6 +399,7 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
                   plan={plan}
                   currentPlanSlug={access.plan.slug}
                   checkoutAvailable={checkoutAvailable}
+                  prepaidActive={access.subscription?.source === "PREPAID"}
                 />
               ))}
             </div>
@@ -404,7 +409,7 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
         <PaymentHistory payments={data.payments} />
 
         <section
-          className="rounded-[22px] border border-destructive/20 bg-destructive-subtle/45 p-5 sm:p-6"
+          className="rounded-3xl border border-destructive/20 bg-destructive-subtle/45 p-5 sm:p-6"
           aria-labelledby="account-closure-title"
         >
           <div className="grid gap-4 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-center">
@@ -435,7 +440,7 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
         </section>
 
         <section
-          className="glass-card rounded-[22px] border p-5 sm:p-6"
+          className="glass-card rounded-3xl border p-5 sm:p-6"
           aria-labelledby="billing-policy-title"
         >
           <h2 id="billing-policy-title" className="text-base font-bold">
@@ -489,6 +494,16 @@ function CheckoutReturnNotice({
             <Link href={retryHref}>Return to pricing</Link>
           </Button>
         }
+      />
+    );
+  }
+
+  if (checkout === "pending") {
+    return (
+      <StatusNotice
+        variant="info"
+        title="Payment is being confirmed"
+        description="Payme and Click confirm payments within a minute. Refresh this page to see your updated plan. If the plan does not change, contact support with your payment receipt."
       />
     );
   }
@@ -547,24 +562,43 @@ function UpgradeCard({
   plan,
   currentPlanSlug,
   checkoutAvailable,
+  prepaidActive,
 }: {
   plan: PaidPlan;
   currentPlanSlug: string;
   checkoutAvailable: boolean;
+  prepaidActive: boolean;
 }) {
   if (plan.slug !== "basic" && plan.slug !== "premium") return null;
   const intervalLabel = formatBillingInterval(plan.interval);
 
+  const featured = plan.slug === "premium";
+
   return (
-    <Card>
+    <Card
+      className={`relative overflow-hidden rounded-3xl ${featured ? "border-primary/40 shadow-[0_16px_40px_rgba(49,87,225,0.14)]" : ""}`}
+    >
+      {featured ? (
+        <span
+          aria-hidden="true"
+          className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary via-[#6366f1] to-[#8b5cf6]"
+        />
+      ) : null}
       <CardHeader>
-        <CardTitle>{plan.name}</CardTitle>
+        <div className="flex items-center justify-between gap-3">
+          <CardTitle>{plan.name}</CardTitle>
+          {featured ? (
+            <span className="rounded-full bg-gradient-to-r from-primary to-[#8b5cf6] px-2.5 py-1 text-[11px] font-bold text-white">
+              Most complete
+            </span>
+          ) : null}
+        </div>
         <CardDescription>{plan.description}</CardDescription>
       </CardHeader>
       <CardContent className="grid gap-4">
-        <p className="text-lg font-semibold text-foreground">
-          {formatPlanPrice(plan.priceCents, plan.currency)}{" "}
-          <span className="text-sm font-normal text-muted-foreground">
+        <p className="text-3xl font-bold tracking-tight text-foreground">
+          {formatPlanPrice(plan.priceCents, plan.currency)}
+          <span className="ml-1.5 text-sm font-medium tracking-normal text-muted-foreground">
             {plan.interval === "LIFETIME" ? "one-time" : `/ ${intervalLabel}`} ·{" "}
             {plan.currency}
           </span>
@@ -574,6 +608,9 @@ function UpgradeCard({
           authenticated
           currentPlanSlug={currentPlanSlug}
           checkoutAvailable={checkoutAvailable && plan.interval !== "LIFETIME"}
+          providers={getCheckoutProviders()}
+          localPriceLabel={localPriceLabel(plan)}
+          prepaidActive={prepaidActive}
           priceLabel={formatPlanPrice(plan.priceCents, plan.currency)}
           intervalLabel={intervalLabel}
           recurring={isRecurringBillingInterval(plan.interval)}
@@ -715,7 +752,7 @@ function PaymentHistory({ payments }: { payments: BillingPayment[] }) {
 
 function BillingFact({ label, value }: { label: string; value: string }) {
   return (
-    <div className="border-l-2 border-primary/20 px-3 py-1">
+    <div className="rounded-2xl bg-muted/60 px-4 py-3">
       <dt className="text-xs font-semibold text-muted-foreground">{label}</dt>
       <dd className="mt-1 font-medium text-foreground">{value}</dd>
     </div>
@@ -733,19 +770,38 @@ function UsageRow({
   used: number;
   limit: number | null;
 }) {
+  const percent =
+    limit === null || limit <= 0
+      ? 0
+      : Math.min(100, Math.round((used / limit) * 100));
+  const full = limit !== null && limit > 0 && used >= limit;
   return (
-    <div className="flex min-h-11 items-center gap-3 rounded-xl px-2 py-2 text-sm">
-      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-primary-subtle text-primary">
+    <div className="flex items-center gap-3 rounded-2xl border border-border/70 px-3 py-3 text-sm">
+      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-primary-subtle text-primary">
         <PrepNovaIcon name={icon} className="h-4 w-4" />
       </span>
-      <span className="min-w-0 flex-1 font-semibold text-foreground">
-        {label}
-      </span>
-      <span className="shrink-0 text-xs font-bold text-muted-foreground">
-        {limit === null
-          ? `${used} used · Unlimited`
-          : `${used} / ${limit} used`}
-      </span>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center justify-between gap-3">
+          <span className="truncate font-semibold text-foreground">
+            {label}
+          </span>
+          <span
+            className={`shrink-0 text-xs font-bold tabular-nums ${full ? "text-warning" : "text-muted-foreground"}`}
+          >
+            {limit === null
+              ? `${used} used · Unlimited`
+              : `${used} / ${limit} used`}
+          </span>
+        </div>
+        {limit !== null ? (
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
+            <div
+              className={`h-full rounded-full ${full ? "bg-warning" : "bg-gradient-to-r from-primary to-[#8b5cf6]"}`}
+              style={{ width: `${percent}%` }}
+            />
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }
@@ -905,9 +961,15 @@ function initials(name: string) {
   );
 }
 
+function localPriceLabel(plan: { slug: string; priceUzs: number | null }) {
+  const price = getPlanPriceUzs(plan);
+  return price ? formatUzs(price) : undefined;
+}
+
 function formatBillingSource(source: string | undefined) {
   if (source === "STRIPE") return "Stripe";
   if (source === "MANUAL") return "Manual access";
+  if (source === "PREPAID") return "Payme / Click (prepaid)";
   return "Free access";
 }
 

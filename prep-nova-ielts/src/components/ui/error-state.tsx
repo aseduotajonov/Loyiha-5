@@ -23,7 +23,7 @@ export function ErrorState({
   return (
     <div
       className={cn(
-        "state-panel glass-panel flex max-w-2xl flex-col items-center gap-4 rounded-[22px] border p-7 text-center",
+        "surface-card flex max-w-2xl flex-col items-center gap-4 rounded-3xl border p-7 text-center",
         className,
       )}
     >

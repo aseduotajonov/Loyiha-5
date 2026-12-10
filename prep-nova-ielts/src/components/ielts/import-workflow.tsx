@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { type AuthorDocument } from "@/lib/ielts/model";
 import { openPdf, extractPdf } from "@/lib/ielts/pdf-client";
+import { stageImportPdf, uploadAdminFile } from "@/lib/admin-upload-client";
 import { parseIeltsBlocks } from "@/lib/ielts/parser";
 import {
   importFailureMessage,
@@ -155,34 +156,49 @@ export function ImportWorkflow({
     try {
       const audio = form.get("audio");
       if (audio instanceof File && audio.size) {
-        const audioForm = new FormData();
-        audioForm.set("file", audio);
-        const response = await fetch("/api/admin/listening/upload", {
-          method: "POST",
-          body: audioForm,
-        });
-        const body = await response.json();
-        if (!response.ok) throw new Error(body.error);
-        audioUrl = body.url;
+        audioUrl = await uploadAdminFile(audio, "listening-audio");
       }
+      const answerKey = form.get("answerKey");
       for (const file of files) {
-        const payload = new FormData();
-        payload.set("file", file);
-        for (const key of [
-          "title",
-          "source",
-          "collection",
-          "module",
-          "answerKey",
-        ]) {
-          const value = form.get(key);
-          if (value) payload.set(key, value);
-        }
         try {
-          const response = await fetch("/api/admin/import-ielts", {
-            method: "POST",
-            body: payload,
-          });
+          const stagedPath = await stageImportPdf(file);
+          let request: RequestInit;
+          if (stagedPath) {
+            const answerKeyPath =
+              answerKey instanceof File && answerKey.size
+                ? await stageImportPdf(answerKey)
+                : null;
+            request = {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                stagedPath,
+                filename: file.name,
+                answerKeyPath,
+                answerKeyFilename:
+                  answerKey instanceof File ? answerKey.name : undefined,
+                title: form.get("title") || undefined,
+                source: form.get("source") || undefined,
+                collection: form.get("collection") || undefined,
+                module: form.get("module") || undefined,
+              }),
+            };
+          } else {
+            const payload = new FormData();
+            payload.set("file", file);
+            for (const key of [
+              "title",
+              "source",
+              "collection",
+              "module",
+              "answerKey",
+            ]) {
+              const value = form.get(key);
+              if (value) payload.set(key, value);
+            }
+            request = { method: "POST", body: payload };
+          }
+          const response = await fetch("/api/admin/import-ielts", request);
           const body = await response.json();
           if (!response.ok) throw new Error(body.error);
           queued.push(body.job.id);

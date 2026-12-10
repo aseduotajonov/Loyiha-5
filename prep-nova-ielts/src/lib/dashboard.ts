@@ -6,6 +6,7 @@ import {
   TestType,
   type Prisma,
 } from "@prisma/client";
+import { SPEAKING_ENABLED } from "@/constants/speaking";
 import {
   buildTrendSeries,
   calculateStudyStreak,
@@ -679,9 +680,10 @@ function buildPriorityWeakness(input: {
     }
   }
 
-  const selected = candidates.sort(
-    (left, right) => right.severity - left.severity,
-  )[0];
+  // While Speaking is closed, never send the learner there as their next step.
+  const selected = candidates
+    .filter((candidate) => SPEAKING_ENABLED || candidate.skill !== "speaking")
+    .sort((left, right) => right.severity - left.severity)[0];
   if (!selected) return null;
   return {
     skill: selected.skill,
@@ -908,7 +910,7 @@ function buildRecommendation(input: {
   const speakingDraft = input.speaking.find(
     (item) => item.status === SubmissionStatus.DRAFT,
   );
-  if (speakingDraft) {
+  if (SPEAKING_ENABLED && speakingDraft) {
     resumeCandidates.push({
       updatedAt: speakingDraft.updatedAt,
       recommendation: {
@@ -1072,6 +1074,9 @@ function buildRecentAttempts(
 
   for (const submission of speaking.filter((item) => !item.attemptId)) {
     const status = submissionStatus(submission.status);
+    // Unfinished Speaking drafts cannot be continued while Speaking is closed;
+    // evaluated ones stay, since their feedback pages still work.
+    if (!SPEAKING_ENABLED && status === "in_progress") continue;
     rows.push({
       id: `speaking-${submission.id}`,
       title:

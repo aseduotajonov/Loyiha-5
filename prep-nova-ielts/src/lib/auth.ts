@@ -2,9 +2,20 @@ import { PrismaAdapter } from "@next-auth/prisma-adapter";
 import { compare } from "bcryptjs";
 import type { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
+import GoogleProvider from "next-auth/providers/google";
 import { getAuthSecret } from "@/lib/auth-secret";
+import { isEmailVerificationRequired } from "@/lib/email-verification";
 import { prisma } from "@/lib/prisma";
+import { consumeRateLimit, getClientIp, rateLimits } from "@/lib/rate-limit";
 import { loginSchema } from "@/lib/validations/auth";
+import { AUTH_ERRORS } from "@/constants/auth";
+
+export function isGoogleAuthEnabled() {
+  return Boolean(
+    process.env.GOOGLE_CLIENT_ID?.trim() &&
+    process.env.GOOGLE_CLIENT_SECRET?.trim(),
+  );
+}
 
 export const authOptions = {
   adapter: PrismaAdapter(prisma),
@@ -21,15 +32,25 @@ export const authOptions = {
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
       },
-      async authorize(credentials) {
+      async authorize(credentials, req) {
         const parsed = loginSchema.safeParse(credentials);
 
         if (!parsed.success) {
           return null;
         }
 
+        const email = parsed.data.email.toLowerCase();
+        const ip = getClientIp(req?.headers);
+        const [ipLimit, emailLimit] = await Promise.all([
+          consumeRateLimit(`login:ip:${ip}`, rateLimits.loginPerIp),
+          consumeRateLimit(`login:email:${email}`, rateLimits.loginPerEmail),
+        ]);
+        if (!ipLimit.allowed || !emailLimit.allowed) {
+          throw new Error(AUTH_ERRORS.tooManyAttempts);
+        }
+
         const user = await prisma.user.findUnique({
-          where: { email: parsed.data.email.toLowerCase() },
+          where: { email },
           include: { profile: true },
         });
 
@@ -46,6 +67,10 @@ export const authOptions = {
           return null;
         }
 
+        if (!user.emailVerified && isEmailVerificationRequired()) {
+          throw new Error(AUTH_ERRORS.emailNotVerified);
+        }
+
         return {
           id: user.id,
           name: user.name,
@@ -57,8 +82,50 @@ export const authOptions = {
         };
       },
     }),
+    ...(isGoogleAuthEnabled()
+      ? [
+          GoogleProvider({
+            clientId: process.env.GOOGLE_CLIENT_ID ?? "",
+            clientSecret: process.env.GOOGLE_CLIENT_SECRET ?? "",
+            // Google only returns verified addresses, so an existing account with the
+            // same email is linked instead of failing with OAuthAccountNotLinked.
+            allowDangerousEmailAccountLinking: true,
+          }),
+        ]
+      : []),
   ],
+  events: {
+    async createUser({ user }) {
+      await prisma.profile
+        .upsert({
+          where: { userId: user.id },
+          update: {},
+          create: { userId: user.id },
+        })
+        .catch((error) =>
+          console.error("Profile creation for OAuth user failed", error),
+        );
+    },
+    async signIn({ user, account }) {
+      if (account?.provider !== "google" || !user.id) return;
+      const existing = await prisma.user.findUnique({
+        where: { id: user.id },
+        select: { emailVerified: true, passwordHash: true },
+      });
+      if (existing && !existing.emailVerified) {
+        // The Google sign-in proves ownership of the address. A password set on an
+        // unconfirmed account was never proven, so it is discarded to prevent takeover.
+        await prisma.user.update({
+          where: { id: user.id },
+          data: { emailVerified: new Date(), passwordHash: null },
+        });
+      }
+    },
+  },
   callbacks: {
+    async signIn({ user }) {
+      return (user as { status?: string }).status !== "BANNED";
+    },
     async jwt({ token, user }) {
       if (user) {
         token.role = user.role;

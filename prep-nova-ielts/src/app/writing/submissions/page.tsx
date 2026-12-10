@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, FileText } from "lucide-react";
+import { ArrowLeft, ArrowRight, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { StudentShell } from "@/components/student/student-shell";
 import { EmptyState } from "@/components/student/empty-state";
@@ -27,29 +27,50 @@ export default async function WritingSubmissionsPage() {
       }
     >
       {submissions.length ? (
-        <section className="glass-panel divide-y divide-border/55 overflow-hidden rounded-[22px] border">
-          {submissions.map((submission) => (
-            <article key={submission.id} className="p-5 sm:p-6">
-              <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-                <div>
-                  <div className="flex items-center gap-2 text-sm font-medium text-primary">
-                    <FileText className="h-4 w-4" aria-hidden="true" />
-                    {writingTaskTypeLabels[submission.writingTask.taskType]}
+        <section className="grid gap-3" aria-label="Writing submissions">
+          {submissions.map((submission) => {
+            const band = submission.aiEvaluation?.overallBand ?? null;
+            return (
+              <Link
+                key={submission.id}
+                href={`/writing/submissions/${submission.id}`}
+                className="glass-card glass-card-interactive group grid gap-4 rounded-3xl border p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-center sm:p-6"
+              >
+                <span className="grid h-12 w-12 place-items-center rounded-2xl bg-writing-subtle text-writing-strong">
+                  <FileText className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
+                    <span className="rounded-full bg-writing-subtle px-2.5 py-1 text-writing-strong">
+                      {writingTaskTypeLabels[submission.writingTask.taskType]}
+                    </span>
+                    <span className="rounded-full bg-muted px-2.5 py-1 capitalize text-muted-foreground">
+                      {submission.status.toLowerCase().replaceAll("_", " ")}
+                    </span>
+                    <span className="rounded-full bg-muted px-2.5 py-1 text-muted-foreground">
+                      {submission.wordCount ?? 0} words
+                    </span>
                   </div>
-                  <h2 className="mt-2 text-lg font-bold">{submission.writingTask.title}</h2>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    {submission.status} - {submission.wordCount ?? 0} words
-                    {submission.aiEvaluation?.overallBand
-                      ? ` - Estimated band ${submission.aiEvaluation.overallBand.toFixed(1)}`
-                      : ""}
-                  </p>
+                  <h2 className="mt-2 truncate text-base font-bold transition-colors group-hover:text-primary">
+                    {submission.writingTask.title}
+                  </h2>
                 </div>
-                <Button asChild>
-                  <Link href={`/writing/submissions/${submission.id}`}>Open</Link>
-                </Button>
-              </div>
-            </article>
-          ))}
+                <div className="flex items-center gap-4">
+                  <div className="text-right">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">
+                      Est. band
+                    </p>
+                    <p className="text-2xl font-bold tracking-tight text-foreground">
+                      {band != null ? band.toFixed(1) : "—"}
+                    </p>
+                  </div>
+                  <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary-subtle text-primary transition group-hover:translate-x-0.5">
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                </div>
+              </Link>
+            );
+          })}
         </section>
       ) : (
         <EmptyState

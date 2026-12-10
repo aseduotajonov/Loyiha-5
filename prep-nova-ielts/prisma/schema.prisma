@@ -30,6 +30,7 @@ model User {
   vocabularyItems     VocabularyItem[]
   mistakeItems        MistakeItem[]
   adminLogs           AdminLog[]           @relation("AdminLogActor")
+  articles            Article[]            @relation("ArticleAuthor")
   notifications       Notification[]
   couponRedemptions   CouponRedemption[]
   createdAt           DateTime             @default(now())
@@ -93,6 +94,8 @@ model Plan {
   description     String?
   priceCents      Int             @default(0)
   currency        String          @default("USD")
+  /// Price in Uzbek so'm for Payme/Click checkout (null = not sold locally).
+  priceUzs        Int?
   interval        BillingInterval @default(MONTHLY)
   features        String[]        @default([])
   entitlements    Json?
@@ -150,11 +153,35 @@ model Payment {
   user              User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   plan              Plan?         @relation(fields: [planId], references: [id], onDelete: SetNull)
   subscription      Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  transactions      ProviderTransaction[]
   createdAt         DateTime      @default(now())
   updatedAt         DateTime      @updatedAt
 
   @@index([userId, createdAt])
   @@index([status, createdAt])
+}
+
+/// Payme / Click transactions. State follows the Payme convention:
+/// 1 created, 2 performed, -1 cancelled before perform, -2 cancelled after perform.
+model ProviderTransaction {
+  id           String    @id @default(cuid())
+  seq          Int       @unique @default(autoincrement())
+  provider     String
+  externalId   String
+  paymentId    String
+  amount       Int
+  state        Int       @default(1)
+  reason       Int?
+  providerTime BigInt?
+  performTime  DateTime?
+  cancelTime   DateTime?
+  payment      Payment   @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@unique([provider, externalId])
+  @@index([paymentId])
+  @@index([provider, providerTime])
 }
 
 model Coupon {
@@ -346,7 +373,7 @@ model TestResult {
 }
 
 model ListeningAudio {
-  startSec    Float?   @default(0)
+  startSec    Float?      @default(0)
   endSec      Float?
   id          String      @id @default(cuid())
   sectionId   String      @unique
@@ -608,6 +635,37 @@ model AdminLog {
   createdAt  DateTime @default(now())
 }
 
+model Article {
+  id             String        @id @default(cuid())
+  slug           String        @unique
+  title          String
+  excerpt        String
+  body           String        @db.Text
+  category       String
+  skill          SkillType?
+  coverImageUrl  String?
+  sourceName     String?
+  sourceUrl      String?
+  license        String?
+  readingMinutes Int           @default(1)
+  status         ContentStatus @default(DRAFT)
+  publishedAt    DateTime?
+  authorId       String?
+  author         User?         @relation("ArticleAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@index([status, publishedAt])
+}
+
+model RateLimitBucket {
+  key     String   @id
+  count   Int      @default(0)
+  resetAt DateTime
+
+  @@index([resetAt])
+}
+
 model Notification {
   id        String           @id @default(cuid())
   userId    String
@@ -646,6 +704,7 @@ enum BillingInterval {
 enum SubscriptionSource {
   STRIPE
   MANUAL
+  PREPAID
 }
 
 enum SubscriptionStatus {

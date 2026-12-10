@@ -222,18 +222,38 @@ Then test the deployed site in an incognito window:
 10. Verify security headers, HTTPS, database backups, Stripe live/test mode, and that no demo account exists in production.
 11. Request `/api/health` and confirm it returns `status: "ok"` with `database: "connected"`.
 
-## 13. Known limitations
+## 13. Moving local content to production
 
-- Authentication currently uses email and password. Email verification, MFA, OAuth, account deletion, and session management UI are not implemented.
+Local listening audio (public/uploads) and imported tests live only on the development machine. After migrating and seeding the production database:
+
+```bash
+# 1. Upload public/uploads/** to Supabase Storage (same object paths). Re-runnable.
+SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... npm run migrate:production -- upload-files
+
+# 2. Copy tests, sections, passages, audio links, questions, options and articles.
+#    /uploads/... links are rewritten to Supabase public URLs. Learner data is never copied.
+SOURCE_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5432/prepnova_ielts \
+ TARGET_DATABASE_URL=<production direct URL> \
+ SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... \
+ npm run migrate:production -- copy-content
+```
+
+Both commands accept --dry-run. copy-content also accepts --published-only and skips tests whose slug already exists in the target with a different id.
+
+Admin uploads use signed Supabase upload URLs, so audio up to 100 MB and PDFs up to 20 MB bypass the ~4.5 MB serverless request limit. The IELTS PDF source viewer reads PDFs in 1 MB ranges for the same reason.
+
+## 14. Known limitations
+
+- Authentication supports email/password with mandatory email verification (when Resend is configured), optional Google sign-in, and self-service account deletion. MFA and session management UI are not implemented.
 - Production password reset delivery supports Resend; another provider requires a new email adapter.
 - Full mock Writing and Speaking bands use local practice heuristics. Dedicated AI evaluation for those sections should be added before presenting them as advanced assessment.
 - Speaking pronunciation cannot be scored reliably from a transcript alone. The app discloses that scores are estimates.
 - Supabase uploads use public URLs. Private audio, signed URLs, malware scanning, quotas, and automatic retention are not yet implemented.
-- Application-level distributed rate limiting is not included. Enable Vercel Firewall/rate limiting for auth, AI, upload, and checkout endpoints.
+- PostgreSQL-backed rate limiting covers login, registration, password reset, verification, AI, upload, checkout, and account deletion. Vercel Firewall is still recommended against volumetric attacks.
 - The project has release checks and HTTP workflow verification but no committed Playwright browser suite yet.
 - Legal pages and IELTS trademark language require review by qualified legal counsel before a commercial launch.
-- Monitoring, alerting, audit export, data retention, privacy export/deletion, and disaster-recovery drills need operational setup.
+- Server errors and failed payment callbacks can be sent to Telegram (TELEGRAM_ALERT_*). Audit export, data retention, privacy export, and disaster-recovery drills still need operational setup.
 
-## 14. Next improvements
+## 15. Next improvements
 
 Prioritize production operations: Playwright end-to-end coverage, distributed rate limiting, email verification and MFA, private signed media, error monitoring, analytics consent, automated backups, and CI-controlled migrations. Then improve assessment fidelity with rubric-calibrated full mock Writing/Speaking evaluation, human review workflows, accessible exam-mode QA, and downloadable PDF reports.

@@ -22,7 +22,7 @@ export default async function WritingPage() {
         <Link
           href="/writing/submissions"
           prefetch={false}
-          className="glass-control inline-flex min-h-10 items-center gap-2 rounded-lg border px-3 text-xs font-bold text-primary"
+          className="inline-flex min-h-10 items-center gap-2 rounded-full border border-border bg-card px-4 text-xs font-bold text-primary shadow-sm hover:border-primary/30"
         >
           <History className="h-4 w-4" aria-hidden="true" />
           Writing history

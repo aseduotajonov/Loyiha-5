@@ -1,10 +1,10 @@
 "use client";
 
+import { SPEAKING_ENABLED } from "@/constants/speaking";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import {
   PrepNovaIcon,
-  PrepNovaIllustration,
   PrepNovaStateIllustration,
   type PrepNovaIconName,
 } from "@/components/prepnova/prepnova-assets";
@@ -41,7 +41,9 @@ const helpTopics: Array<{
     icon: "feedback",
     label: "AI feedback",
     description:
-      "Understand the connected Writing and Speaking feedback flows.",
+      SPEAKING_ENABLED
+        ? "Understand the connected Writing and Speaking feedback flows."
+        : "Understand how Writing feedback works.",
   },
 ];
 
@@ -102,52 +104,48 @@ export function HelpCenter({
 
   return (
     <div className="grid gap-6">
-      <section className="glass-panel relative overflow-hidden rounded-[24px] border px-6 py-8 sm:px-8 lg:min-h-[15rem] lg:py-10 lg:pr-72">
-        <div className="relative z-10 max-w-2xl">
-          <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.08em] text-primary">
-            <PrepNovaIcon name="help-center" className="h-4 w-4" />
-            PrepNova Help Center
-          </p>
-          <h2 className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">
-            How can we help?
-          </h2>
-          <p className="mt-2 text-sm leading-6 text-muted-foreground">
-            Search verified answers about practice, feedback, account access,
-            and plan management.
-          </p>
-          <label className="relative mt-6 block max-w-xl">
-            <span className="sr-only">Search help answers</span>
-            <PrepNovaIcon
-              name="search"
-              className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground"
-            />
-            <input
-              value={query}
-              onChange={(event) => {
-                setQuery(event.target.value);
-                setOpenId(null);
-              }}
-              className="min-h-12 w-full rounded-xl border border-border bg-white pl-12 pr-12 text-sm outline-none focus:ring-2 focus:ring-ring"
-              placeholder="Search for answers"
-              type="search"
-            />
-            {query ? (
-              <button
-                type="button"
-                onClick={() => setQuery("")}
-                className="absolute right-1 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                aria-label="Clear help search"
-              >
-                <PrepNovaIcon name="close" className="h-4 w-4" />
-              </button>
-            ) : null}
-          </label>
-        </div>
-        <PrepNovaIllustration
-          route="help-center"
-          className="absolute -bottom-20 right-2 hidden h-72 w-72 opacity-78 lg:block"
-          priority
-        />
+      <section className="pn-learner-hero rounded-[28px] px-6 py-10 text-center sm:px-10 sm:py-14">
+        <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-semibold text-white/85">
+          <PrepNovaIcon name="help-center" className="h-3.5 w-3.5" />
+          PrepNova Help Center
+        </p>
+        <h2 className="mx-auto mt-5 max-w-2xl text-3xl font-bold leading-[1.1] tracking-tight text-white sm:text-4xl">
+          How can we{" "}
+          <span className="bg-gradient-to-r from-[#a5b4fc] to-[#c4b5fd] bg-clip-text text-transparent">
+            help?
+          </span>
+        </h2>
+        <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-white/70">
+          Search verified answers about practice, feedback, account access,
+          and plan management.
+        </p>
+        <label className="relative mx-auto mt-7 block max-w-xl text-left">
+          <span className="sr-only">Search help answers</span>
+          <PrepNovaIcon
+            name="search"
+            className="pointer-events-none absolute left-5 top-1/2 z-10 h-5 w-5 -translate-y-1/2 text-[#5d6890]"
+          />
+          <input
+            value={query}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setOpenId(null);
+            }}
+            className="pn-hero-search min-h-14 w-full rounded-2xl border-0 pl-14 pr-14 text-[15px] outline-none"
+            placeholder="Search for answers"
+            type="search"
+          />
+          {query ? (
+            <button
+              type="button"
+              onClick={() => setQuery("")}
+              className="absolute right-2 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-xl text-[#5d6890] hover:bg-[#eef2ff] hover:text-[#17213f] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              aria-label="Clear help search"
+            >
+              <PrepNovaIcon name="close" className="h-4 w-4" />
+            </button>
+          ) : null}
+        </label>
       </section>
 
       <section aria-labelledby="help-topics-title">
@@ -159,10 +157,10 @@ export function HelpCenter({
             <Link
               key={topic.href}
               href={topic.href}
-              className="glass-card group flex min-h-36 flex-col rounded-[20px] border p-5 transition hover:border-primary/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="glass-card glass-card-interactive group flex min-h-36 flex-col rounded-3xl border p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <div className="flex items-start justify-between gap-3">
-                <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary-subtle text-primary">
+                <span className="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-primary to-[#6366f1] text-white shadow-[0_8px_18px_rgba(49,87,225,0.28)]">
                   <PrepNovaIcon name={topic.icon} className="h-5 w-5" />
                 </span>
                 <PrepNovaIcon
@@ -182,7 +180,7 @@ export function HelpCenter({
       </section>
 
       <section className="grid gap-5 lg:grid-cols-[minmax(0,1.45fr)_minmax(17rem,0.55fr)]">
-        <div className="glass-panel rounded-[22px] border p-5 sm:p-6">
+        <div className="glass-panel rounded-3xl border p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-base font-bold">
               {query ? "Search results" : "Popular questions"}
@@ -193,15 +191,15 @@ export function HelpCenter({
           </div>
 
           {filtered.length ? (
-            <div className="mt-4 overflow-hidden rounded-2xl border border-border/70 bg-white/55">
-              {filtered.map((faq) => {
+            <div className="mt-4 grid gap-2">
+              {filtered.map((faq, index) => {
                 const expanded = openId === faq.id;
                 const panelId = `${faq.id}-answer`;
                 return (
                   <article
                     key={faq.id}
                     id={faq.id}
-                    className="scroll-mt-28 border-b border-border/70 last:border-0"
+                    className={`scroll-mt-28 overflow-hidden rounded-2xl border transition-colors ${expanded ? "border-primary/30 bg-primary-subtle/40" : "border-border/70"}`}
                   >
                     <h3>
                       <button
@@ -209,12 +207,18 @@ export function HelpCenter({
                         aria-expanded={expanded}
                         aria-controls={panelId}
                         onClick={() => setOpenId(expanded ? null : faq.id)}
-                        className="flex min-h-14 w-full items-center justify-between gap-4 px-4 py-3 text-left text-sm font-bold text-foreground hover:bg-white/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-5"
+                        className="flex min-h-14 w-full items-center gap-4 px-4 py-3 text-left text-sm font-bold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-5"
                       >
-                        <span>{faq.question}</span>
+                        <span
+                          aria-hidden="true"
+                          className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg text-[11px] font-bold tabular-nums ${expanded ? "bg-primary text-white" : "bg-muted text-muted-foreground"}`}
+                        >
+                          {String(index + 1).padStart(2, "0")}
+                        </span>
+                        <span className="flex-1">{faq.question}</span>
                         <PrepNovaIcon
                           name="chevron-down"
-                          className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${expanded ? "rotate-180" : ""}`}
+                          className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${expanded ? "rotate-180 text-primary" : ""}`}
                         />
                       </button>
                     </h3>
@@ -223,7 +227,7 @@ export function HelpCenter({
                       role="region"
                       aria-label={faq.question}
                       hidden={!expanded}
-                      className="border-t border-border/60 bg-white/45 px-4 py-4 text-sm leading-6 text-muted-foreground sm:px-5"
+                      className="px-4 pb-5 pl-[3.75rem] text-sm leading-6 text-muted-foreground sm:px-5 sm:pl-[4.25rem]"
                     >
                       {faq.answer}
                     </div>
@@ -232,7 +236,7 @@ export function HelpCenter({
               })}
             </div>
           ) : (
-            <div className="mt-4 grid justify-items-center rounded-2xl border border-dashed border-border bg-white/45 py-8 text-center">
+            <div className="mt-4 grid justify-items-center rounded-2xl border border-dashed border-border py-8 text-center">
               <PrepNovaStateIllustration
                 name="help-search"
                 className="h-36 w-36"
@@ -255,24 +259,27 @@ export function HelpCenter({
 
         <aside className="grid h-fit gap-4">
           <section
-            className="glass-card rounded-[22px] border p-5"
+            className="pn-learner-hero rounded-3xl p-6"
             aria-labelledby="contact-support-title"
           >
-            <span className="grid h-11 w-11 place-items-center rounded-xl bg-primary-subtle text-primary">
+            <span className="grid h-11 w-11 place-items-center rounded-2xl bg-white/12 text-white">
               <PrepNovaIcon name="help-center" className="h-5 w-5" />
             </span>
-            <h2 id="contact-support-title" className="mt-4 text-base font-bold">
+            <h2
+              id="contact-support-title"
+              className="mt-4 text-lg font-bold text-white"
+            >
               Contact support
             </h2>
             {supportEmail ? (
               <>
-                <p className="mt-2 text-xs leading-5 text-muted-foreground">
+                <p className="mt-2 text-xs leading-5 text-white/70">
                   Email is the configured direct support channel for this
                   deployment.
                 </p>
                 <a
                   href={`mailto:${supportEmail}`}
-                  className="mt-4 flex min-h-11 items-center justify-center gap-2 rounded-[10px] bg-primary px-4 text-sm font-bold text-white hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                  className="mt-5 flex min-h-11 items-center justify-center gap-2 rounded-xl bg-white px-4 text-sm font-bold text-[#0d1530] transition hover:bg-[#eef2ff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 dark:bg-white dark:text-[#0d1530]"
                 >
                   <PrepNovaIcon name="mail" className="h-4 w-4" />
                   Email support
@@ -280,7 +287,7 @@ export function HelpCenter({
               </>
             ) : (
               <div
-                className="mt-3 rounded-xl bg-muted p-4 text-xs leading-5 text-muted-foreground"
+                className="mt-3 rounded-2xl bg-white/[0.08] p-4 text-xs leading-5 text-white/70"
                 role="status"
               >
                 Direct email and live chat are not configured. Use the verified
@@ -290,7 +297,7 @@ export function HelpCenter({
           </section>
 
           <section
-            className="glass-card rounded-[22px] border p-5"
+            className="glass-card rounded-3xl border p-5"
             aria-labelledby="self-service-title"
           >
             <h2 id="self-service-title" className="text-sm font-bold">
@@ -313,7 +320,7 @@ export function HelpCenter({
 
       {deviceGuide || microphoneGuide ? (
         <section
-          className="glass-panel grid gap-4 rounded-[22px] border p-5 sm:p-6 md:grid-cols-2"
+          className="glass-panel grid gap-4 rounded-3xl border p-5 sm:p-6 md:grid-cols-2"
           aria-labelledby="setup-guides-title"
         >
           <h2 id="setup-guides-title" className="sr-only">
@@ -374,7 +381,7 @@ function Guide({
   onOpen: () => void;
 }) {
   return (
-    <article className="flex gap-4 rounded-2xl border border-border/70 bg-white/55 p-4">
+    <article className="flex gap-4 rounded-2xl border border-border/70 bg-muted/50 p-4">
       <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-primary-subtle text-primary">
         <PrepNovaIcon name={icon} className="h-5 w-5" />
       </span>

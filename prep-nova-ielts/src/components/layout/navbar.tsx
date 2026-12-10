@@ -1,14 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { ArrowRight, LogOut, Menu, X } from "lucide-react";
 import { signOut, useSession } from "next-auth/react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { mainNavigation } from "@/constants/navigation";
 import { Button } from "@/components/ui/button";
-import { prepnovaBrand } from "@/components/prepnova/prepnova-assets";
+import { BrandLogo } from "@/components/prepnova/brand-logo";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { cn } from "@/lib/utils";
 
 export function Navbar() {
@@ -18,12 +18,13 @@ export function Navbar() {
   const menuRef = useRef<HTMLDivElement>(null);
   const { data: session, status } = useSession();
   const isLandingHome = pathname === "/";
-  const sessionLoading = status === "loading";
   const isAuthenticated =
     status === "authenticated" && Boolean(session?.user?.id);
   const workspaceHref =
     session?.user?.role === "ADMIN" ? "/admin" : "/dashboard";
   const workspaceLabel = session?.user?.role === "ADMIN" ? "Admin" : "Dashboard";
+  // Guests register first, then land on the diagnostic they asked for.
+  const startFreeHref = "/register?callbackUrl=%2Ftests%2Fdiagnostic";
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -70,6 +71,22 @@ export function Navbar() {
     setMenuOpen(false);
   }
 
+  // On the landing page, "/#section" links scroll in place. Next's router
+  // sometimes drops hash-only navigations before it settles, so do it here.
+  function handleNavClick(
+    event: MouseEvent<HTMLAnchorElement>,
+    href: string,
+  ) {
+    setMenuOpen(false);
+    const [path, hash] = href.split("#");
+    if (!hash || (path || "/") !== pathname) return;
+    const target = document.getElementById(hash);
+    if (!target) return;
+    event.preventDefault();
+    target.scrollIntoView({ behavior: "smooth", block: "start" });
+    window.history.pushState(null, "", `#${hash}`);
+  }
+
   function logout() {
     setMenuOpen(false);
     void signOut({ callbackUrl: "/login" });
@@ -80,8 +97,8 @@ export function Navbar() {
       className={cn(
         "sticky top-0 z-50 border-b backdrop-blur",
         isLandingHome
-          ? "border-[#e7eaf2]/80 bg-[#fbfbfd]/90 backdrop-blur-xl"
-          : "border-border bg-white/95",
+          ? "border-[#e7eaf2]/80 bg-[#fbfbfd]/90 backdrop-blur-xl dark:border-border dark:bg-background/80"
+          : "border-border bg-white/95 dark:bg-background/90",
       )}
     >
       <div
@@ -96,18 +113,13 @@ export function Navbar() {
           className="flex min-w-0 items-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           aria-label="PrepNova home"
         >
-          <Image
-            src={prepnovaBrand.horizontal}
-            alt="PrepNova"
-            width={190}
-            height={52}
+          <BrandLogo
             priority
-            className={cn(
-              "h-auto",
+            className={
               isLandingHome
                 ? "w-[152px] sm:w-[162px]"
-                : "w-[168px] sm:w-[184px]",
-            )}
+                : "w-[168px] sm:w-[184px]"
+            }
           />
         </Link>
 
@@ -123,6 +135,7 @@ export function Navbar() {
               key={item.href}
               href={item.href}
               prefetch={false}
+              onClick={(event) => handleNavClick(event, item.href)}
               aria-current={
                 isNavigationItemActive(pathname, item.href) ? "page" : undefined
               }
@@ -139,24 +152,8 @@ export function Navbar() {
         </nav>
 
         <div className="flex shrink-0 items-center gap-2">
-          {sessionLoading ? (
-            <div
-              className={cn(
-                isLandingHome
-                  ? "hidden items-center gap-2 lg:flex"
-                  : "hidden h-10 w-40 md:block",
-              )}
-              role="status"
-              aria-label="Loading account menu"
-            >
-              {isLandingHome ? (
-                <>
-                  <span className="h-10 w-[70px]" />
-                  <span className="h-11 w-[112px]" />
-                </>
-              ) : null}
-            </div>
-          ) : isAuthenticated ? (
+          <ThemeToggle />
+          {isAuthenticated ? (
             <>
               <Button
                 asChild
@@ -194,7 +191,7 @@ export function Navbar() {
                 )}
               >
                 <Link href="/login" prefetch={false}>
-                  Sign In
+                  Sign in
                 </Link>
               </Button>
               <Button
@@ -206,8 +203,8 @@ export function Navbar() {
                     : "md:inline-flex",
                 )}
               >
-                <Link href="/tests/diagnostic" prefetch={false}>
-                  Start Free
+                <Link href={startFreeHref} prefetch={false}>
+                  Start free
                   <ArrowRight
                     data-icon="inline-end"
                     className={cn(
@@ -272,17 +269,14 @@ export function Navbar() {
                       : undefined
                   }
                   className="min-h-11 rounded-md px-3 py-3 text-sm font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  onClick={closeMenu}
+                  onClick={(event) => handleNavClick(event, item.href)}
                 >
                   {item.label}
                 </Link>
               ))}
               <div className="my-1 h-px bg-border" />
-              {sessionLoading ? (
-                <span className="rounded-md px-3 py-3 text-sm font-semibold text-muted-foreground">
-                  Loading account...
-                </span>
-              ) : isAuthenticated ? (
+              <ThemeToggle withLabel />
+              {isAuthenticated ? (
                 <>
                   <Link
                     href={workspaceHref}
@@ -308,15 +302,15 @@ export function Navbar() {
                     className="min-h-11 rounded-md px-3 py-3 text-sm font-semibold text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     onClick={closeMenu}
                   >
-                    Sign In
+                    Sign in
                   </Link>
                   <Link
-                    href="/tests/diagnostic"
+                    href={startFreeHref}
                     prefetch={false}
                     className="min-h-11 rounded-md bg-primary px-3 py-3 text-sm font-semibold text-white hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                     onClick={closeMenu}
                   >
-                    Start Free
+                    Start free
                   </Link>
                 </>
               )}

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Manrope } from "next/font/google";
+import Script from "next/script";
 import { AppChrome } from "@/components/layout/app-chrome";
+import { themeInitScript } from "@/components/theme/theme";
 import "./globals.css";
 
 const manrope = Manrope({
@@ -9,13 +11,29 @@ const manrope = Manrope({
   display: "swap",
 });
 
+const siteDescription =
+  "Focused IELTS preparation with practice, feedback, progress tracking, and study planning.";
+
 export const metadata: Metadata = {
+  metadataBase: siteUrl(),
   title: {
     default: "PrepNova IELTS",
     template: "%s | PrepNova IELTS",
   },
-  description:
-    "Focused IELTS preparation with practice, feedback, progress tracking, and study planning.",
+  description: siteDescription,
+  openGraph: {
+    type: "website",
+    siteName: "PrepNova IELTS",
+    title: "PrepNova IELTS",
+    description: siteDescription,
+    images: [{ url: "/images/prepnova-hero.png" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "PrepNova IELTS",
+    description: siteDescription,
+    images: ["/images/prepnova-hero.png"],
+  },
   manifest: "/manifest.webmanifest",
   icons: {
     icon: [
@@ -39,6 +57,10 @@ export default function RootLayout({
       data-scroll-behavior="smooth"
       suppressHydrationWarning
     >
+      <head>
+        {/* Sets the light/dark class before first paint to avoid a flash. */}
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
       <body className="flex min-h-full flex-col bg-background font-sans text-foreground antialiased">
         <a
           href="#main-content"
@@ -47,7 +69,21 @@ export default function RootLayout({
           Skip to main content
         </a>
         <AppChrome>{children}</AppChrome>
+        {process.env.ENABLE_VERCEL_ANALYTICS === "true" ? (
+          // Cookieless Vercel Web Analytics; enable it in the Vercel project first.
+          <Script src="/_vercel/insights/script.js" strategy="afterInteractive" />
+        ) : null}
       </body>
     </html>
   );
+}
+
+function siteUrl() {
+  try {
+    return new URL(
+      process.env.NEXT_PUBLIC_APP_URL || process.env.NEXTAUTH_URL || "http://127.0.0.1:3000",
+    );
+  } catch {
+    return new URL("http://127.0.0.1:3000");
+  }
 }

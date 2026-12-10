@@ -13,6 +13,7 @@ import {
   type Group,
   type Source,
 } from "@/lib/ielts/model";
+import { uploadAdminFile } from "@/lib/admin-upload-client";
 import { detectRestriction } from "@/lib/ielts/answers";
 import { validateDocument } from "@/lib/ielts/validation";
 import { parseIeltsBlocks } from "@/lib/ielts/parser";
@@ -202,20 +203,13 @@ export function AuthoringEditor({
   }
   async function audio(file: File | undefined, sectionId?: string) {
     if (!file) return;
-    const form = new FormData();
-    form.set("file", file);
     setBusy(true);
     try {
-      const response = await fetch("/api/admin/listening/upload", {
-        method: "POST",
-        body: form,
-      });
-      const body = await response.json();
-      if (!response.ok) throw new Error(body.error);
+      const url = await uploadAdminFile(file, "listening-audio");
       change({
         ...doc,
         sections: doc.sections.map((s) =>
-          !sectionId || s.id === sectionId ? { ...s, audioUrl: body.url } : s,
+          !sectionId || s.id === sectionId ? { ...s, audioUrl: url } : s,
         ),
       });
     } catch (error) {
@@ -229,15 +223,11 @@ export function AuthoringEditor({
       setMessage("Select a diagram group first.");
       return;
     }
-    const form = new FormData();
-    form.set("file", file);
-    const response = await fetch("/api/admin/writing/upload", {
-      method: "POST",
-      body: form,
-    });
-    const body = await response.json();
-    if (!response.ok) {
-      setMessage(body.error);
+    let imageUrl: string;
+    try {
+      imageUrl = await uploadAdminFile(file, "image");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Upload failed.");
       return;
     }
     change({
@@ -248,7 +238,7 @@ export function AuthoringEditor({
           g.id === selectedGroup
             ? {
                 ...g,
-                layout: { ...g.layout, type: "diagram", image: body.url },
+                layout: { ...g.layout, type: "diagram", image: imageUrl },
                 reviewed: false,
               }
             : g,

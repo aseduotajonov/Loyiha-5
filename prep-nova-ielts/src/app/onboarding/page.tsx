@@ -1,7 +1,6 @@
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 import { OnboardingForm } from "@/components/auth/onboarding-form";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { authOptions } from "@/lib/auth";
 import { getSafePostAuthPath } from "@/lib/safe-redirect";
 
@@ -27,16 +26,25 @@ export default async function OnboardingPage({ searchParams }: OnboardingPagePro
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
-      <Card className="w-full">
-        <CardHeader>
-          <CardTitle>Set up your study path</CardTitle>
-          <CardDescription>Three short steps. Every answer can be changed later.</CardDescription>
-        </CardHeader>
-        <CardContent>
+    <main className="pn-page-hero relative isolate w-full px-4 pb-16 pt-12 sm:px-6 lg:px-8 lg:pt-16">
+      <div className="relative mx-auto w-full max-w-3xl">
+        <div className="text-center">
+          <p className="inline-flex items-center gap-2 rounded-full border border-primary/15 bg-primary-subtle/70 px-3 py-1 text-xs font-semibold text-primary">
+            <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+            Welcome to PrepNova
+          </p>
+          <h1 className="mx-auto mt-5 max-w-xl text-3xl font-bold leading-[1.1] tracking-tight text-foreground sm:text-4xl">
+            Set up your{" "}
+            <span className="pn-hero-gradient-text">study path</span>
+          </h1>
+          <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-muted-foreground sm:text-base">
+            Three short steps. Every answer can be changed later.
+          </p>
+        </div>
+        <div className="mt-8 rounded-[32px] border border-border bg-card p-6 shadow-[0_24px_60px_rgba(16,24,40,0.08)] sm:p-8 dark:shadow-none">
           <OnboardingForm callbackUrl={callbackUrl ?? undefined} />
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     </main>
   );
 }

@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
-import { GroupRenderer } from "../../components/ielts/group-renderer";
+import {
+  cleanInstructions,
+  GroupRenderer,
+} from "../../components/ielts/group-renderer";
 import {
   blankDocument,
   blankGroup,
@@ -401,6 +404,131 @@ test("semantic tables, inline inputs, images and percentage coordinates render w
   );
   assert.match(diagram, /left:10%/);
   assert.match(diagram, /width:25%/);
+});
+test("instructions drop paper-only lines and keep the on-screen task", () => {
+  const { text, listTitle } = cleanInstructions(
+    "Questions 7-13 Zalo 0847705973\nComplete the notes below.\nChoose ONE WORD ONLY from the passage for each answer.\nWrite your answers in boxes 7-13 on your answer sheet.\nList of Words",
+    false,
+  );
+  assert.equal(
+    text,
+    "Complete the notes below.\nChoose ONE WORD ONLY from the passage for each answer.",
+  );
+  assert.equal(listTitle, "List of Words");
+  const tfng = cleanInstructions(
+    "Do the following statements agree with the claims of the writer? Write YES, NO or NOT GIVEN .",
+    true,
+  );
+  assert.equal(
+    tfng.text,
+    "Do the following statements agree with the claims of the writer?",
+  );
+  assert.equal(
+    cleanInstructions(
+      "Match each statement with the correct person, A-E.\nWrite the correct letter, A-E, in boxes 20-23 on your answer sheet.",
+      false,
+    ).text,
+    "Match each statement with the correct person, A-E.\nWrite the correct letter, A-E.",
+  );
+});
+test("word limits are bold, TRUE/FALSE/NOT GIVEN shows its definitions", () => {
+  const group = blankGroup("note_completion");
+  group.layout.type = "inline";
+  group.layout.text = "Address: 24 [[1]] Road";
+  group.instructions =
+    "Complete the notes below.\nWrite NO MORE THAN TWO WORDS AND/OR A NUMBER for each answer.";
+  const html = renderToStaticMarkup(
+    <GroupRenderer
+      group={group}
+      questions={[{ id: "q1", number: 1, groupId: group.id, prompt: "", options: [] }]}
+      values={{}}
+      onChange={() => {}}
+    />,
+  );
+  assert.match(html, /<strong[^>]*>NO MORE THAN TWO WORDS AND\/OR A NUMBER<\/strong>/);
+  assert.match(html, /placeholder="1"/);
+  const tfng = blankGroup("true_false_not_given");
+  const tfngHtml = renderToStaticMarkup(
+    <GroupRenderer
+      group={tfng}
+      questions={[{ id: "q1", number: 1, groupId: tfng.id, prompt: "Cats sleep.", options: [] }]}
+      values={{}}
+      onChange={() => {}}
+    />,
+  );
+  assert.match(tfngHtml, /<dt[^>]*>NOT GIVEN<\/dt>/);
+  assert.equal((tfngHtml.match(/type="radio"/g) ?? []).length, 3);
+});
+test("a shared 'Choose TWO' prompt renders once and matching uses drop boxes", () => {
+  const mcm = blankGroup("multiple_choice_multiple");
+  mcm.restriction = { text: "Choose TWO letters", choices: 2, orderMatters: false };
+  mcm.options = ["A", "B", "C", "D", "E"].map((label) => ({ label, text: `Option ${label}` }));
+  const prompt = "Which TWO facilities are open? (select 2)";
+  const html = renderToStaticMarkup(
+    <GroupRenderer
+      group={mcm}
+      questions={[9, 10].map((number) => ({
+        id: `q${number}`,
+        number,
+        groupId: mcm.id,
+        prompt,
+        options: [],
+      }))}
+      values={{ q9: "B,E", q10: "B,E" }}
+      onChange={() => {}}
+    />,
+  );
+  assert.equal((html.match(/type="checkbox"/g) ?? []).length, 5);
+  assert.equal((html.match(/Which TWO facilities are open\?/g) ?? []).length, 1);
+  assert.doesNotMatch(html, /select 2/);
+  assert.match(html, /2 of 2 selected/);
+  assert.equal((html.match(/disabled=""/g) ?? []).length, 3);
+  const headings = blankGroup("matching_headings");
+  headings.options = [
+    { label: "i", text: "A costly mistake" },
+    { label: "ii", text: "Early warnings" },
+  ];
+  const headingsHtml = renderToStaticMarkup(
+    <GroupRenderer
+      group={headings}
+      questions={[1, 2].map((number) => ({
+        id: `h${number}`,
+        number,
+        groupId: headings.id,
+        prompt: `Paragraph ${"AB"[number - 1]}`,
+        options: [],
+      }))}
+      values={{ h1: "ii" }}
+      onChange={() => {}}
+    />,
+  );
+  assert.match(headingsHtml, /List of Headings/);
+  assert.match(headingsHtml, /draggable="true"/);
+  assert.match(headingsHtml, /Question 1: ii Early warnings/);
+  assert.doesNotMatch(headingsHtml, /<select/);
+});
+test("a question cut into the instructions by the import is joined back", () => {
+  const group = blankGroup("multiple_choice_multiple");
+  group.instructions =
+    "Choose TWO letters, A–E.\nWhich TWO features of the lighthouse does Lou";
+  group.restriction = { text: "Choose TWO letters", choices: 2, orderMatters: false };
+  group.options = ["A", "B", "C"].map((label) => ({ label, text: `Option ${label}` }));
+  const html = renderToStaticMarkup(
+    <GroupRenderer
+      group={group}
+      questions={[5, 6].map((number) => ({
+        id: `q${number}`,
+        number,
+        groupId: group.id,
+        prompt: "mention? (select 2)",
+        options: [],
+      }))}
+      values={{}}
+      onChange={() => {}}
+    />,
+  );
+  assert.match(html, /<legend[\s\S]*Which <strong[^>]*>TWO<\/strong> features|Which TWO features of the lighthouse does Lou mention\?/);
+  assert.doesNotMatch(html, /<p>Which/);
 });
 test("student serialization never includes answers or extraction metadata", () => {
   const group = blankGroup();

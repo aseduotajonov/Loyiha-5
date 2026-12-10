@@ -1,9 +1,8 @@
 export const mainNavigation = [
-  { label: "IELTS Skills", href: "/#skills" },
-  { label: "How It Works", href: "/#how-it-works" },
-  { label: "AI Features", href: "/#ai-features" },
-  { label: "Pricing", href: "/pricing" },
-  { label: "Resources", href: "/features" },
+  { label: "Skills", href: "/#skills" },
+  { label: "How it works", href: "/#how-it-works" },
+  { label: "Pricing", href: "/#pricing" },
+  { label: "FAQ", href: "/#faq" },
 ] as const;
 
 export const footerNavigation = [

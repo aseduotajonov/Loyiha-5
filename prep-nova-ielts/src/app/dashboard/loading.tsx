@@ -28,7 +28,7 @@ export default function DashboardLoading() {
 function Skeleton({ className }: { className: string }) {
   return (
     <div
-      className={`glass-panel animate-pulse rounded-[22px] border bg-white/45 ${className}`}
+      className={`surface-card animate-pulse rounded-3xl border ${className}`}
       aria-hidden="true"
     />
   );

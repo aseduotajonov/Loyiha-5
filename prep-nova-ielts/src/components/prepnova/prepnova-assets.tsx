@@ -3,6 +3,8 @@ import { cn } from "@/lib/utils";
 
 export const prepnovaBrand = {
   horizontal: "/assets/prepnova/brand/prepnova-logo-horizontal.svg",
+  /** Light-ink wordmark for dark backgrounds. */
+  horizontalDark: "/assets/prepnova/brand/prepnova-logo-horizontal-dark.svg",
   mark: "/assets/prepnova/brand/prepnova-mark.svg",
   monochrome: "/assets/prepnova/brand/prepnova-logo-monochrome.svg",
   markCurrentColor: "/assets/prepnova/brand/prepnova-mark-currentcolor.svg",

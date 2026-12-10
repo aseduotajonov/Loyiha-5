@@ -1,5 +1,6 @@
 "use client";
 
+import { SPEAKING_ENABLED } from "@/constants/speaking";
 import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import { AlertCircle, CheckCircle2, ExternalLink, RotateCcw } from "lucide-react";
@@ -77,46 +78,57 @@ export function MistakeNotebook({ initialMistakes }: { initialMistakes: Mistake[
 
   return (
     <div className="grid gap-6">
-      {nextMistake ? (
-        <section className="action-spotlight glass-panel grid gap-4 rounded-[22px] border p-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:p-6">
-          <div className="relative z-10 min-w-0">
-            <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-primary">
-              Next correction
+      <section className="pn-learner-hero rounded-[28px] p-6 sm:p-8">
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
+          <div className="min-w-0">
+            <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-semibold text-white/85">
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              {nextMistake ? "Next correction" : "Mistake notebook"}
             </p>
-            <h2 className="mt-1 line-clamp-2 text-lg font-bold text-foreground">
-              {nextMistake.questionText ?? nextMistake.note}
+            <h2 className="mt-4 line-clamp-2 text-2xl font-bold leading-snug tracking-tight text-white sm:text-3xl">
+              {nextMistake
+                ? (nextMistake.questionText ?? nextMistake.note)
+                : "Nothing left to correct"}
             </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {nextMistake.skill ? skillLabels[nextMistake.skill] : "General"} ·{" "}
-              {formatLabel(nextMistake.status)}
+            <p className="mt-2 text-sm text-white/65">
+              {nextMistake
+                ? `${nextMistake.skill ? skillLabels[nextMistake.skill] : "General"} · ${formatLabel(nextMistake.status)}`
+                : "Wrong answers from your tests are saved here automatically."}
             </p>
-          </div>
-          {nextMistake.retryUrl ? (
-            <Button asChild className="relative z-10 min-h-11">
-              <Link href={nextMistake.retryUrl}>
+            {nextMistake?.retryUrl ? (
+              <Link
+                href={nextMistake.retryUrl}
+                className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-5 text-sm font-bold text-[#0d1530] transition hover:bg-[#eef2ff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 dark:bg-white dark:text-[#0d1530]"
+              >
                 <RotateCcw className="h-4 w-4" aria-hidden="true" />
                 Retry now
               </Link>
-            </Button>
-          ) : null}
-        </section>
-      ) : null}
-
-      <section className="glass-panel grid overflow-hidden rounded-[22px] border sm:grid-cols-3">
-        <Metric label="Open" value={mistakes.filter((item) => item.status === "OPEN").length} />
-        <Metric
-          label="Reviewing"
-          value={mistakes.filter((item) => item.status === "REVIEWING").length}
-        />
-        <Metric
-          label="Resolved"
-          value={mistakes.filter((item) => item.status === "RESOLVED").length}
-        />
+            ) : null}
+          </div>
+          <dl className="grid grid-cols-3 gap-3 lg:w-[22rem]">
+            <Metric
+              label="Open"
+              value={mistakes.filter((item) => item.status === "OPEN").length}
+            />
+            <Metric
+              label="Reviewing"
+              value={
+                mistakes.filter((item) => item.status === "REVIEWING").length
+              }
+            />
+            <Metric
+              label="Resolved"
+              value={
+                mistakes.filter((item) => item.status === "RESOLVED").length
+              }
+            />
+          </dl>
+        </div>
       </section>
 
-      <div className="library-toolbar glass-panel grid gap-3 rounded-[20px] border p-3 sm:p-4">
+      <div className="grid gap-3">
         <div
-          className="segmented-track flex gap-1 overflow-x-auto rounded-xl p-1"
+          className="flex gap-2 overflow-x-auto pb-1"
           aria-label="Filter mistakes by skill"
         >
           {[
@@ -124,7 +136,7 @@ export function MistakeNotebook({ initialMistakes }: { initialMistakes: Mistake[
             ["LISTENING", "Listening"],
             ["READING", "Reading"],
             ["WRITING", "Writing"],
-            ["SPEAKING", "Speaking"],
+            ...(SPEAKING_ENABLED ? [["SPEAKING", "Speaking"]] : []),
           ].map(([value, label]) => (
             <Button
               key={value}
@@ -132,7 +144,7 @@ export function MistakeNotebook({ initialMistakes }: { initialMistakes: Mistake[
               size="sm"
               variant="ghost"
               aria-pressed={skillFilter === value}
-              className="segmented-option shrink-0"
+              className={pill(skillFilter === value)}
               onClick={() => setSkillFilter(value)}
             >
               {label}
@@ -140,7 +152,7 @@ export function MistakeNotebook({ initialMistakes }: { initialMistakes: Mistake[
           ))}
         </div>
         <div
-          className="segmented-track flex gap-1 overflow-x-auto rounded-xl p-1"
+          className="flex gap-2 overflow-x-auto pb-1"
           aria-label="Filter mistakes by status"
         >
           {[
@@ -156,7 +168,7 @@ export function MistakeNotebook({ initialMistakes }: { initialMistakes: Mistake[
               size="sm"
               variant="ghost"
               aria-pressed={statusFilter === value}
-              className="segmented-option shrink-0"
+              className={pill(statusFilter === value)}
               onClick={() => setStatusFilter(value)}
             >
               {label}
@@ -169,20 +181,34 @@ export function MistakeNotebook({ initialMistakes }: { initialMistakes: Mistake[
         {filtered.map((mistake) => (
           <article
             key={mistake.id}
-            className="glass-card grid gap-5 rounded-[20px] border p-5 sm:p-6"
+            className="glass-card grid gap-5 rounded-3xl border p-5 sm:p-6"
           >
             <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
-              <div>
-                <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                  <span>{mistake.skill ? skillLabels[mistake.skill] : "General"}</span>
-                  <span>{mistake.category ?? "Mistake"}</span>
-                  <span>{mistake.questionType ?? formatLabel(mistake.source)}</span>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-muted-foreground">
+                  <span className="rounded-full bg-primary-subtle px-2.5 py-1 text-primary">
+                    {mistake.skill ? skillLabels[mistake.skill] : "General"}
+                  </span>
+                  <span className="rounded-full bg-muted px-2.5 py-1">
+                    {mistake.category ?? "Mistake"}
+                  </span>
+                  <span className="rounded-full bg-muted px-2.5 py-1">
+                    {mistake.questionType ?? formatLabel(mistake.source)}
+                  </span>
                 </div>
-                <h2 className="mt-2 font-semibold text-foreground">
+                <h2 className="mt-3 text-base font-bold leading-snug text-foreground">
                   {mistake.questionText ?? mistake.note}
                 </h2>
               </div>
-              <span className="text-xs font-medium text-muted-foreground">
+              <span
+                className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold capitalize ${
+                  mistake.status === "RESOLVED"
+                    ? "bg-success-subtle text-success"
+                    : mistake.status === "REVIEWING"
+                      ? "bg-warning-subtle text-warning"
+                      : "bg-destructive-subtle text-destructive"
+                }`}
+              >
                 {formatLabel(mistake.status)}
               </span>
             </div>
@@ -205,8 +231,8 @@ export function MistakeNotebook({ initialMistakes }: { initialMistakes: Mistake[
             </div>
 
             {(mistake.explanation || mistake.correction) && (
-              <div className="rounded-md bg-muted/40 p-4 text-sm leading-6 text-muted-foreground">
-                <p className="font-medium text-foreground">Explanation</p>
+              <div className="rounded-2xl border border-primary/15 bg-primary-subtle/40 p-4 text-sm leading-6 text-muted-foreground">
+                <p className="font-bold text-foreground">Explanation</p>
                 <p className="mt-1">{mistake.explanation ?? mistake.correction}</p>
                 {mistake.explanation && mistake.correction ? (
                   <p className="mt-2 text-foreground">Next correction: {mistake.correction}</p>
@@ -262,7 +288,7 @@ export function MistakeNotebook({ initialMistakes }: { initialMistakes: Mistake[
         ))}
 
         {!filtered.length ? (
-          <div className="state-panel rounded-2xl p-6 text-sm text-muted-foreground">
+          <div className="rounded-3xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
             No mistakes match these filters.
           </div>
         ) : null}
@@ -270,7 +296,7 @@ export function MistakeNotebook({ initialMistakes }: { initialMistakes: Mistake[
 
       {message ? (
         <p
-          className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground"
+          className="rounded-xl border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground"
           role="status"
           aria-live="polite"
         >
@@ -292,13 +318,13 @@ function AnswerPanel({
 }) {
   return (
     <div
-      className={`inset-surface rounded-xl border-l-2 p-4 ${tone === "wrong" ? "border-l-destructive" : "border-l-reading"}`}
+      className={`rounded-2xl border p-4 ${tone === "wrong" ? "border-destructive/20 bg-destructive-subtle/40" : "border-success/20 bg-success-subtle/40"}`}
     >
-      <p className="flex items-center gap-2 text-sm font-medium text-foreground">
+      <p className="flex items-center gap-2 text-sm font-bold text-foreground">
         {tone === "wrong" ? (
           <AlertCircle className="h-4 w-4 text-destructive" aria-hidden="true" />
         ) : (
-          <CheckCircle2 className="h-4 w-4 text-primary" aria-hidden="true" />
+          <CheckCircle2 className="h-4 w-4 text-success" aria-hidden="true" />
         )}
         {label}
       </p>
@@ -309,11 +335,19 @@ function AnswerPanel({
 
 function Metric({ label, value }: { label: string; value: number }) {
   return (
-    <div className="border-b border-border/55 p-5 last:border-b-0 sm:border-b-0 sm:border-r sm:last:border-r-0">
-      <p className="text-xs font-medium text-muted-foreground">{label}</p>
-      <p className="mt-1 text-2xl font-bold text-foreground">{value}</p>
+    <div className="flex flex-col-reverse rounded-2xl border border-white/12 bg-white/[0.07] px-4 py-3">
+      <dt className="text-xs font-medium text-white/60">{label}</dt>
+      <dd className="text-2xl font-bold tracking-tight text-white">{value}</dd>
     </div>
   );
+}
+
+function pill(active: boolean) {
+  return `min-h-10 shrink-0 rounded-full border px-4 text-xs font-semibold ${
+    active
+      ? "border-transparent bg-foreground text-background hover:bg-foreground hover:text-background"
+      : "border-border bg-card text-muted-foreground hover:text-foreground"
+  }`;
 }
 
 function formatLabel(value: string) {

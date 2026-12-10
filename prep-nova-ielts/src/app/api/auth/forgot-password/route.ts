@@ -3,6 +3,8 @@ import { isEmailConfigured, sendPasswordResetEmail } from "@/lib/email";
 import { createResetToken } from "@/lib/password";
 import { prisma } from "@/lib/prisma";
 import { getAppUrl } from "@/lib/stripe";
+import { captchaFailed, readCaptchaToken, verifyCaptcha } from "@/lib/captcha";
+import { enforceRateLimits, getClientIp, rateLimits } from "@/lib/rate-limit";
 import { getSafePostAuthPath } from "@/lib/safe-redirect";
 import { forgotPasswordSchema } from "@/lib/validations/auth";
 
@@ -11,8 +13,29 @@ export async function POST(request: Request) {
   const parsed = forgotPasswordSchema.safeParse(body);
 
   if (!parsed.success) {
-    return NextResponse.json({ error: "Enter a valid email address." }, { status: 400 });
+    return NextResponse.json(
+      { error: "Enter a valid email address." },
+      { status: 400 },
+    );
   }
+
+  const limited = await enforceRateLimits([
+    {
+      key: `reset:ip:${getClientIp(request.headers)}`,
+      rule: rateLimits.passwordResetPerIp,
+    },
+    {
+      key: `reset:email:${parsed.data.email}`,
+      rule: rateLimits.passwordResetPerEmail,
+    },
+  ]);
+  if (limited) return limited;
+
+  const captcha = await verifyCaptcha(
+    readCaptchaToken(body),
+    getClientIp(request.headers),
+  );
+  if (!captcha.ok) return captchaFailed();
 
   const callbackUrl = getSafePostAuthPath(
     body && typeof body === "object" && "callbackUrl" in body
@@ -32,7 +55,10 @@ export async function POST(request: Request) {
   let user: { name: string | null } | null;
 
   try {
-    user = await prisma.user.findUnique({ where: { email }, select: { name: true } });
+    user = await prisma.user.findUnique({
+      where: { email },
+      select: { name: true },
+    });
   } catch (error) {
     console.error("Password reset lookup failed", error);
     return NextResponse.json(
@@ -92,7 +118,11 @@ export async function POST(request: Request) {
   });
 }
 
-function createResetPath(email: string, token: string, callbackUrl: string | null) {
+function createResetPath(
+  email: string,
+  token: string,
+  callbackUrl: string | null,
+) {
   const params = new URLSearchParams({ email, token });
   if (callbackUrl) params.set("callbackUrl", callbackUrl);
   return `/reset-password?${params.toString()}`;

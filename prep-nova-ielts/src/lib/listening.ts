@@ -722,6 +722,7 @@ export async function getListeningResult(input: {
           sections: {
             where: { skill: SkillType.LISTENING },
             include: {
+              listeningAudio: true,
               questions: {
                 include: {
                   options: { orderBy: { order: "asc" } },
@@ -766,6 +767,7 @@ export async function getLatestListeningResult(input: {
           sections: {
             where: { skill: SkillType.LISTENING },
             include: {
+              listeningAudio: true,
               questions: {
                 include: {
                   options: { orderBy: { order: "asc" } },

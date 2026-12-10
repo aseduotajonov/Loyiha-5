@@ -73,10 +73,30 @@ export function AppChrome({ children }: AppChromeProps) {
     );
   }
 
-  if (isExamRoute) {
+  // Listening and Reading attempts run full screen like the computer-delivered
+  // IELTS test: no app navigation, only the runner's own "Save & exit".
+  const isFocusedExam =
+    isSingleResourceRoute(pathname, "/tests/listening") ||
+    isSingleResourceRoute(pathname, "/tests/reading");
+
+  if (isFocusedExam) {
     return (
       <LearnerContextProvider>
-        <div className="learner-app relative min-h-svh flex-1">
+        <div className="learner-app pn-force-light relative min-h-svh flex-1 bg-background">
+          <LearnerBackground pathname={pathname} />
+          <div id="main-content" tabIndex={-1} className="relative z-10 min-h-svh">
+            {children}
+          </div>
+        </div>
+      </LearnerContextProvider>
+    );
+  }
+
+  if (isExamRoute) {
+    // Exam screens stay light in dark mode: they mirror the exam interface.
+    return (
+      <LearnerContextProvider>
+        <div className="learner-app pn-force-light relative min-h-svh flex-1 bg-background">
           <LearnerBackground pathname={pathname} />
           <div
             id="main-content"
@@ -91,8 +111,9 @@ export function AppChrome({ children }: AppChromeProps) {
   }
 
   if (isAdminRoute || isTeacherRoute) {
+    // Staff tools keep the light palette until they get their own dark styles.
     return (
-      <div id="main-content" tabIndex={-1} className="flex-1">
+      <div id="main-content" tabIndex={-1} className="pn-force-light flex-1 bg-background">
         {children}
       </div>
     );

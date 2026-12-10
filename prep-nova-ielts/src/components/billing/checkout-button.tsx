@@ -17,6 +17,9 @@ export function CheckoutButton({
   priceLabel,
   intervalLabel = "month",
   recurring = true,
+  providers = ["stripe"],
+  localPriceLabel,
+  prepaidActive = false,
 }: {
   planSlug: "basic" | "premium";
   authenticated: boolean;
@@ -27,7 +30,27 @@ export function CheckoutButton({
   priceLabel: string;
   intervalLabel?: string;
   recurring?: boolean;
+  /** Payment methods offered, in display order. */
+  providers?: ("stripe" | "payme" | "click")[];
+  /** Price in so'm, required for Payme/Click to be offered. */
+  localPriceLabel?: string;
+  /** The current plan was bought with Payme/Click and can be extended. */
+  prepaidActive?: boolean;
 }) {
+  const offeredProviders = providers.filter(
+    (item) => item === "stripe" || Boolean(localPriceLabel),
+  );
+  // A prepaid (Payme/Click) plan is extended by paying again for the same plan.
+  const extendingPrepaid =
+    prepaidActive &&
+    currentPlanSlug === planSlug &&
+    !manageExistingSubscription &&
+    offeredProviders.some((item) => item !== "stripe");
+  const availableProviders = extendingPrepaid
+    ? offeredProviders.filter((item) => item !== "stripe")
+    : offeredProviders;
+  const [provider, setProvider] = useState(availableProviders[0] ?? "stripe");
+  const isLocal = provider !== "stripe";
   const [couponCode, setCouponCode] = useState("");
   const [promoOpen, setPromoOpen] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -37,11 +60,16 @@ export function CheckoutButton({
   // recommends one plan instead of two.
   const actionVariant = contrastOnDark ? "pricingContrast" : "outline";
 
-  if (currentPlanSlug === planSlug || manageExistingSubscription) {
+  if (
+    (currentPlanSlug === planSlug && !extendingPrepaid) ||
+    manageExistingSubscription
+  ) {
     return (
       <Button asChild className="w-full" variant={actionVariant}>
         <Link href="/billing">
-          {manageExistingSubscription ? "Manage or change plan" : "Manage current plan"}
+          {manageExistingSubscription
+            ? "Manage or change plan"
+            : "Manage current plan"}
         </Link>
       </Button>
     );
@@ -50,11 +78,23 @@ export function CheckoutButton({
   if (!checkoutAvailable) {
     return (
       <div className="grid gap-2">
-        <Button type="button" className="w-full" variant={actionVariant} disabled>
+        <Button
+          type="button"
+          className="w-full"
+          variant={actionVariant}
+          disabled
+        >
           Paid checkout unavailable
         </Button>
-        <p className={contrastOnDark ? "text-sm text-white/75" : "text-sm text-muted-foreground"}>
-          You can continue with the Free plan while paid checkout is unavailable.
+        <p
+          className={
+            contrastOnDark
+              ? "text-sm text-white/75"
+              : "text-sm text-muted-foreground"
+          }
+        >
+          You can continue with the Free plan while paid checkout is
+          unavailable.
         </p>
       </div>
     );
@@ -82,7 +122,11 @@ export function CheckoutButton({
         const response = await fetch("/api/billing/checkout", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ planSlug, couponCode: couponCode.trim() || undefined }),
+          body: JSON.stringify({
+            planSlug,
+            provider,
+            couponCode: isLocal ? undefined : couponCode.trim() || undefined,
+          }),
         });
         const body = (await response.json().catch(() => null)) as {
           url?: string;
@@ -96,36 +140,94 @@ export function CheckoutButton({
         window.location.assign(body.url);
       } catch {
         setReviewOpen(false);
-        setMessage("Unable to reach checkout. Check your connection and try again.");
+        setMessage(
+          "Unable to reach checkout. Check your connection and try again.",
+        );
       }
     });
   }
 
+  const providerLabels = {
+    payme: "Payme",
+    click: "Click",
+    stripe: "Card (Stripe)",
+  } as const;
+
   return (
     <div className="grid gap-3">
-      {promoOpen ? (
-      <div className="grid gap-2">
-        <label
-          htmlFor={`promotion-code-${planSlug}`}
-          className={contrastOnDark ? "text-sm font-medium text-white" : "text-sm font-medium"}
+      {availableProviders.length > 1 ? (
+        <div
+          role="radiogroup"
+          aria-label="Payment method"
+          className="grid gap-2"
+          style={{
+            gridTemplateColumns: `repeat(${availableProviders.length}, minmax(0, 1fr))`,
+          }}
         >
-          Promotion code <span className="font-normal opacity-75">(optional)</span>
-        </label>
-        <Input
-          id={`promotion-code-${planSlug}`}
-          value={couponCode}
-          onChange={(event) => setCouponCode(event.target.value.toUpperCase())}
-          placeholder="Enter code"
-          autoComplete="off"
-          maxLength={50}
+          {availableProviders.map((item) => (
+            <button
+              key={item}
+              type="button"
+              role="radio"
+              aria-checked={provider === item}
+              onClick={() => setProvider(item)}
+              className={`rounded-lg border px-2 py-2 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                provider === item
+                  ? contrastOnDark
+                    ? "border-white bg-white text-[#111827]"
+                    : "border-primary bg-primary-subtle text-primary"
+                  : contrastOnDark
+                    ? "border-white/30 text-white/80 hover:border-white/60"
+                    : "border-border text-muted-foreground hover:border-primary/50"
+              }`}
+            >
+              {providerLabels[item]}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      {isLocal && localPriceLabel ? (
+        <p
           className={
             contrastOnDark
-              ? "border-white/40 bg-white text-[#111827] placeholder:text-[#667085] focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#111827]"
-              : undefined
+              ? "text-sm text-white/80"
+              : "text-sm text-muted-foreground"
           }
-          autoFocus
-        />
-      </div>
+        >
+          {localPriceLabel} for 1 {intervalLabel}, paid once. Pay again to
+          extend.
+        </p>
+      ) : null}
+      {promoOpen && !isLocal ? (
+        <div className="grid gap-2">
+          <label
+            htmlFor={`promotion-code-${planSlug}`}
+            className={
+              contrastOnDark
+                ? "text-sm font-medium text-white"
+                : "text-sm font-medium"
+            }
+          >
+            Promotion code{" "}
+            <span className="font-normal opacity-75">(optional)</span>
+          </label>
+          <Input
+            id={`promotion-code-${planSlug}`}
+            value={couponCode}
+            onChange={(event) =>
+              setCouponCode(event.target.value.toUpperCase())
+            }
+            placeholder="Enter code"
+            autoComplete="off"
+            maxLength={50}
+            className={
+              contrastOnDark
+                ? "border-white/40 bg-white text-[#111827] placeholder:text-[#667085] focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#111827]"
+                : undefined
+            }
+            autoFocus
+          />
+        </div>
       ) : null}
       <Button
         type="button"
@@ -140,9 +242,13 @@ export function CheckoutButton({
         ) : (
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
         )}
-        {isPending ? "Opening Stripe Checkout..." : "Review purchase"}
+        {isPending
+          ? `Opening ${providerLabels[provider]}...`
+          : extendingPrepaid
+            ? "Extend by 1 month"
+            : "Review purchase"}
       </Button>
-      {!promoOpen ? (
+      {!promoOpen && !isLocal ? (
         <button
           type="button"
           onClick={() => setPromoOpen(true)}
@@ -155,7 +261,11 @@ export function CheckoutButton({
       ) : null}
       {message ? (
         <p
-          className={contrastOnDark ? "text-sm text-[#fecaca]" : "text-sm text-destructive"}
+          className={
+            contrastOnDark
+              ? "text-sm text-[#fecaca]"
+              : "text-sm text-destructive"
+          }
           role="alert"
         >
           {message}
@@ -164,10 +274,10 @@ export function CheckoutButton({
       <CheckoutReviewDialog
         open={reviewOpen}
         planName={planSlug === "basic" ? "Basic" : "Premium"}
-        priceLabel={priceLabel}
+        priceLabel={isLocal && localPriceLabel ? localPriceLabel : priceLabel}
         intervalLabel={intervalLabel}
-        recurring={recurring}
-        promotionCode={couponCode.trim() || undefined}
+        recurring={isLocal ? false : recurring}
+        promotionCode={isLocal ? undefined : couponCode.trim() || undefined}
         loading={isPending}
         onClose={() => setReviewOpen(false)}
         onConfirm={startCheckout}

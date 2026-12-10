@@ -104,7 +104,6 @@ type ReadingScrollPositions = Record<
 >;
 
 export function ReadingTestRunner({
-  mode,
   preview = false,
   test,
   initialAttemptId,
@@ -191,9 +190,6 @@ export function ReadingTestRunner({
   const markedCount = questions.filter(
     (question) => answers[question.id]?.markedForReview,
   ).length;
-  const progress = questions.length
-    ? (answeredCount / questions.length) * 100
-    : 0;
   const serializedAnswers = useMemo(
     () =>
       Object.fromEntries(
@@ -638,80 +634,73 @@ export function ReadingTestRunner({
   }
 
   return (
-    <div className="min-h-[calc(100svh-4rem)] w-full pb-24 text-foreground xl:pb-0">
-      <header className="sticky top-0 z-40 border-b border-border/70 bg-white/92 shadow-[0_8px_24px_rgba(15,35,70,0.06)] backdrop-blur-xl">
-        <div className="mx-auto grid max-w-[1440px] gap-2 px-4 py-3 sm:px-6">
-          <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <span className="rounded-full bg-primary-subtle px-2.5 py-1 text-xs font-semibold text-primary">
-                {mode === "practice" ? "Practice" : mode}
-              </span>
-              <h1 className="min-w-0 truncate text-base font-semibold">
-                {test.title}
-              </h1>
-            </div>
-            <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
-              <span
-                role="timer"
-                aria-label={`${formatTime(secondsRemaining)} remaining`}
-                className="inline-flex items-center gap-1 font-medium text-foreground"
-              >
-                <PrepNovaIcon name="timer" className="h-4 w-4 text-primary" />
-                {formatTime(secondsRemaining)}
-              </span>
-              <span>
-                Question {safeCurrentIndex + 1} of {questions.length}
-              </span>
-              <span>{answeredCount} answered</span>
+    <div className="min-h-svh w-full text-foreground lg:flex lg:h-svh lg:flex-col lg:overflow-hidden">
+      <header className="sticky top-0 z-40 shrink-0 border-b border-border/70 bg-white/95 shadow-[0_8px_24px_rgba(15,35,70,0.06)] backdrop-blur-xl">
+        <div className="mx-auto grid max-w-[1440px] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 px-4 py-2.5 sm:px-6">
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-muted-foreground">
+              IELTS Reading
+            </p>
+            <h1 className="truncate text-sm font-semibold text-foreground">
+              {test.title}
+            </h1>
+          </div>
+          <span
+            role="timer"
+            aria-label={`${formatTime(secondsRemaining)} remaining`}
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-1.5 text-lg font-bold tabular-nums ${
+              secondsRemaining <= 300
+                ? "bg-destructive/10 text-destructive"
+                : "bg-muted/70 text-foreground"
+            }`}
+          >
+            <PrepNovaIcon name="timer" className="h-4 w-4" />
+            {formatTime(secondsRemaining)}
+            <span className="hidden text-xs font-semibold text-muted-foreground sm:inline">
+              left
+            </span>
+          </span>
+          <div className="flex items-center justify-end gap-2">
+            <span className="hidden text-xs md:inline-flex">
               <AttemptSaveStatus
                 phase={autosave.phase}
                 lastSavedAt={autosave.lastSavedAt}
                 error={autosave.saveError}
                 onRetry={() => void autosave.save({ force: true })}
               />
-              <div
-                className="inline-flex min-h-10 items-center rounded-lg border border-border bg-white p-1"
-                role="group"
-                aria-label="Passage text size"
-              >
-                {[14, 16, 18].map((size) => (
-                  <button
-                    key={size}
-                    type="button"
-                    aria-pressed={passageTextSize === size}
-                    onClick={() => setPassageTextSize(size)}
-                    className={`grid h-8 w-8 place-items-center rounded-md font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                      passageTextSize === size
-                        ? "bg-reading text-white"
-                        : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                    }`}
-                    style={{ fontSize: `${size - 3}px` }}
-                  >
-                    A
-                  </button>
-                ))}
-              </div>
-              <button
-                type="button"
-                onClick={() => requestExit("/tests/reading")}
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-border bg-white px-3 text-xs font-bold text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <PrepNovaIcon
-                  name="save"
-                  className="h-3.5 w-3.5 text-primary"
-                />
-                Save &amp; exit
-              </button>
-            </div>
-          </div>
-          <div
-            className="h-1.5 overflow-hidden rounded-full bg-muted"
-            aria-label="Answered progress"
-          >
+            </span>
             <div
-              className="h-full rounded-full bg-primary"
-              style={{ width: `${progress}%` }}
-            />
+              className="hidden min-h-10 items-center rounded-lg border border-border bg-white p-1 sm:inline-flex"
+              role="group"
+              aria-label="Passage text size"
+            >
+              {[14, 16, 18].map((size) => (
+                <button
+                  key={size}
+                  type="button"
+                  aria-pressed={passageTextSize === size}
+                  aria-label={`Text size ${size}`}
+                  onClick={() => setPassageTextSize(size)}
+                  className={`grid h-8 w-8 place-items-center rounded-md font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                    passageTextSize === size
+                      ? "bg-reading text-white"
+                      : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                  }`}
+                  style={{ fontSize: `${size - 3}px` }}
+                >
+                  A
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => requestExit("/tests/reading")}
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-border bg-white px-3 text-xs font-bold text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <PrepNovaIcon name="save" className="h-3.5 w-3.5 text-primary" />
+              <span className="hidden sm:inline">Save &amp; exit</span>
+              <span className="sm:hidden">Exit</span>
+            </button>
           </div>
         </div>
       </header>
@@ -758,7 +747,7 @@ export function ReadingTestRunner({
 
       <main
         ref={workspaceRef}
-        className="mx-auto grid max-w-[1440px] gap-4 px-4 py-4 sm:px-6 lg:grid-cols-[minmax(0,var(--reading-passage))_12px_minmax(400px,var(--reading-questions))] lg:gap-0"
+        className="mx-auto grid w-full max-w-[1440px] gap-4 px-4 py-4 sm:px-6 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,var(--reading-passage))_12px_minmax(400px,var(--reading-questions))] lg:grid-rows-[minmax(0,1fr)] lg:gap-0 lg:py-3"
         style={
           {
             "--reading-passage": `${passagePanePercent}fr`,
@@ -768,23 +757,23 @@ export function ReadingTestRunner({
       >
         <section
           id="reading-passage-pane"
-          className={`${activePane === "passage" ? "block" : "hidden"} min-w-0 min-h-[68vh] overflow-hidden rounded-[18px] border border-border bg-white shadow-card lg:block lg:rounded-r-none`}
+          className={`${activePane === "passage" ? "flex" : "hidden"} min-h-0 min-w-0 flex-col overflow-hidden rounded-[18px] border border-border bg-white shadow-card lg:flex lg:rounded-r-none`}
         >
-          <div className="border-b border-reading/15 bg-reading-subtle px-4 py-3">
-            <p className="text-sm font-semibold text-foreground">
-              Reading Passage {currentPassage.order}
-            </p>
-            <h2 className="mt-1 text-lg font-semibold text-foreground">
-              {currentPassage.title}
-            </h2>
-          </div>
           <div
             ref={passageScrollRef}
-            className="h-[calc(100vh-250px)] min-h-[460px] overflow-y-auto px-5 py-4"
+            className="h-[calc(100svh-15rem)] min-h-[420px] overflow-y-auto px-5 py-4 lg:h-auto lg:min-h-0 lg:flex-1"
             onScroll={(event) =>
               rememberScrollPosition("passage", event.currentTarget.scrollTop)
             }
           >
+            <header className="mb-4">
+              <p className="text-xs font-bold uppercase tracking-[0.06em] text-reading-strong">
+                Reading Passage {currentPassage.order}
+              </p>
+              <h2 className="mt-1 text-xl font-semibold text-foreground">
+                {currentPassage.title}
+              </h2>
+            </header>
             <article
               ref={passageRef}
               tabIndex={0}
@@ -799,10 +788,13 @@ export function ReadingTestRunner({
               )}
             </article>
           </div>
-          <details className="group border-t border-border bg-white">
+          <details className="group shrink-0 border-t border-border bg-white">
             <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <span className="inline-flex items-center gap-2">
-                <PrepNovaIcon name="edit" className="h-4 w-4 text-reading-strong" />
+                <PrepNovaIcon
+                  name="edit"
+                  className="h-4 w-4 text-reading-strong"
+                />
                 Notes and highlights
               </span>
               <span className="text-xs font-medium text-muted-foreground">
@@ -913,31 +905,35 @@ export function ReadingTestRunner({
 
         <section
           id="reading-questions-pane"
-          className={`${activePane === "questions" ? "block" : "hidden"} min-w-0 min-h-[68vh] overflow-hidden rounded-[18px] border border-border bg-white shadow-card lg:block lg:rounded-l-none`}
+          className={`${activePane === "questions" ? "flex" : "hidden"} min-h-0 min-w-0 flex-col overflow-hidden rounded-[18px] border border-border bg-white shadow-card lg:flex lg:rounded-l-none`}
         >
-          <div className="flex items-center gap-3 border-b border-border bg-white px-4 py-3">
-            <span className="rounded-full bg-reading-subtle px-3 py-1 text-xs font-bold text-reading-strong">
-              Questions{" "}
-              {getQuestionNumber(questions, currentPassageQuestions[0].id)}-
-              {getQuestionNumber(
-                questions,
-                currentPassageQuestions[currentPassageQuestions.length - 1].id,
-              )}
-            </span>
-            <span className="text-sm font-semibold text-foreground">
-              Passage {currentPassage.order}
-            </span>
-          </div>
-          <div className="border-b border-border bg-primary-subtle/55 px-4 py-3 text-sm leading-6 text-foreground">
-            {currentPassage.instructions}
-          </div>
           <div
             ref={questionsScrollRef}
-            className="h-[calc(100vh-250px)] min-h-[460px] overflow-y-auto p-4"
+            className="h-[calc(100svh-15rem)] min-h-[420px] overflow-y-auto p-4 lg:h-auto lg:min-h-0 lg:flex-1"
             onScroll={(event) =>
               rememberScrollPosition("questions", event.currentTarget.scrollTop)
             }
           >
+            <div className="flex items-center gap-3 px-3 pb-1 pt-2">
+              <span className="rounded-full bg-reading-subtle px-3 py-1 text-xs font-bold text-reading-strong">
+                Questions{" "}
+                {getQuestionNumber(questions, currentPassageQuestions[0].id)}-
+                {getQuestionNumber(
+                  questions,
+                  currentPassageQuestions[currentPassageQuestions.length - 1]
+                    .id,
+                )}
+              </span>
+              <span className="text-sm font-semibold text-foreground">
+                Passage {currentPassage.order}
+              </span>
+            </div>
+            {currentPassage.instructions.trim() &&
+            !currentPassage.groups?.length ? (
+              <div className="mx-3 mt-2 rounded-lg bg-primary-subtle/55 px-4 py-3 text-sm leading-6 text-foreground">
+                {currentPassage.instructions}
+              </div>
+            ) : null}
             <fieldset
               disabled={secondsRemaining === 0 || isPending}
               className="border-0 p-0"
@@ -997,51 +993,56 @@ export function ReadingTestRunner({
         </div>
       ) : null}
 
-      <footer className="sticky bottom-0 z-40 border-t border-border bg-white/95 shadow-[0_-8px_24px_rgba(16,24,40,0.06)] backdrop-blur-xl">
-        <QuestionNavigator
-          questions={questions}
-          answers={answers}
-          currentIndex={safeCurrentIndex}
-          onJump={setCurrentIndex}
-        />
-        <div className="mx-auto grid max-w-[1440px] gap-2 px-4 py-3 sm:grid-cols-[auto_1fr_auto_auto] sm:px-6">
-          <Button
-            type="button"
-            variant="outline"
-            disabled={safeCurrentIndex === 0}
-            onClick={() => setCurrentIndex((index) => Math.max(index - 1, 0))}
-          >
-            <PrepNovaIcon name="chevron-right" className="h-4 w-4 rotate-180" />
-            Previous
-          </Button>
-          <Button
-            type="button"
-            variant={currentAnswer.markedForReview ? "secondary" : "outline"}
-            disabled={secondsRemaining === 0 || isPending}
-            onClick={() => toggleReview(currentQuestion.id)}
-            className="sm:w-fit"
-            aria-pressed={currentAnswer.markedForReview}
-          >
-            <PrepNovaIcon name="bookmark" className="h-4 w-4" />
-            Mark for Review
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={safeCurrentIndex === questions.length - 1}
-            onClick={() =>
-              setCurrentIndex((index) =>
-                Math.min(index + 1, questions.length - 1),
-              )
-            }
-          >
-            Next
-            <PrepNovaIcon name="chevron-right" className="h-4 w-4" />
-          </Button>
-          <Button type="button" disabled={isPending} onClick={() => submit()}>
-            <PrepNovaIcon name="check" className="h-4 w-4" />
-            Review &amp; submit
-          </Button>
+      <footer className="sticky bottom-0 z-40 shrink-0 border-t border-border bg-white/95 shadow-[0_-8px_24px_rgba(16,24,40,0.06)] backdrop-blur-xl">
+        <div className="mx-auto max-w-[1440px] lg:flex lg:items-center lg:gap-4 lg:px-6">
+          <QuestionNavigator
+            questions={questions}
+            answers={answers}
+            currentIndex={safeCurrentIndex}
+            onJump={setCurrentIndex}
+          />
+          <div className="mx-auto grid max-w-[1440px] gap-2 px-4 py-3 sm:grid-cols-[auto_1fr_auto_auto] sm:px-6 lg:mx-0 lg:flex lg:shrink-0 lg:px-0 lg:py-2.5">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={safeCurrentIndex === 0}
+              onClick={() => setCurrentIndex((index) => Math.max(index - 1, 0))}
+            >
+              <PrepNovaIcon
+                name="chevron-right"
+                className="h-4 w-4 rotate-180"
+              />
+              Previous
+            </Button>
+            <Button
+              type="button"
+              variant={currentAnswer.markedForReview ? "secondary" : "outline"}
+              disabled={secondsRemaining === 0 || isPending}
+              onClick={() => toggleReview(currentQuestion.id)}
+              className="sm:w-fit"
+              aria-pressed={currentAnswer.markedForReview}
+            >
+              <PrepNovaIcon name="bookmark" className="h-4 w-4" />
+              Mark for Review
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={safeCurrentIndex === questions.length - 1}
+              onClick={() =>
+                setCurrentIndex((index) =>
+                  Math.min(index + 1, questions.length - 1),
+                )
+              }
+            >
+              Next
+              <PrepNovaIcon name="chevron-right" className="h-4 w-4" />
+            </Button>
+            <Button type="button" disabled={isPending} onClick={() => submit()}>
+              <PrepNovaIcon name="check" className="h-4 w-4" />
+              Review &amp; submit
+            </Button>
+          </div>
         </div>
       </footer>
       <SubmissionReviewDialog
@@ -1113,23 +1114,23 @@ function ReadingQuestionGroup({
   );
 
   return (
-    <div className="grid gap-5">
+    <div className="grid gap-8">
       {Object.entries(groupedByType).map(([type, typeQuestions]) => (
-        <div key={type} className="grid gap-3">
-          <div>
-            <p className="text-sm font-semibold text-foreground">
-              Questions {getQuestionNumber(allQuestions, typeQuestions[0].id)}-
+        <div key={type} className="grid gap-4">
+          <header className="grid gap-2">
+            <h3 className="text-base font-bold text-foreground">
+              Questions {getQuestionNumber(allQuestions, typeQuestions[0].id)}–
               {getQuestionNumber(
                 allQuestions,
                 typeQuestions[typeQuestions.length - 1].id,
               )}
-            </p>
-            <p className="text-sm text-muted-foreground">
+            </h3>
+            <p className="rounded-lg border-l-4 border-primary/40 bg-muted/50 px-3 py-2.5 text-sm leading-6 text-muted-foreground">
               {readingQuestionTypeInstructions[type] ??
                 readingQuestionTypeLabels[type] ??
                 type}
             </p>
-          </div>
+          </header>
           <QuestionTypeBlock
             type={type}
             questions={typeQuestions}
@@ -1273,15 +1274,62 @@ function QuestionInput({
     ? question.options.map((option) => ({ id: option.id, text: option.text }))
     : fixedOptions.map((text) => ({ id: text, text }));
 
+  if (!question.options.length && fixedOptions.length) {
+    return (
+      <div
+        role="radiogroup"
+        aria-label={`Question ${questionNumber}: ${question.prompt}`}
+        className={`grid gap-3 rounded-lg border p-3.5 ${current ? "border-primary" : "border-border"}`}
+      >
+        <p className="flex gap-3 text-[0.95rem] leading-6 text-foreground">
+          <span className="grid h-6 min-w-6 shrink-0 place-items-center rounded-md bg-primary-subtle px-1.5 text-xs font-bold text-primary">
+            {questionNumber}
+          </span>
+          <span>{question.prompt}</span>
+        </p>
+        <div className="flex flex-wrap gap-2 pl-9">
+          {fixedOptions.map((choice) => {
+            const selected = answer.value === choice;
+            return (
+              <label
+                key={choice}
+                className={`cursor-pointer rounded-lg border px-3.5 py-1.5 text-sm font-semibold transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring ${
+                  selected
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-border bg-white text-foreground hover:border-primary/40 hover:bg-primary-subtle"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name={question.id}
+                  checked={selected}
+                  className="sr-only"
+                  onChange={() => {
+                    onJump(questionNumber - 1);
+                    onAnswer(question.id, choice, null);
+                  }}
+                />
+                {choice}
+              </label>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
   if (options.length) {
     return (
       <div
         role="group"
         aria-label={`Question ${questionNumber}: ${question.prompt}`}
-        className={`grid gap-2 rounded-md border p-3 ${current ? "border-primary" : "border-border"}`}
+        className={`grid gap-2 rounded-lg border p-3.5 ${current ? "border-primary" : "border-border"}`}
       >
-        <p className="text-sm font-medium text-foreground">
-          {questionNumber}. {question.prompt}
+        <p className="flex gap-3 text-[0.95rem] leading-6 text-foreground">
+          <span className="grid h-6 min-w-6 shrink-0 place-items-center rounded-md bg-primary-subtle px-1.5 text-xs font-bold text-primary">
+            {questionNumber}
+          </span>
+          <span>{question.prompt}</span>
         </p>
         {options.map((option) => {
           const selected =
@@ -1378,7 +1426,7 @@ function QuestionNavigator({
 
   return (
     <nav
-      className="mx-auto flex max-w-[1440px] items-center gap-4 overflow-x-auto border-b border-border/70 px-4 py-2 sm:px-6"
+      className="mx-auto flex max-w-[1440px] items-center gap-4 overflow-x-auto border-b border-border/70 px-4 py-2 sm:px-6 lg:mx-0 lg:min-w-0 lg:flex-1 lg:border-b-0 lg:px-0"
       aria-label="Reading question navigator"
     >
       <span className="shrink-0 text-xs font-bold text-foreground">

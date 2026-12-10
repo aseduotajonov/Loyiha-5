@@ -1,3 +1,4 @@
+import { SPEAKING_ENABLED } from "@/constants/speaking";
 import { MistakeNotebook } from "@/components/learning/mistake-notebook";
 import { StudentShell } from "@/components/student/student-shell";
 import { getLearningMistakes } from "@/lib/mistakes";
@@ -7,12 +8,20 @@ export const dynamic = "force-dynamic";
 
 export default async function MistakesPage() {
   const { session } = await requirePlanEntitlement("mistakeNotebook");
-  const mistakes = await getLearningMistakes(session.user.id);
+  // Speaking mistakes cannot be retried while Speaking is closed; they stay
+  // saved and reappear when it opens.
+  const mistakes = (await getLearningMistakes(session.user.id)).filter(
+    (mistake) => SPEAKING_ENABLED || mistake.skill !== "SPEAKING",
+  );
 
   return (
     <StudentShell
       title="Mistakes"
-      description="Review wrong answers, grammar issues, repeated vocabulary, and weak Speaking responses."
+      description={
+        SPEAKING_ENABLED
+          ? "Review wrong answers, grammar issues, repeated vocabulary, and weak Speaking responses."
+          : "Review wrong answers, grammar issues, and repeated vocabulary."
+      }
     >
       <MistakeNotebook
         initialMistakes={mistakes.map((mistake) => ({

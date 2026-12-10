@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "tsx scripts/dev-stack.ts",
     "dev:web": "next dev --webpack",
+    "postinstall": "prisma generate",
+    "migrate:production": "tsx scripts/migrate-to-production.ts",
     "build": "npm run env:check:production && next build --webpack",
     "start": "next start",
     "lint": "eslint",
@@ -24,7 +26,7 @@
     "perf:audit": "node scripts/perf-audit.mjs",
     "perf:autosave": "tsx scripts/perf-autosave.ts",
     "perf:loaders": "tsx scripts/perf-loaders.ts",
-    "test:unit": "tsx --test src/components/student/dashboard-band-chart.test.tsx src/lib/auth-secret.test.ts src/lib/dashboard-analytics.test.ts src/lib/dashboard-routes.test.ts src/lib/practice-answer-writes.test.ts src/lib/safe-redirect.test.ts src/lib/validations/onboarding.test.ts src/lib/writing-draft-recovery.test.ts src/lib/writing-evaluation.test.ts src/lib/ielts/ielts.test.tsx",
+    "test:unit": "tsx --test src/components/student/dashboard-band-chart.test.tsx src/lib/answer-evidence.test.ts src/lib/article-format.test.ts src/lib/auth-secret.test.ts src/lib/dashboard-analytics.test.ts src/lib/dashboard-routes.test.ts src/lib/production-hardening.test.ts src/lib/practice-answer-writes.test.ts src/lib/safe-redirect.test.ts src/lib/validations/onboarding.test.ts src/lib/writing-draft-recovery.test.ts src/lib/writing-evaluation.test.ts src/lib/ielts/ielts.test.tsx",
     "db:start": "tsx scripts/start-db.ts",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",

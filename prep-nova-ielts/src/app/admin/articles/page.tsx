@@ -1,0 +1,26 @@
+import { AdminArticleManager } from "@/components/admin/admin-article-manager";
+import { AdminPageHeader } from "@/components/admin/admin-page-header";
+import { getAdminArticles } from "@/lib/articles";
+
+export const dynamic = "force-dynamic";
+
+export default async function AdminArticlesPage() {
+  const articles = await getAdminArticles();
+
+  return (
+    <>
+      <AdminPageHeader
+        title="Articles"
+        description="Write, preview and publish IELTS guides and reading pieces for the learner Articles page."
+      />
+      <AdminArticleManager
+        initialArticles={articles.map(({ author, ...article }) => ({
+          ...article,
+          publishedAt: article.publishedAt?.toISOString() ?? null,
+          updatedAt: article.updatedAt.toISOString(),
+          authorName: author?.name ?? null,
+        }))}
+      />
+    </>
+  );
+}

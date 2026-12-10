@@ -1,3 +1,5 @@
+import { SPEAKING_ENABLED } from "@/constants/speaking";
+
 export const disclaimerText =
   "This platform is an independent IELTS preparation tool and is not affiliated with IELTS, British Council, IDP, or Cambridge.";
 
@@ -14,7 +16,9 @@ export const faqs = [
   {
     question: "Does the platform cover all IELTS skills?",
     answer:
-      "PrepNova includes practice for Listening, Reading, Writing, and Speaking. Availability varies by plan and published test content.",
+      SPEAKING_ENABLED
+        ? "PrepNova includes practice for Listening, Reading, Writing, and Speaking. Availability varies by plan and published test content."
+        : "Listening, Reading, and Writing practice is available now, and Speaking practice is coming soon. Availability varies by plan and published test content.",
   },
   {
     question: "What is the difference between Academic and General Training?",
@@ -24,12 +28,12 @@ export const faqs = [
   {
     question: "Are PrepNova band scores official?",
     answer:
-      "No. Listening and Reading practice can be converted from answer keys into approximate bands. Writing and Speaking feedback may include an AI estimate. Certified results come only from an authorized test provider.",
+      `No. Listening and Reading practice can be converted from answer keys into approximate bands. ${SPEAKING_ENABLED ? "Writing and Speaking feedback" : "Writing feedback"} may include an AI estimate. Certified results come only from an authorized test provider.`,
   },
   {
     question: "How does AI feedback work?",
     answer:
-      "AI feedback is designed to help you review writing and speaking responses against IELTS-style criteria. It should support study, not replace teacher judgment.",
+      `AI feedback is designed to help you review ${SPEAKING_ENABLED ? "writing and speaking responses" : "writing responses"} against IELTS-style criteria. It should support study, not replace teacher judgment.`,
   },
   {
     question: "Can teachers use PrepNova IELTS?",
@@ -44,13 +48,17 @@ export const faqs = [
   {
     question: "Which devices are supported?",
     answer:
-      "The learning workspace is responsive across desktop, tablet, and mobile. A keyboard is recommended for Writing, headphones for Listening, and a working microphone for Speaking. Complete multi-skill practice is easiest on desktop.",
+      `The learning workspace is responsive across desktop, tablet, and mobile. A keyboard is recommended for Writing${SPEAKING_ENABLED ? ", headphones for Listening, and a working microphone for Speaking" : " and headphones for Listening"}. Complete multi-skill practice is easiest on desktop.`,
   },
-  {
-    question: "Why does Speaking ask for microphone permission?",
-    answer:
-      "Permission is used only when you choose to record a speaking response. PrepNova provides a device check and visible recording and upload states before a response is evaluated.",
-  },
+  ...(SPEAKING_ENABLED
+    ? [
+        {
+          question: "Why does Speaking ask for microphone permission?",
+          answer:
+            "Permission is used only when you choose to record a speaking response. PrepNova provides a device check and visible recording and upload states before a response is evaluated.",
+        },
+      ]
+    : []),
   {
     question: "How do cancellation and refunds work?",
     answer:

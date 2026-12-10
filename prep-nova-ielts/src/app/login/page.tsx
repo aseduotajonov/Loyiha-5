@@ -2,7 +2,8 @@ import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { LoginForm } from "@/components/auth/login-form";
-import { authOptions } from "@/lib/auth";
+import { GoogleSignIn } from "@/components/auth/google-sign-in";
+import { authOptions, isGoogleAuthEnabled } from "@/lib/auth";
 import { getSafePostAuthPath } from "@/lib/safe-redirect";
 
 export const dynamic = "force-dynamic";
@@ -24,15 +25,28 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   }
 
   return (
-    <AuthShell title="Login" description="Access your PrepNova IELTS workspace.">
+    <AuthShell
+      title="Login"
+      description="Access your PrepNova IELTS workspace."
+    >
+      {isGoogleAuthEnabled() ? (
+        <div className="mb-4">
+          <GoogleSignIn />
+        </div>
+      ) : null}
       <LoginForm />
     </AuthShell>
   );
 }
 
 function toOnboardingUrl(callbackUrl: string | null) {
-  if (callbackUrl === "/onboarding" || callbackUrl?.startsWith("/onboarding?")) {
+  if (
+    callbackUrl === "/onboarding" ||
+    callbackUrl?.startsWith("/onboarding?")
+  ) {
     return callbackUrl;
   }
-  return callbackUrl ? `/onboarding?callbackUrl=${encodeURIComponent(callbackUrl)}` : "/onboarding";
+  return callbackUrl
+    ? `/onboarding?callbackUrl=${encodeURIComponent(callbackUrl)}`
+    : "/onboarding";
 }

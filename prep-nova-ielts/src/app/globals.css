@@ -1,4 +1,8 @@
 @import "tailwindcss";
+@import "./theme-dark.css";
+@import "./learner-surfaces.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
   color-scheme: light;
@@ -184,44 +188,130 @@ button {
   text-wrap: balance;
 }
 
+.pn-hero-canvas {
+  background: #fbfbfd;
+}
+
 .pn-hero-canvas::before {
   position: absolute;
   inset: 0;
+  z-index: -1;
   pointer-events: none;
   content: "";
-  background: radial-gradient(
-    ellipse 58% 31% at 50% 69%,
-    rgba(49, 87, 225, 0.09),
-    rgba(99, 102, 241, 0.025) 50%,
-    transparent 78%
-  );
+  background:
+    radial-gradient(
+      ellipse 40% 50% at 78% 45%,
+      rgba(139, 92, 246, 0.12),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 45% 40% at 20% 10%,
+      rgba(49, 87, 225, 0.1),
+      transparent 70%
+    );
 }
 
-.pn-hero-preview-frame {
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.95),
-    0 28px 78px rgba(39, 57, 108, 0.12),
-    0 10px 28px rgba(39, 57, 108, 0.07),
-    0 2px 6px rgba(39, 57, 108, 0.05);
-}
-
-.pn-hero-preview-frame::before {
+.pn-hero-canvas::after {
   position: absolute;
-  z-index: 2;
-  top: -1px;
-  right: 9%;
-  left: 9%;
-  height: 1px;
+  inset: 0;
+  z-index: -1;
   pointer-events: none;
   content: "";
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(49, 87, 225, 0.24),
-    rgba(255, 255, 255, 0.96),
-    rgba(49, 87, 225, 0.18),
-    transparent
-  );
+  background-image: radial-gradient(rgba(49, 87, 225, 0.16) 1px, transparent 1px);
+  background-size: 24px 24px;
+  mask-image: radial-gradient(ellipse 55% 60% at 75% 45%, #000 20%, transparent 70%);
+  -webkit-mask-image: radial-gradient(ellipse 55% 60% at 75% 45%, #000 20%, transparent 70%);
+}
+
+.pn-hero-gradient-text {
+  color: transparent;
+  background: linear-gradient(100deg, #3157e1 10%, #6366f1 55%, #8b5cf6 95%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+/* Header band for public pages: soft brand glow + dot texture. */
+.pn-page-hero {
+  background: #fbfbfd;
+}
+
+.pn-page-hero::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  content: "";
+  background:
+    radial-gradient(ellipse 45% 60% at 15% 0%, rgba(49, 87, 225, 0.12), transparent 70%),
+    radial-gradient(ellipse 40% 60% at 90% 30%, rgba(139, 92, 246, 0.1), transparent 70%);
+}
+
+.pn-page-hero::after {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  content: "";
+  background-image: radial-gradient(rgba(49, 87, 225, 0.14) 1px, transparent 1px);
+  background-size: 24px 24px;
+  mask-image: radial-gradient(ellipse 60% 80% at 50% 0%, #000 10%, transparent 70%);
+  -webkit-mask-image: radial-gradient(ellipse 60% 80% at 50% 0%, #000 10%, transparent 70%);
+}
+
+.pn-legal a {
+  color: var(--primary);
+  font-weight: 600;
+  text-underline-offset: 3px;
+}
+
+.pn-legal a:hover {
+  text-decoration: underline;
+}
+
+.pn-legal ul {
+  display: grid;
+  gap: 0.5rem;
+  padding-left: 1.25rem;
+  list-style: disc;
+}
+
+@keyframes pn-ring-fill {
+  from {
+    stroke-dashoffset: var(--pn-ring-from);
+  }
+}
+
+.pn-ring-progress {
+  animation: pn-ring-fill 1100ms cubic-bezier(0.22, 1, 0.36, 1) 300ms backwards;
+}
+
+@keyframes pn-bar-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.pn-bar-grow {
+  transform-origin: left;
+  animation: pn-bar-grow 900ms cubic-bezier(0.22, 1, 0.36, 1) 450ms backwards;
+}
+
+@keyframes pn-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+.pn-float {
+  animation: pn-float 5s ease-in-out infinite;
+}
+
+.pn-float--late {
+  animation-delay: -2.5s;
 }
 
 .pn-landing-nav-link {
@@ -248,23 +338,6 @@ button {
   transform: scaleX(1);
 }
 
-@media (max-width: 639px) {
-  .pn-hero-canvas::before {
-    background: radial-gradient(
-      ellipse 86% 24% at 50% 72%,
-      rgba(49, 87, 225, 0.075),
-      transparent 78%
-    );
-  }
-
-  .pn-hero-preview-frame {
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.96),
-      0 20px 54px rgba(39, 57, 108, 0.1),
-      0 5px 16px rgba(39, 57, 108, 0.055);
-  }
-}
-
 @keyframes pn-hero-rise {
   from {
     opacity: 0;
@@ -276,19 +349,7 @@ button {
   }
 }
 
-@keyframes pn-hero-preview-rise {
-  from {
-    opacity: 0;
-    transform: translateY(28px) scale(0.985);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-.pn-hero-enter,
-.pn-hero-preview-enter {
+.pn-hero-enter {
   opacity: 0;
   animation-fill-mode: forwards;
   animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
@@ -313,12 +374,6 @@ button {
 
 .pn-hero-enter--four {
   animation-delay: 250ms;
-}
-
-.pn-hero-preview-enter {
-  animation-name: pn-hero-preview-rise;
-  animation-duration: 720ms;
-  animation-delay: 330ms;
 }
 
 .learner-app {
@@ -2008,8 +2063,7 @@ button {
     scroll-behavior: auto;
   }
 
-  .pn-hero-enter,
-  .pn-hero-preview-enter {
+  .pn-hero-enter {
     opacity: 1;
     animation: none !important;
     transform: none;

@@ -1,17 +1,69 @@
 import type { PDFPageProxy, PDFDocumentProxy } from "pdfjs-dist";
 import { newId, type SourceBlock } from "./model";
 
+// Serverless hosts cap one response at ~4.5 MB, so source PDFs are read in ranges.
+const RANGE_CHUNK_BYTES = 1024 * 1024;
+
 export async function openPdf(url: string) {
   const pdfjs = await import("pdfjs-dist");
   pdfjs.GlobalWorkerOptions.workerSrc = "/ielts-vendor/pdf.worker.min.mjs";
-  return pdfjs.getDocument({
-    url,
+  const options = {
     stopAtErrors: true,
     cMapUrl: "/ielts-vendor/cmaps/",
     cMapPacked: true,
     standardFontDataUrl: "/ielts-vendor/standard_fonts/",
     wasmUrl: "/ielts-vendor/wasm/",
+  };
+
+  const first = await fetchRange(url, 0, RANGE_CHUNK_BYTES);
+  const total = parseContentRangeTotal(first.headers.get("content-range"));
+  const initial = new Uint8Array(await first.arrayBuffer());
+
+  if (first.status !== 206 || !total || total <= initial.length) {
+    return pdfjs.getDocument({ ...options, data: initial }).promise;
+  }
+
+  const transport = new pdfjs.PDFDataRangeTransport(total, initial);
+  transport.requestDataRange = (begin: number, end: number) => {
+    void loadRange(url, begin, end).then(
+      (chunk) => transport.onDataRange(begin, chunk),
+      (error) => console.error("PDF range request failed", error),
+    );
+  };
+  return pdfjs.getDocument({
+    ...options,
+    range: transport,
+    rangeChunkSize: RANGE_CHUNK_BYTES,
   }).promise;
+}
+
+async function fetchRange(url: string, begin: number, end: number) {
+  const response = await fetch(url, {
+    headers: { Range: `bytes=${begin}-${end - 1}` },
+    cache: "no-store",
+  });
+  if (!response.ok)
+    throw new Error(`PDF could not be loaded (${response.status}).`);
+  return response;
+}
+
+async function loadRange(url: string, begin: number, end: number) {
+  let lastError: unknown;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      const response = await fetchRange(url, begin, end);
+      return new Uint8Array(await response.arrayBuffer());
+    } catch (error) {
+      lastError = error;
+      await new Promise((resolve) => setTimeout(resolve, 500 * (attempt + 1)));
+    }
+  }
+  throw lastError;
+}
+
+function parseContentRangeTotal(value: string | null) {
+  const match = value?.match(/\/(\d+)\s*$/);
+  return match ? Number(match[1]) : null;
 }
 export function needsOcr(blocks: Pick<SourceBlock, "text">[]) {
   return (

@@ -55,7 +55,7 @@ export function MockReadinessChecks({
 
   return (
     <section
-      className="glass-panel rounded-[22px] border p-5 sm:p-6"
+      className="surface-card rounded-3xl border p-5 sm:p-6"
       aria-labelledby="mock-readiness-title"
     >
       <div className="flex items-start justify-between gap-4">

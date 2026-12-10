@@ -43,7 +43,7 @@ export function Footer() {
               title="Platform"
               links={[
                 ["How It Works", "/#how-it-works"],
-                ["AI Features", "/#ai-features"],
+                ["AI Features", "/features"],
                 ["Pricing", "/pricing"],
                 ["All Tests", "/tests"],
               ]}

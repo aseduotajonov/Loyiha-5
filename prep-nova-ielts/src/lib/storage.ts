@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 
-type UploadFolder = "listening" | "speaking" | "writing";
+type UploadFolder = "articles" | "listening" | "speaking" | "writing";
 
 export class StorageConfigurationError extends Error {
   constructor(message: string) {
@@ -11,29 +11,51 @@ export class StorageConfigurationError extends Error {
   }
 }
 
-export async function storeUpload(file: File, folder: UploadFolder, fallbackExtension: string) {
+export async function storeUpload(
+  file: File,
+  folder: UploadFolder,
+  fallbackExtension: string,
+) {
   // Never derive a public filename from the client-supplied name. A file can claim an
   // allowed MIME type while using an executable extension such as `.html`.
-  const extension = getSafeUploadExtension(folder, file.type, fallbackExtension);
+  const extension = getSafeUploadExtension(
+    folder,
+    file.type,
+    fallbackExtension,
+  );
   const objectPath = `${folder}/${randomUUID()}${extension}`;
   const bytes = Buffer.from(await file.arrayBuffer());
   const provider = process.env.STORAGE_PROVIDER?.toLowerCase() || "local";
 
   if (provider === "supabase") {
-    return uploadToSupabase(bytes, objectPath, file.type || "application/octet-stream");
+    return uploadToSupabase(
+      bytes,
+      objectPath,
+      file.type || "application/octet-stream",
+    );
   }
 
   if (provider !== "local") {
-    throw new StorageConfigurationError(`Unsupported storage provider: ${provider}.`);
+    throw new StorageConfigurationError(
+      `Unsupported storage provider: ${provider}.`,
+    );
   }
 
-  if (process.env.NODE_ENV === "production" && process.env.ALLOW_LOCAL_STORAGE !== "true") {
+  if (
+    process.env.NODE_ENV === "production" &&
+    process.env.ALLOW_LOCAL_STORAGE !== "true"
+  ) {
     throw new StorageConfigurationError(
       "Durable storage is required in production. Configure STORAGE_PROVIDER=supabase.",
     );
   }
 
-  const target = path.join(process.cwd(), "public", "uploads", ...objectPath.split("/"));
+  const target = path.join(
+    process.cwd(),
+    "public",
+    "uploads",
+    ...objectPath.split("/"),
+  );
   await mkdir(path.dirname(target), { recursive: true });
   await writeFile(target, bytes);
   return `/uploads/${objectPath}`;
@@ -50,12 +72,18 @@ export function getSafeUploadExtension(
 
   const safeFallback = fallbackExtension.toLowerCase();
   if (!/^\.[a-z0-9]{1,8}$/.test(safeFallback)) {
-    throw new StorageConfigurationError("The upload fallback extension is invalid.");
+    throw new StorageConfigurationError(
+      "The upload fallback extension is invalid.",
+    );
   }
   return safeFallback;
 }
 
-async function uploadToSupabase(bytes: Buffer, objectPath: string, contentType: string) {
+async function uploadToSupabase(
+  bytes: Buffer,
+  objectPath: string,
+  contentType: string,
+) {
   const baseUrl = process.env.SUPABASE_URL?.replace(/\/$/, "");
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   const bucket = process.env.SUPABASE_STORAGE_BUCKET || "prepnova-uploads";
@@ -86,13 +114,20 @@ async function uploadToSupabase(bytes: Buffer, objectPath: string, contentType: 
 
   if (!response.ok) {
     const detail = await response.text().catch(() => "");
-    throw new Error(`Storage upload failed (${response.status}): ${detail.slice(0, 300)}`);
+    throw new Error(
+      `Storage upload failed (${response.status}): ${detail.slice(0, 300)}`,
+    );
   }
 
   return `${baseUrl}/storage/v1/object/public/${encodeURIComponent(bucket)}/${encodedPath}`;
 }
 
 const uploadExtensions: Record<UploadFolder, Record<string, string>> = {
+  articles: {
+    "image/jpeg": ".jpg",
+    "image/png": ".png",
+    "image/webp": ".webp",
+  },
   writing: {
     "image/jpeg": ".jpg",
     "image/png": ".png",
