@@ -85,7 +85,6 @@ type AudioPlaybackState =
   | "ended"
   | "error";
 
-
 export function ListeningTestRunner({
   preview = false,
   test,
@@ -103,6 +102,7 @@ export function ListeningTestRunner({
   const pendingAudioPositionRef = useRef(0);
   const audioPlayRequestRef = useRef(0);
   const submitInFlightRef = useRef(false);
+  const questionsScrollRef = useRef<HTMLDivElement>(null);
   const saveTimer = useRef<number | null>(null);
   const [answers, setAnswers] = useState(initialAnswers);
   const [currentIndex, setCurrentIndex] = useState(initialCurrentQuestionIndex);
@@ -128,9 +128,7 @@ export function ListeningTestRunner({
     () =>
       test.parts.flatMap((part) => {
         const partNumberMatch =
-          test.parts.length === 1
-            ? part.title.match(/^Part\s+(\d+)\b/i)
-            : null;
+          test.parts.length === 1 ? part.title.match(/^Part\s+(\d+)\b/i) : null;
         const displayPartOrder = partNumberMatch
           ? Number(partNumberMatch[1])
           : part.order;
@@ -164,6 +162,12 @@ export function ListeningTestRunner({
   const answeredCount = questions.filter((question) =>
     isAnswered(answers[question.id]),
   ).length;
+  const currentPartOrder = currentQuestion?.partOrder;
+
+  useEffect(() => {
+    // The questions pane scrolls on its own; a new part starts at its top.
+    if (questionsScrollRef.current) questionsScrollRef.current.scrollTop = 0;
+  }, [currentPartOrder]);
   const markedCount = questions.filter(
     (question) => answers[question.id]?.markedForReview,
   ).length;
@@ -584,8 +588,8 @@ export function ListeningTestRunner({
   }
 
   return (
-    <div className="min-h-[calc(100svh-4rem)] w-full pb-20 text-foreground xl:pb-0">
-      <header className="sticky top-0 z-40 border-b border-border/70 bg-white/95 shadow-[0_8px_24px_rgba(15,35,70,0.06)] backdrop-blur-xl">
+    <div className="min-h-svh w-full text-foreground lg:flex lg:h-svh lg:flex-col lg:overflow-hidden">
+      <header className="sticky top-0 z-40 shrink-0 border-b border-border/70 bg-white/95 shadow-[0_8px_24px_rgba(15,35,70,0.06)] backdrop-blur-xl">
         <div className="mx-auto grid max-w-[1440px] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 px-4 py-2.5 sm:px-6">
           <div className="min-w-0">
             <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-muted-foreground">
@@ -632,8 +636,8 @@ export function ListeningTestRunner({
         </div>
       </header>
 
-      <main className="mx-auto grid max-w-6xl gap-4 px-4 py-4 sm:px-6 sm:py-5">
-        <div className="grid min-w-0 gap-4">
+      <main className="mx-auto grid w-full max-w-6xl gap-4 px-4 py-4 sm:px-6 sm:py-5 lg:min-h-0 lg:flex-1 lg:py-3">
+        <div className="grid min-w-0 gap-4 lg:min-h-0 lg:grid-rows-[auto_minmax(0,1fr)] lg:gap-3">
           <ListeningAudioCard
             partOrder={currentQuestion.partOrder}
             audioTitle={currentQuestion.audio?.title}
@@ -655,94 +659,84 @@ export function ListeningTestRunner({
             onEnded={handleAudioEnded}
           />
 
-          <section className="overflow-hidden rounded-[18px] border border-border bg-white shadow-card">
-            <div className="flex flex-wrap items-center gap-3 border-b border-border bg-white px-5 py-3">
-              <span className="rounded-full bg-listening-subtle px-3 py-1 text-xs font-bold text-listening-strong">
-                Part {currentQuestion.partOrder}
-              </span>
-              <p className="text-sm font-semibold text-foreground">
-                Answer the questions below
-              </p>
-            </div>
-            {currentQuestion.instructions.trim() &&
-            !test.parts.find((part) => part.id === currentQuestion.partId)
-              ?.groups?.length ? (
-              <div className="border-b border-border bg-primary-subtle/55 px-5 py-3 text-sm leading-6 text-foreground">
-                {currentQuestion.instructions}
-              </div>
-            ) : null}
-            <fieldset
-              disabled={secondsRemaining === 0 || isPending}
-              className="border-0 p-0"
+          <section className="flex min-h-0 flex-col overflow-hidden rounded-[18px] border border-border bg-white shadow-card">
+            <div
+              ref={questionsScrollRef}
+              className="lg:min-h-0 lg:flex-1 lg:overflow-y-auto"
             >
-              <legend className="sr-only">
-                Part {currentQuestion.partOrder} answer controls
-              </legend>
-              {test.parts.find((part) => part.id === currentQuestion.partId)
+              <div className="flex flex-wrap items-center gap-3 border-b border-border bg-white px-5 py-3">
+                <span className="rounded-full bg-listening-subtle px-3 py-1 text-xs font-bold text-listening-strong">
+                  Part {currentQuestion.partOrder}
+                </span>
+                <p className="text-sm font-semibold text-foreground">
+                  Answer the questions below
+                </p>
+              </div>
+              {currentQuestion.instructions.trim() &&
+              !test.parts.find((part) => part.id === currentQuestion.partId)
                 ?.groups?.length ? (
-                <div className="space-y-4 p-3">
-                  {(
-                    test.parts.find(
-                      (part) => part.id === currentQuestion.partId,
-                    )?.groups ?? []
-                  ).map((group) => (
-                    <GroupRenderer
-                      key={group.id}
-                      group={group}
-                      questions={currentPartQuestions.map((q) => ({
-                        id: q.id,
-                        prompt: q.prompt,
-                        groupId: q.authored?.groupId ?? "",
-                        number: q.authored?.number ?? q.order,
-                        options: q.authored?.options ?? [],
-                      }))}
-                      values={Object.fromEntries(
-                        Object.entries(answers).map(([id, answer]) => [
-                          id,
-                          answer.value,
-                        ]),
-                      )}
-                      onChange={(id, value) => setAnswer(id, value, null)}
-                      onFocus={(id) =>
-                        setCurrentIndex(questions.findIndex((q) => q.id === id))
-                      }
-                    />
-                  ))}
+                <div className="border-b border-border bg-primary-subtle/55 px-5 py-3 text-sm leading-6 text-foreground">
+                  {currentQuestion.instructions}
                 </div>
-              ) : (
-                <ListeningQuestionGroup
-                  questions={currentPartQuestions}
-                  allQuestions={questions}
-                  answers={answers}
-                  currentIndex={safeCurrentIndex}
-                  onAnswer={setAnswer}
-                  onJump={setCurrentIndex}
-                />
-              )}
-            </fieldset>
+              ) : null}
+              <fieldset
+                disabled={secondsRemaining === 0 || isPending}
+                className="border-0 p-0"
+              >
+                <legend className="sr-only">
+                  Part {currentQuestion.partOrder} answer controls
+                </legend>
+                {test.parts.find((part) => part.id === currentQuestion.partId)
+                  ?.groups?.length ? (
+                  <div className="space-y-4 p-3">
+                    {(
+                      test.parts.find(
+                        (part) => part.id === currentQuestion.partId,
+                      )?.groups ?? []
+                    ).map((group) => (
+                      <GroupRenderer
+                        key={group.id}
+                        group={group}
+                        questions={currentPartQuestions.map((q) => ({
+                          id: q.id,
+                          prompt: q.prompt,
+                          groupId: q.authored?.groupId ?? "",
+                          number: q.authored?.number ?? q.order,
+                          options: q.authored?.options ?? [],
+                        }))}
+                        values={Object.fromEntries(
+                          Object.entries(answers).map(([id, answer]) => [
+                            id,
+                            answer.value,
+                          ]),
+                        )}
+                        onChange={(id, value) => setAnswer(id, value, null)}
+                        onFocus={(id) =>
+                          setCurrentIndex(
+                            questions.findIndex((q) => q.id === id),
+                          )
+                        }
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <ListeningQuestionGroup
+                    questions={currentPartQuestions}
+                    allQuestions={questions}
+                    answers={answers}
+                    currentIndex={safeCurrentIndex}
+                    onAnswer={setAnswer}
+                    onJump={setCurrentIndex}
+                  />
+                )}
+              </fieldset>
+            </div>
           </section>
         </div>
-
-        <details className="group rounded-[16px] border border-border bg-white shadow-card">
-          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            Question overview
-            <span className="font-normal text-muted-foreground">
-              {answeredCount}/{questions.length} answered · {markedCount} marked
-            </span>
-          </summary>
-          <div className="border-t border-border p-4">
-            <QuestionNavigator
-              questions={questions}
-              answers={answers}
-              currentIndex={safeCurrentIndex}
-              onJump={setCurrentIndex}
-            />
-          </div>
-        </details>
       </main>
 
       {error ? (
-        <div className="mx-auto max-w-7xl px-4 pb-3 sm:px-6 lg:px-8">
+        <div className="mx-auto w-full max-w-7xl shrink-0 px-4 pb-3 sm:px-6 lg:px-8">
           <div
             role="alert"
             className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive"
@@ -752,45 +746,59 @@ export function ListeningTestRunner({
         </div>
       ) : null}
 
-      <footer className="sticky bottom-0 z-40 border-t border-border bg-white/95 shadow-[0_-8px_24px_rgba(16,24,40,0.06)] backdrop-blur-xl">
-        <div className="mx-auto grid max-w-7xl gap-2 px-4 py-3 sm:grid-cols-[auto_1fr_auto_auto] sm:px-6 lg:px-8">
-          <Button
-            type="button"
-            variant="outline"
-            disabled={safeCurrentIndex === 0}
-            onClick={() => setCurrentIndex((index) => Math.max(index - 1, 0))}
-          >
-            <PrepNovaIcon name="chevron-right" className="h-4 w-4 rotate-180" />
-            Previous
-          </Button>
-          <Button
-            type="button"
-            variant={currentAnswer.markedForReview ? "secondary" : "outline"}
-            disabled={secondsRemaining === 0 || isPending}
-            onClick={() => toggleReview(currentQuestion.id)}
-            className="sm:w-fit"
-            aria-pressed={currentAnswer.markedForReview}
-          >
-            <PrepNovaIcon name="bookmark" className="h-4 w-4" />
-            Mark for Review
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={safeCurrentIndex === questions.length - 1}
-            onClick={() =>
-              setCurrentIndex((index) =>
-                Math.min(index + 1, questions.length - 1),
-              )
-            }
-          >
-            Next
-            <PrepNovaIcon name="chevron-right" className="h-4 w-4" />
-          </Button>
-          <Button type="button" disabled={isPending} onClick={() => submit()}>
-            <PrepNovaIcon name="check" className="h-4 w-4" />
-            Review &amp; submit
-          </Button>
+      <footer className="sticky bottom-0 z-40 shrink-0 border-t border-border bg-white/95 shadow-[0_-8px_24px_rgba(16,24,40,0.06)] backdrop-blur-xl">
+        <div className="mx-auto max-w-[1440px] lg:flex lg:items-center lg:gap-4 lg:px-6">
+          <QuestionNavigator
+            questions={questions}
+            answers={answers}
+            currentIndex={safeCurrentIndex}
+            onJump={setCurrentIndex}
+          />
+          <div className="mx-auto grid max-w-[1440px] grid-cols-[auto_auto_auto_1fr] gap-2 px-4 py-2.5 sm:grid-cols-[auto_1fr_auto_auto] sm:px-6 sm:py-3 lg:mx-0 lg:flex lg:shrink-0 lg:px-0 lg:py-2.5">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={safeCurrentIndex === 0}
+              onClick={() => setCurrentIndex((index) => Math.max(index - 1, 0))}
+              aria-label="Previous question"
+            >
+              <PrepNovaIcon
+                name="chevron-right"
+                className="h-4 w-4 rotate-180"
+              />
+              <span className="hidden sm:inline">Previous</span>
+            </Button>
+            <Button
+              type="button"
+              variant={currentAnswer.markedForReview ? "secondary" : "outline"}
+              disabled={secondsRemaining === 0 || isPending}
+              onClick={() => toggleReview(currentQuestion.id)}
+              className="sm:w-fit"
+              aria-pressed={currentAnswer.markedForReview}
+              aria-label="Mark for review"
+            >
+              <PrepNovaIcon name="bookmark" className="h-4 w-4" />
+              <span className="hidden sm:inline">Mark for Review</span>
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={safeCurrentIndex === questions.length - 1}
+              onClick={() =>
+                setCurrentIndex((index) =>
+                  Math.min(index + 1, questions.length - 1),
+                )
+              }
+              aria-label="Next question"
+            >
+              <span className="hidden sm:inline">Next</span>
+              <PrepNovaIcon name="chevron-right" className="h-4 w-4" />
+            </Button>
+            <Button type="button" disabled={isPending} onClick={() => submit()}>
+              <PrepNovaIcon name="check" className="h-4 w-4" />
+              Review &amp; submit
+            </Button>
+          </div>
         </div>
       </footer>
       <SubmissionReviewDialog
@@ -922,7 +930,8 @@ function ListeningAudioCard({
       />
 
       <h2 id="listening-audio-title" className="sr-only">
-        {audioTitle && new RegExp(`^Part\\s+${partOrder}\\b`, "i").test(audioTitle)
+        {audioTitle &&
+        new RegExp(`^Part\\s+${partOrder}\\b`, "i").test(audioTitle)
           ? audioTitle
           : `Part ${partOrder} recording`}
       </h2>
@@ -938,7 +947,11 @@ function ListeningAudioCard({
           ) : (
             <PrepNovaIcon name="play" className="h-4 w-4" />
           )}
-          {playbackActive ? "Pause" : started ? "Resume" : `Play Part ${partOrder}`}
+          {playbackActive
+            ? "Pause"
+            : started
+              ? "Resume"
+              : `Play Part ${partOrder}`}
         </Button>
         <input
           type="range"
@@ -1287,75 +1300,115 @@ function QuestionNavigator({
     },
     {},
   );
+  const navRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    // Keep the current question's number in view when the bar scrolls.
+    const nav = navRef.current;
+    const current = nav?.querySelector<HTMLElement>('[aria-current="step"]');
+    if (!nav || !current) return;
+    const left = current.offsetLeft - nav.offsetLeft;
+    if (
+      left < nav.scrollLeft ||
+      left + current.offsetWidth > nav.scrollLeft + nav.clientWidth
+    ) {
+      nav.scrollLeft = Math.max(0, left - 96);
+    }
+  }, [currentIndex]);
 
   return (
-    <aside className="h-fit bg-white">
-      <div className="mb-4">
-        <p className="font-semibold text-foreground">Question Navigator</p>
-        <p className="text-sm text-muted-foreground">
-          Jump, review, and track status.
-        </p>
-      </div>
-      <div className="grid gap-4">
-        {Object.entries(grouped).map(([part, partQuestions]) => (
-          <div key={part} className="grid gap-2">
-            <p className="text-xs font-semibold uppercase tracking-normal text-muted-foreground">
-              Part {part}
-            </p>
-            <div className="grid grid-cols-5 gap-2">
-              {partQuestions.map((question) => {
-                const index = questions.findIndex(
-                  (item) => item.id === question.id,
-                );
-                const answer = answers[question.id];
-                const current = index === currentIndex;
-                const answered = isAnswered(answer);
-                const reviewed = Boolean(answer?.markedForReview);
+    <nav
+      ref={navRef}
+      className="mx-auto flex max-w-[1440px] items-center gap-4 overflow-x-auto border-b border-border/70 px-4 py-2 sm:px-6 lg:mx-0 lg:min-w-0 lg:flex-1 lg:border-b-0 lg:px-0"
+      aria-label="Listening question navigator"
+    >
+      <span className="shrink-0 text-xs font-bold text-foreground">
+        Questions
+      </span>
+      <div className="flex min-w-max shrink-0 items-center gap-2">
+        {Object.entries(grouped).map(([part, partQuestions]) => {
+          // Like CD IELTS: only the current part lists its numbers; the
+          // others collapse to a progress chip that opens the part.
+          const open = partQuestions.some(
+            (question) => question.id === questions[currentIndex]?.id,
+          );
+          if (!open) {
+            const done = partQuestions.filter((question) =>
+              isAnswered(answers[question.id]),
+            ).length;
+            const first = questions.findIndex(
+              (item) => item.id === partQuestions[0]?.id,
+            );
+            return (
+              <button
+                key={part}
+                type="button"
+                onClick={() => onJump(first)}
+                className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-border bg-white px-2.5 text-xs font-bold text-foreground transition hover:bg-muted"
+                aria-label={`Part ${part}, ${done} of ${partQuestions.length} answered`}
+              >
+                Part {part}
+                <span className="font-semibold text-muted-foreground">
+                  {done}/{partQuestions.length}
+                </span>
+              </button>
+            );
+          }
+          return (
+            <div
+              key={part}
+              className="flex shrink-0 items-center gap-1.5 rounded-lg bg-muted/50 px-2 py-1"
+            >
+              <span className="mr-1 whitespace-nowrap text-xs font-bold text-foreground">
+                Part {part}
+              </span>
+              <div className="flex items-center gap-1.5">
+                {partQuestions.map((question) => {
+                  const index = questions.findIndex(
+                    (item) => item.id === question.id,
+                  );
+                  const answer = answers[question.id];
+                  const current = index === currentIndex;
+                  const answered = isAnswered(answer);
+                  const reviewed = Boolean(answer?.markedForReview);
 
-                return (
-                  <button
-                    key={question.id}
-                    type="button"
-                    className={[
-                      "relative h-9 rounded-md border text-sm font-medium transition",
-                      current
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : answered
-                          ? "border-primary/30 bg-secondary text-secondary-foreground"
-                          : "border-border bg-white text-muted-foreground hover:bg-muted",
-                      reviewed ? "ring-2 ring-primary/30" : "",
-                    ].join(" ")}
-                    onClick={() => onJump(index)}
-                    aria-label={`Question ${index + 1}, ${current ? "current, " : ""}${answered ? "answered" : "unanswered"}${reviewed ? ", marked for review" : ""}`}
-                    aria-current={current ? "step" : undefined}
-                  >
-                    {index + 1}
-                    {answered ? (
-                      <PrepNovaIcon
-                        name="check"
-                        className="absolute -right-1 -top-1 h-3.5 w-3.5 rounded-full bg-white text-primary"
-                      />
-                    ) : null}
-                  </button>
-                );
-              })}
+                  return (
+                    <button
+                      key={question.id}
+                      type="button"
+                      className={[
+                        "relative grid h-8 w-8 shrink-0 place-items-center rounded-md border text-xs font-bold transition",
+                        current
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : answered
+                            ? "border-primary/30 bg-secondary text-secondary-foreground"
+                            : "border-border bg-white text-muted-foreground hover:bg-muted",
+                        reviewed ? "ring-2 ring-primary/30" : "",
+                      ].join(" ")}
+                      onClick={() => onJump(index)}
+                      aria-label={`Question ${index + 1}, ${current ? "current, " : ""}${answered ? "answered" : "unanswered"}${reviewed ? ", marked for review" : ""}`}
+                      aria-current={current ? "step" : undefined}
+                    >
+                      {index + 1}
+                      {answered ? (
+                        <PrepNovaIcon
+                          name="check"
+                          className="absolute -right-1 -top-1 h-3 w-3 rounded-full bg-white text-primary"
+                        />
+                      ) : null}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
-      <div className="mt-4 grid gap-2 text-xs text-muted-foreground">
-        <span className="inline-flex items-center gap-2">
-          <span className="h-3 w-3 rounded-sm bg-primary" /> Current
-        </span>
-        <span className="inline-flex items-center gap-2">
-          <span className="h-3 w-3 rounded-sm bg-secondary" /> Answered
-        </span>
-        <span className="inline-flex items-center gap-2">
-          <span className="h-3 w-3 rounded-sm border border-primary ring-2 ring-primary/30" />{" "}
-          Marked
-        </span>
-      </div>
-    </aside>
+      <span className="sr-only">
+        Filled buttons are answered; outlined buttons marked with a ring are
+        saved for review.
+      </span>
+    </nav>
   );
 }
 
