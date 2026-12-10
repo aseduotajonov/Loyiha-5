@@ -153,6 +153,20 @@ html.dark :is(.from-white):not(.pn-force-light *):not([class*="dark:to-"]):not([
   --tw-gradient-from: var(--card);
 }
 
+/*
+ * Modal scrims are written as `bg-foreground/NN`; in dark mode foreground is
+ * near-white, which would wash the page out instead of dimming it.
+ */
+html.dark :is(.bg-foreground\/20, .bg-foreground\/35, .bg-foreground\/45, .bg-foreground\/70):not(.pn-force-light *) {
+  background-color: rgba(2, 5, 16, 0.68);
+}
+
+/* Pale hover fills would sit behind remapped (light) text. */
+html.dark :is(.hover\:bg-\[\#eef2ff\], .hover\:bg-\[\#eee\], .hover\:bg-slate-50, .hover\:bg-slate-100):hover:not(.pn-force-light *):not(.pn-force-light):not([class*="dark:hover:bg-"]):not([class*="dark:bg-white"]) {
+  background-color: var(--accent);
+  color: var(--foreground);
+}
+
 /* Brand navy blocks need a visible edge against the dark page. */
 html.dark :is(.bg-\[\#0d1530\], .bg-\[\#101828\]):not(.pn-force-light *):not([class*="dark:bg-"]) {
   background-color: #121a3a;

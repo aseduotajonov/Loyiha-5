@@ -239,7 +239,7 @@ export function StudyPlanManager({
             ) : (
               <Button asChild className="w-fit">
                 <Link href="/pricing?required=aiStudyPlan">
-                  Upgrade for AI study plans
+                  Upgrade for study plans
                 </Link>
               </Button>
             )}

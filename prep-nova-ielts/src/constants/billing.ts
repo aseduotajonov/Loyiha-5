@@ -4,6 +4,10 @@ export type PlanEntitlements = {
   practiceTestsMonthly: number | null;
   miniMocksMonthly: number | null;
   writingAiMonthly: number;
+  /** Writing AI checks allowed per rolling LIMIT_WINDOW_DAYS window; null = no extra cap. */
+  writingAiPerWindow: number | null;
+  /** Days between two bank-built full mocks; null = no wait. */
+  fullMockEveryDays: number | null;
   speakingAiMonthly: number;
   basicDashboard: boolean;
   progressTracking: boolean;
@@ -14,6 +18,12 @@ export type PlanEntitlements = {
   aiStudyPlan: boolean;
   downloadableReports: boolean;
 };
+
+/**
+ * Rolling window for the short-term caps: two Writing AI checks (one full
+ * Writing mock: Task 1 + Task 2) and one full mock every three days.
+ */
+export const LIMIT_WINDOW_DAYS = 3;
 
 export type BooleanEntitlement = {
   [Key in keyof PlanEntitlements]: PlanEntitlements[Key] extends boolean ? Key : never;
@@ -40,14 +50,17 @@ export const planCatalog: Record<
     features: [
       "3 practice tests per month",
       "1 mini mock per month",
-      "3 Writing AI checks per month",
+      "1 full mock every 3 days",
+      "2 Writing AI checks every 3 days",
       "3 Speaking practices per month",
       "Basic dashboard",
     ],
     entitlements: {
       practiceTestsMonthly: 3,
       miniMocksMonthly: 1,
-      writingAiMonthly: 3,
+      writingAiMonthly: 20,
+      writingAiPerWindow: 2,
+      fullMockEveryDays: 3,
       speakingAiMonthly: 3,
       basicDashboard: true,
       progressTracking: false,
@@ -69,7 +82,8 @@ export const planCatalog: Record<
     features: [
       "20 practice tests per month",
       "3 mini mocks per month",
-      "20 Writing AI checks per month",
+      "1 full mock every 3 days",
+      "2 Writing AI checks every 3 days (20 per month)",
       "20 Speaking practices per month",
       "Progress tracking",
       "Mistake and vocabulary notebooks",
@@ -78,6 +92,8 @@ export const planCatalog: Record<
       practiceTestsMonthly: 20,
       miniMocksMonthly: 3,
       writingAiMonthly: 20,
+      writingAiPerWindow: 2,
+      fullMockEveryDays: 3,
       speakingAiMonthly: 20,
       basicDashboard: true,
       progressTracking: true,
@@ -101,13 +117,15 @@ export const planCatalog: Record<
       "100 Writing AI checks per month",
       "100 Speaking practices per month",
       "Advanced analytics",
-      "AI study plan",
+      "Personal study plan",
       "Downloadable progress reports",
     ],
     entitlements: {
       practiceTestsMonthly: null,
       miniMocksMonthly: null,
       writingAiMonthly: 100,
+      writingAiPerWindow: null,
+      fullMockEveryDays: null,
       speakingAiMonthly: 100,
       basicDashboard: true,
       progressTracking: true,

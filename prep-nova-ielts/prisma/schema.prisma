@@ -33,6 +33,7 @@ model User {
   articles            Article[]            @relation("ArticleAuthor")
   notifications       Notification[]
   couponRedemptions   CouponRedemption[]
+  fullMockRuns        FullMockRun[]
   createdAt           DateTime             @default(now())
   updatedAt           DateTime             @updatedAt
 }
@@ -134,28 +135,28 @@ model Subscription {
 }
 
 model Payment {
-  id                String        @id @default(cuid())
+  id                String                @id @default(cuid())
   userId            String
   planId            String?
   subscriptionId    String?
   amountCents       Int
-  currency          String        @default("USD")
-  status            PaymentStatus @default(PENDING)
+  currency          String                @default("USD")
+  status            PaymentStatus         @default(PENDING)
   provider          String?
-  providerPaymentId String?       @unique
-  providerInvoiceId String?       @unique
-  checkoutSessionId String?       @unique
+  providerPaymentId String?               @unique
+  providerInvoiceId String?               @unique
+  checkoutSessionId String?               @unique
   receiptUrl        String?
-  failureMessage    String?       @db.Text
+  failureMessage    String?               @db.Text
   paidAt            DateTime?
   refundedAt        DateTime?
   metadata          Json?
-  user              User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  plan              Plan?         @relation(fields: [planId], references: [id], onDelete: SetNull)
-  subscription      Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  user              User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan              Plan?                 @relation(fields: [planId], references: [id], onDelete: SetNull)
+  subscription      Subscription?         @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
   transactions      ProviderTransaction[]
-  createdAt         DateTime      @default(now())
-  updatedAt         DateTime      @updatedAt
+  createdAt         DateTime              @default(now())
+  updatedAt         DateTime              @updatedAt
 
   @@index([userId, createdAt])
   @@index([status, createdAt])
@@ -656,6 +657,25 @@ model Article {
   updatedAt      DateTime      @updatedAt
 
   @@index([status, publishedAt])
+}
+
+/// One bank-built full mock the learner started; used for the "one every N days" cap.
+model FullMockRun {
+  id            String    @id @default(cuid())
+  userId        String
+  /// The picked steps ({ key, id }[]), so a re-pick can check for progress.
+  steps         Json
+  /// Result snapshot, written once every section is finished and scored.
+  listeningBand Float?
+  readingBand   Float?
+  writingBand   Float?
+  overallBand   Float?
+  completedAt   DateTime?
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([userId, createdAt])
 }
 
 model RateLimitBucket {

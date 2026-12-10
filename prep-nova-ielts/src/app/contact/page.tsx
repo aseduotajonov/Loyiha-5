@@ -24,10 +24,6 @@ export default function ContactPage() {
       <section className="px-5 py-16 sm:px-6 lg:px-8 lg:py-20">
         <div className="mx-auto grid max-w-[1100px] gap-5 lg:grid-cols-[1.15fr_1fr]">
           <div className="pn-learner-hero pn-tone-sky rounded-[28px] p-8 sm:p-10">
-            <div
-              className="absolute -right-16 -top-20 h-64 w-64 rounded-full bg-primary/45 blur-[80px]"
-              aria-hidden="true"
-            />
             <div className="relative">
               <span className="grid h-12 w-12 place-items-center rounded-2xl bg-white/10">
                 <Mail className="h-5 w-5" aria-hidden="true" />

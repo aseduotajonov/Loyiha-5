@@ -17,10 +17,8 @@ import {
 } from "@/components/student/learner-badges";
 import type {
   LearnerLibraryData,
-  LearnerLibraryDifficulty,
   LearnerLibraryItem,
   LearnerLibrarySkill,
-  LearnerLibraryStatus,
 } from "@/lib/learner-library";
 import { cn } from "@/lib/utils";
 
@@ -38,21 +36,6 @@ const skills: LearnerLibrarySkill[] = [
   "Writing",
   ...(SPEAKING_ENABLED ? (["Speaking"] as const) : []),
   "All skills",
-];
-const difficulties: Array<"All" | LearnerLibraryDifficulty> = [
-  "All",
-  "Beginner",
-  "Intermediate",
-  "Advanced",
-  "Mixed",
-];
-const statuses: Array<"All" | LearnerLibraryStatus> = [
-  "All",
-  "not-started",
-  "in-progress",
-  "completed",
-  "evaluated",
-  "locked",
 ];
 
 const skillStyle = {
@@ -180,66 +163,16 @@ export function LibrarySummaryCards({
     );
   }
 
-  const inProgress = items.filter(
-    (item) => item.status === "in-progress",
-  ).length;
   return (
-    <section
-      className="pn-learner-hero rounded-[28px] p-6 sm:p-8"
-      aria-label="Skill focus"
-    >
-      <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-        <div>
-          <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-semibold text-white/85">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#a5b4fc]" />
-            Practice library
-          </p>
-          <h2 className="mt-4 max-w-xl text-3xl font-bold leading-[1.1] tracking-tight text-white sm:text-4xl">
-            Pick a skill.{" "}
-            <span className="bg-gradient-to-r from-[#a5b4fc] to-[#c4b5fd] bg-clip-text text-transparent">
-              Keep the streak going.
-            </span>
-          </h2>
-        </div>
-        <dl className="grid grid-cols-3 gap-3 lg:w-[26rem]">
-          <HeroStat label="Available" value={String(items.length)} />
-          <HeroStat label="In progress" value={String(inProgress)} />
-          <HeroStat
-            label="Avg band"
-            value={average == null ? "—" : average.toFixed(1)}
-          />
-        </dl>
-      </div>
-      <div className="mt-7 grid gap-3 lg:grid-cols-3">
-        {(["Listening", "Reading", "Writing"] as const).map((focusSkill) => (
-          <SkillFocusCard
-            key={focusSkill}
-            skill={focusSkill}
-            items={items.filter((item) => item.skill === focusSkill)}
-          />
-        ))}
-      </div>
+    <section className="grid gap-3 lg:grid-cols-3" aria-label="Continue practice">
+      {(["Listening", "Reading", "Writing"] as const).map((focusSkill) => (
+        <SkillFocusCard
+          key={focusSkill}
+          skill={focusSkill}
+          items={items.filter((item) => item.skill === focusSkill)}
+        />
+      ))}
     </section>
-  );
-}
-
-function HeroStat({
-  label,
-  value,
-  hint,
-}: {
-  label: string;
-  value: string;
-  hint?: string;
-}) {
-  return (
-    <div className="flex flex-col-reverse rounded-2xl border border-white/12 bg-white/[0.07] px-4 py-3">
-      <dt className="text-xs font-medium text-white/60">
-        {label}
-        {hint ? <span className="text-white/40"> · {hint}</span> : null}
-      </dt>
-      <dd className="text-2xl font-bold tracking-tight text-white">{value}</dd>
-    </div>
   );
 }
 
@@ -259,54 +192,38 @@ function SkillFocusCard({
   const completed = items.filter(
     (item) => item.status === "completed" || item.status === "evaluated",
   ).length;
-  const scores = items.flatMap((item) =>
-    item.score == null ? [] : [item.score],
-  );
-  const average = scores.length
-    ? scores.reduce((total, score) => total + score, 0) / scores.length
-    : null;
 
   return (
-    <article className="flex min-w-0 flex-col rounded-3xl border border-white/12 bg-white/[0.07] p-5 transition hover:bg-white/[0.1]">
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white">
-            <PrepNovaSkillIcon name={visual.skillIcon} className="h-9 w-9" />
-          </span>
-          <h3 className="text-base font-bold text-white">{skill}</h3>
-        </div>
-        <span className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white/75">
-          {completed}/{items.length} done
-        </span>
+    <article className="glass-card flex min-w-0 items-center gap-3 rounded-2xl border p-3.5">
+      <span
+        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${visual.iconClass}`}
+      >
+        <PrepNovaSkillIcon name={visual.skillIcon} className="h-9 w-9" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="text-[11px] font-semibold text-muted-foreground">
+          {skill} · {completed}/{items.length} done
+        </p>
+        <p
+          className="truncate text-sm font-bold text-foreground"
+          title={current?.title}
+        >
+          {current?.title ?? "No activities yet"}
+        </p>
       </div>
-      <p className="mt-4 text-[11px] font-semibold uppercase tracking-[0.12em] text-white/50">
-        {current?.status === "in-progress" ? "Continue" : "Up next"}
-      </p>
-      <p className="mt-1 line-clamp-2 min-h-10 text-sm font-semibold leading-5 text-white">
-        {current?.title ?? "No activities yet"}
-      </p>
-      <div className="mt-4 flex items-center justify-between gap-3">
-        <span className="text-xs text-white/60">
-          Avg band{" "}
-          <strong className="text-white">
-            {average == null ? "—" : average.toFixed(1)}
-          </strong>
-        </span>
-        {current ? (
-          <Link
-            href={current.href}
-            prefetch={false}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-white px-4 text-xs font-bold text-[#0d1530] transition hover:bg-[#eef2ff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 dark:bg-white dark:text-[#0d1530]"
-          >
-            {current.status === "in-progress" ? "Continue" : "Start"}
-            <PrepNovaIcon name="arrow-right" className="h-3.5 w-3.5" />
-          </Link>
-        ) : (
-          <span className="rounded-xl bg-white/10 px-3 py-2 text-[11px] font-semibold text-white/70">
-            Coming soon
-          </span>
-        )}
-      </div>
+      {current ? (
+        <Link
+          href={current.href}
+          prefetch={false}
+          className={cn(
+            buttonVariants({ variant: visual.buttonVariant, size: "sm" }),
+            "shrink-0 gap-1",
+          )}
+        >
+          {current.status === "in-progress" ? "Continue" : "Start"}
+          <PrepNovaIcon name="arrow-right" className="h-3.5 w-3.5" />
+        </Link>
+      ) : null}
     </article>
   );
 }
@@ -323,10 +240,6 @@ export function LearnerPracticeLibrary({
     skill ?? "All",
   );
   const [category, setCategory] = useState("All");
-  const [difficulty, setDifficulty] = useState<
-    "All" | LearnerLibraryDifficulty
-  >("All");
-  const [status, setStatus] = useState<"All" | LearnerLibraryStatus>("All");
   const [visible, setVisible] = useState(8);
 
   const categories = useMemo(() => {
@@ -348,12 +261,10 @@ export function LearnerPracticeLibrary({
         (!skill || item.skill === skill) &&
         (activeSkill === "All" || item.skill === activeSkill) &&
         (category === "All" || item.category === category) &&
-        (difficulty === "All" || item.difficulty === difficulty) &&
-        (status === "All" || item.status === status) &&
         (!term || search.includes(term))
       );
     });
-  }, [activeSkill, category, difficulty, items, query, skill, status]);
+  }, [activeSkill, category, items, query, skill]);
 
   const changeFilter = (action: () => void) => {
     action();
@@ -362,16 +273,12 @@ export function LearnerPracticeLibrary({
   const hasFilters =
     Boolean(query) ||
     activeSkill !== (skill ?? "All") ||
-    category !== "All" ||
-    difficulty !== "All" ||
-    status !== "All";
+    category !== "All";
 
   const resetFilters = () => {
     setQuery("");
     setActiveSkill(skill ?? "All");
     setCategory("All");
-    setDifficulty("All");
-    setStatus("All");
     setVisible(8);
   };
 
@@ -411,7 +318,7 @@ export function LearnerPracticeLibrary({
       </div>
 
       <div className="grid gap-3">
-        <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_10rem_10rem_auto] lg:items-center">
+        <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
           <label className="relative">
             <span className="sr-only">Search practice sets</span>
             <PrepNovaIcon
@@ -431,23 +338,6 @@ export function LearnerPracticeLibrary({
               className="min-h-12 w-full rounded-2xl border border-input bg-card pl-11 pr-3 text-sm outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/10"
             />
           </label>
-          <FilterSelect
-            label="Level"
-            value={difficulty}
-            options={difficulties}
-            onChange={(value) =>
-              changeFilter(() => setDifficulty(value as typeof difficulty))
-            }
-          />
-          <FilterSelect
-            label="Status"
-            value={status}
-            options={statuses}
-            format={formatStatus}
-            onChange={(value) =>
-              changeFilter(() => setStatus(value as typeof status))
-            }
-          />
           <button
             type="button"
             onClick={resetFilters}
@@ -643,45 +533,4 @@ function PracticeCard({ item }: { item: LearnerLibraryItem }) {
 
 function SkillLabel({ skill }: { skill: LearnerLibrarySkill }) {
   return <>{skill === "All skills" ? "Full mock" : skill}</>;
-}
-
-function FilterSelect({
-  label,
-  value,
-  options,
-  onChange,
-  format = (value) => value,
-}: {
-  label: string;
-  value: string;
-  options: readonly string[];
-  onChange: (value: string) => void;
-  format?: (value: string) => string;
-}) {
-  return (
-    <label className="relative">
-      <span className="pointer-events-none absolute left-4 top-1.5 text-[10px] font-semibold text-muted-foreground">
-        {label}
-      </span>
-      <select
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className="min-h-12 w-full rounded-2xl border border-input bg-card px-4 pb-1 pt-4 text-xs font-semibold outline-none focus:border-primary focus:ring-4 focus:ring-primary/10"
-      >
-        {options.map((option) => (
-          <option key={option} value={option}>
-            {format(option)}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-}
-
-function formatStatus(value: string) {
-  if (value === "All") return value;
-  return value
-    .split("-")
-    .map((part) => `${part.charAt(0).toUpperCase()}${part.slice(1)}`)
-    .join(" ");
 }

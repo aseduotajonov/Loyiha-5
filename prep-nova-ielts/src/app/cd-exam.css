@@ -1,0 +1,62 @@
+/*
+ * Computer-delivered IELTS exam screens (Listening, Reading, Writing).
+ * Plain, paper-like palette that mirrors the official test, with a night
+ * mode that follows the learner's theme choice.
+ */
+.cd-exam {
+  --cd-bg: #ffffff;
+  --cd-ink: #1b1b1b;
+  --cd-on-ink: #ffffff;
+  --cd-ink-hover: #333333;
+  --cd-muted: #4f4f4f;
+  --cd-line: #d4d4d4;
+  --cd-input-line: #8c8c8c;
+  --cd-part-bg: #f1f2ec;
+  --cd-soft: #f0f0f0;
+  --cd-focus: #1a5ec4;
+  --cd-danger: #c8102e;
+  --cd-warn-bg: #fff8db;
+  --cd-warn-line: #e0b100;
+  --cd-ok-bg: #eef8ee;
+  --cd-ok-line: #9ccc9c;
+  --cd-info-bg: #eef4fc;
+  --cd-info-line: #a9c4ec;
+  --cd-error-bg: #fdeef0;
+  --cd-error-line: #e5a3ad;
+  --cd-highlight: #fff176;
+  color-scheme: light;
+}
+
+html.dark .cd-exam {
+  --cd-bg: #15171c;
+  --cd-ink: #e8e8e8;
+  --cd-on-ink: #15171c;
+  --cd-ink-hover: #ffffff;
+  --cd-muted: #a9adb6;
+  --cd-line: #343842;
+  --cd-input-line: #5b606b;
+  --cd-part-bg: #20232a;
+  --cd-soft: #23262e;
+  --cd-focus: #6ea1ff;
+  --cd-danger: #ff6b7f;
+  --cd-warn-bg: #2e2812;
+  --cd-warn-line: #8a6d00;
+  --cd-ok-bg: #142a18;
+  --cd-ok-line: #2f6a38;
+  --cd-info-bg: #142238;
+  --cd-info-line: #2f4f80;
+  --cd-error-bg: #33151b;
+  --cd-error-line: #7a2a36;
+  --cd-highlight: #806f00;
+  color-scheme: dark;
+}
+
+/*
+ * globals.css sets `* { border-color: var(--border) }` outside any layer, which
+ * beats Tailwind's layered border-colour utilities. Let the exam's own
+ * border colours (and transparent borders) through.
+ */
+.cd-exam [class*="border"][class*="[color:var(--cd-"],
+.cd-exam .border-transparent {
+  border-color: revert-layer;
+}

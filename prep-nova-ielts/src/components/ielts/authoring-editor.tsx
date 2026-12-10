@@ -27,14 +27,12 @@ const field =
   "w-full rounded-md border border-input bg-white px-3 py-2 text-sm";
 export function AuthoringEditor({
   initial,
-  aiAvailable = false,
   testId: initialTestId,
   updatedAt: initialUpdatedAt,
   storageKey,
   onSaved,
 }: {
   initial: AuthorDocument;
-  aiAvailable?: boolean;
   testId?: string;
   updatedAt?: string;
   storageKey: string;
@@ -52,18 +50,6 @@ export function AuthoringEditor({
   const [blockPage, setBlockPage] = useState(0);
   const [showWarnings, setShowWarnings] = useState(false);
   const [onlyReview, setOnlyReview] = useState(false);
-  const [suggestions, setSuggestions] = useState<
-    Record<
-      string,
-      {
-        kind: Group["kind"];
-        instructions: string;
-        options: Group["options"];
-        rationale: string;
-      }
-    >
-  >({});
-  const [aiBusy, setAiBusy] = useState<string>();
   const warnings = validateDocument(doc);
   const allGroups = doc.sections.flatMap((section) => section.groups);
   const allQuestions = doc.sections.flatMap((section) => section.questions);
@@ -131,33 +117,6 @@ export function AuthoringEditor({
     const [item] = next.splice(from, 1);
     next.splice(to, 0, item);
     return next;
-  }
-  async function suggestGroup(group: Group) {
-    if (!doc.importJobId) return;
-    setAiBusy(group.id);
-    setMessage("");
-    try {
-      const response = await fetch(
-        `/api/admin/import-ielts/${doc.importJobId}/suggest`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ groupId: group.id }),
-        },
-      );
-      const body = await response.json();
-      if (!response.ok) throw new Error(body.error ?? "AI suggestion failed.");
-      setSuggestions((current) => ({
-        ...current,
-        [group.id]: body.suggestion,
-      }));
-    } catch (error) {
-      setMessage(
-        error instanceof Error ? error.message : "AI suggestion failed.",
-      );
-    } finally {
-      setAiBusy(undefined);
-    }
   }
   async function save(status: "DRAFT" | "READY" | "PUBLISHED") {
     if (status !== "DRAFT" && warnings.some((w) => w.critical)) {
@@ -339,13 +298,13 @@ export function AuthoringEditor({
       )}
       <button
         type="button"
-        className="text-sm font-semibold text-amber-800 underline"
+        className="text-sm font-semibold text-amber-800 underline dark:text-amber-300"
         onClick={() => setShowWarnings(!showWarnings)}
       >
         {warnings.length} review issues
       </button>
       {showWarnings && (
-        <ul className="max-h-64 overflow-auto rounded border border-amber-200 bg-amber-50 p-4 text-sm">
+        <ul className="max-h-64 overflow-auto rounded border border-amber-200 bg-amber-50 p-4 text-sm dark:border-amber-400/30 dark:bg-amber-400/10">
           {warnings.map((w, i) => (
             <li className="py-1" key={i}>
               {w.question ? `Q${w.question}: ` : ""}
@@ -361,7 +320,7 @@ export function AuthoringEditor({
           className={`grid items-start gap-5 ${doc.importJobId ? "xl:grid-cols-[minmax(300px,0.85fr)_minmax(0,1.15fr)]" : ""}`}
         >
           {doc.blocks.some((b) => b.source.method === "ocr") && (
-            <p className="text-xs text-amber-800 xl:col-span-2">
+            <p className="text-xs text-amber-800 xl:col-span-2 dark:text-amber-300">
               OCR pages:{" "}
               {[
                 ...new Set(
@@ -690,7 +649,7 @@ export function AuthoringEditor({
                         open
                         key={g.id}
                         id={`group-${g.id}`}
-                        className={`rounded-lg border p-3 ${g.confidence === "low" ? "border-amber-400 bg-amber-50/40" : ""}`}
+                        className={`rounded-lg border p-3 ${g.confidence === "low" ? "border-amber-400 bg-amber-50/40 dark:bg-amber-400/10" : ""}`}
                         onFocus={() => setSelectedGroup(g.id)}
                       >
                         <summary className="cursor-pointer font-medium">
@@ -770,83 +729,7 @@ export function AuthoringEditor({
                             >
                               Show source
                             </Button>
-                            {aiAvailable &&
-                              doc.importJobId &&
-                              g.confidence === "low" && (
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  disabled={aiBusy === g.id}
-                                  onClick={() => void suggestGroup(g)}
-                                >
-                                  {aiBusy === g.id
-                                    ? "Analyzing group…"
-                                    : "Suggest structure with AI"}
-                                </Button>
-                              )}
                           </div>
-                          {suggestions[g.id] && (
-                            <div className="space-y-2 rounded border border-blue-200 bg-blue-50 p-3 text-sm">
-                              <p className="font-semibold">
-                                AI suggestion · review against the PDF before
-                                applying
-                              </p>
-                              <p>
-                                Type:{" "}
-                                {suggestions[g.id].kind.replaceAll("_", " ")}
-                              </p>
-                              <p className="whitespace-pre-wrap">
-                                Instructions: {suggestions[g.id].instructions}
-                              </p>
-                              <p>
-                                Shared candidates:{" "}
-                                {suggestions[g.id].options
-                                  .map(
-                                    (option) =>
-                                      `${option.label} ${option.text}`,
-                                  )
-                                  .join("; ") || "none"}
-                              </p>
-                              <p>{suggestions[g.id].rationale}</p>
-                              <div className="flex gap-2">
-                                <Button
-                                  size="sm"
-                                  onClick={() => {
-                                    const suggestion = suggestions[g.id];
-                                    groupPatch(s, g, {
-                                      kind: suggestion.kind,
-                                      instructions: suggestion.instructions,
-                                      options: suggestion.options,
-                                      restriction: detectRestriction(
-                                        suggestion.instructions,
-                                      ),
-                                      reviewed: false,
-                                    });
-                                    setSuggestions((current) => {
-                                      const next = { ...current };
-                                      delete next[g.id];
-                                      return next;
-                                    });
-                                  }}
-                                >
-                                  Apply suggestion
-                                </Button>
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  onClick={() =>
-                                    setSuggestions((current) => {
-                                      const next = { ...current };
-                                      delete next[g.id];
-                                      return next;
-                                    })
-                                  }
-                                >
-                                  Dismiss
-                                </Button>
-                              </div>
-                            </div>
-                          )}
                           <label className="block">
                             Passage or Listening section
                             <select
@@ -1098,7 +981,7 @@ export function AuthoringEditor({
                                   .map((w, i) => (
                                     <p
                                       key={i}
-                                      className="text-xs text-amber-800"
+                                      className="text-xs text-amber-800 dark:text-amber-300"
                                     >
                                       {w.message}
                                     </p>

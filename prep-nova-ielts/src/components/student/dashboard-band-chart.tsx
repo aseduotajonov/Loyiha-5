@@ -477,7 +477,7 @@ function CompactBandChart({
             aria-label="Scrollable score chart"
           >
             <svg
-              viewBox="0 0 720 220"
+              viewBox={`0 0 720 ${geometry.height}`}
               className="h-auto min-h-[180px] w-full min-w-[520px] select-none"
               role="group"
               aria-label="IELTS band progress by skill"
@@ -594,7 +594,7 @@ function CompactBandChart({
                 <text
                   key={slots[index]}
                   x={slotX(index)}
-                  y="211"
+                  y={geometry.height - 9}
                   textAnchor="middle"
                   className="fill-muted-foreground text-[10px]"
                 >
@@ -726,39 +726,30 @@ function CompactBandChart({
 
 function buildCompactGeometry(values: number[], targetBand: number | null) {
   const { min, max, ticks } = niceBandScale(values, targetBand);
-  const y = (band: number) => 20 + ((max - band) / (max - min)) * 162;
-  return { min, max, y, ticks };
+  // Keep at least 13px between half-band rows so tick labels never collide.
+  const plotHeight = Math.max(162, (ticks.length - 1) * 13);
+  const y = (band: number) => 20 + ((max - band) / (max - min)) * plotHeight;
+  return { min, max, y, ticks, height: plotHeight + 58 };
 }
 
-// Evenly spaced band ticks. Every step divides 9, so the scale can always
-// end exactly on Band 9.0 without an odd last interval.
+// One tick per half band (IELTS bands move in 0.5 steps), covering the
+// results and the target with half a band of padding.
 function niceBandScale(values: number[], targetBand: number | null) {
   const domain = [...values, ...(targetBand == null ? [] : [targetBand])];
-  const low = Math.max((domain.length ? Math.min(...domain) : 4) - 0.5, 0);
-  const high = Math.min((domain.length ? Math.max(...domain) : 9) + 0.5, 9);
-  const steps = [0.5, 1, 1.5, 3];
-  let min = 0;
-  let max = 9;
-  let step = 3;
-  for (const candidate of steps) {
-    let lo = Math.floor(low / candidate) * candidate;
-    let hi = Math.min(Math.ceil(high / candidate) * candidate, 9);
-    while (hi - lo < 2 * candidate) {
-      if (hi + candidate <= 9) hi += candidate;
-      else if (lo - candidate >= 0) lo -= candidate;
-      else break;
-    }
-    if ((hi - lo) / candidate <= 6) {
-      min = lo;
-      max = hi;
-      step = candidate;
-      break;
-    }
+  let min = Math.max(
+    Math.floor(((domain.length ? Math.min(...domain) : 4) - 0.5) * 2) / 2,
+    0,
+  );
+  let max = Math.min(
+    Math.ceil(((domain.length ? Math.max(...domain) : 9) + 0.5) * 2) / 2,
+    9,
+  );
+  while (max - min < 2) {
+    if (max < 9) max += 0.5;
+    else min -= 0.5;
   }
   const ticks: number[] = [];
-  for (let tick = max; tick >= min - 1e-9; tick -= step) {
-    ticks.push(Math.round(tick * 2) / 2);
-  }
+  for (let tick = max; tick >= min; tick -= 0.5) ticks.push(tick);
   return { min, max, ticks };
 }
 
@@ -821,7 +812,7 @@ function Tooltip({
         width={width}
         height={height}
         rx="10"
-        className="fill-foreground"
+        className="fill-[#17213f] dark:fill-[#1b2448] dark:stroke-white/15"
       />
       <text
         x={left + 12}

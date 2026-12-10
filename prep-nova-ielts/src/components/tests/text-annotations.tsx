@@ -210,6 +210,19 @@ function repaint() {
   CSS.highlights.set("prepnova-note", new Highlight(...noted));
 }
 
+function sameRanges(a: Range[], b: Range[]) {
+  return (
+    a.length === b.length &&
+    a.every(
+      (range, index) =>
+        range.startContainer === b[index].startContainer &&
+        range.startOffset === b[index].startOffset &&
+        range.endContainer === b[index].endContainer &&
+        range.endOffset === b[index].endOffset,
+    )
+  );
+}
+
 function resolve(container: HTMLElement, items: TextAnnotation[]) {
   const nodes = textNodes(container);
   const text = joined(nodes);
@@ -258,15 +271,25 @@ export function AnnotationLayer({
   useLayoutEffect(() => {
     const container = containerRef.current;
     if (!container || !annotationsSupported()) return;
-    const placed = resolve(container, items);
-    layers.set(layerId, {
+    // This runs on every render (the exam timer ticks each second), so skip
+    // the text walk and the page-wide highlight repaint when nothing moved.
+    const placed = items.length ? resolve(container, items) : [];
+    const next = {
       plain: placed
         .filter((p) => p.item.note === undefined)
         .map((p) => p.range),
       noted: placed
         .filter((p) => p.item.note !== undefined)
         .map((p) => p.range),
-    });
+    };
+    const previous = layers.get(layerId);
+    if (
+      previous &&
+      sameRanges(previous.plain, next.plain) &&
+      sameRanges(previous.noted, next.noted)
+    )
+      return;
+    layers.set(layerId, next);
     repaint();
   });
 

@@ -638,7 +638,7 @@ export function MockTestRunner({ mode, resultBaseUrl, test, initialAttempt }: Mo
         {message ? (
           <p
             role="status"
-            className="rounded-md border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-950"
+            className="rounded-md border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-950 dark:border-blue-400/30 dark:bg-blue-400/10 dark:text-blue-100"
           >
             {message}
           </p>
@@ -646,7 +646,7 @@ export function MockTestRunner({ mode, resultBaseUrl, test, initialAttempt }: Mo
         {error ? (
           <p
             role="alert"
-            className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900"
+            className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900 dark:border-red-400/30 dark:bg-red-400/10 dark:text-red-200"
           >
             {error}
           </p>
@@ -776,7 +776,7 @@ function ListeningSection({
           />
           {audioError ? (
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2" role="alert">
-              <p className="text-sm text-red-800">{audioError}</p>
+              <p className="text-sm text-red-800 dark:text-red-300">{audioError}</p>
               <Button type="button" size="sm" variant="outline" onClick={reloadAudio}>
                 Retry audio
               </Button>
@@ -786,7 +786,7 @@ function ListeningSection({
       ) : (
         <p
           role="alert"
-          className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-900"
+          className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-900 dark:border-red-400/30 dark:bg-red-400/10 dark:text-red-200"
         >
           This listening section does not have a usable recording. Exit and choose another practice
           activity.
@@ -862,7 +862,7 @@ function QuestionList({
             <div
               key={question.id}
               role="alert"
-              className="grid gap-2 rounded-md border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950"
+              className="grid gap-2 rounded-md border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-100"
             >
               <p className="font-semibold">Question {question.order} is unavailable.</p>
               <p>

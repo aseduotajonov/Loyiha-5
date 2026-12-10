@@ -75,7 +75,7 @@ export function FlowchartView({
       >
         <svg
           aria-hidden="true"
-          className="pointer-events-none absolute left-0 top-0"
+          className="pointer-events-none absolute left-0 top-0 text-[color:var(--cd-muted,#64748b)]"
           width={drawing.width}
           height={drawing.height}
         >
@@ -88,7 +88,7 @@ export function FlowchartView({
               refY="4"
               orient="auto"
             >
-              <path d="M0,0 L8,4 L0,8 Z" fill="#64748b" />
+              <path d="M0,0 L8,4 L0,8 Z" fill="currentColor" />
             </marker>
           </defs>
           {drawing.paths.map((d, i) => (
@@ -96,21 +96,18 @@ export function FlowchartView({
               key={i}
               d={d}
               fill="none"
-              stroke="#64748b"
+              stroke="currentColor"
               strokeWidth="1.5"
               markerEnd={`url(#${marker})`}
             />
           ))}
         </svg>
-        {layout.nodes.map((node, i) => (
+        {layout.nodes.map((node) => (
           <div
             key={node.id}
             data-stage={node.id}
-            className={`relative rounded-lg border-2 border-slate-400 bg-slate-50 p-4 whitespace-pre-wrap ${layout.direction === "horizontal" ? "w-64 shrink-0" : "w-full"}`}
+            className={`relative border border-[color:var(--cd-ink,#94a3b8)] bg-[var(--cd-bg,#f8fafc)] p-3 leading-8 whitespace-pre-wrap ${layout.direction === "horizontal" ? "w-64 shrink-0" : "w-full"}`}
           >
-            <span className="mb-2 block text-xs text-slate-500">
-              Stage {i + 1}
-            </span>
             {renderText(node.text)}
           </div>
         ))}

@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import {
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -9,14 +10,17 @@ import {
   useTransition,
   type CSSProperties,
 } from "react";
-import {
-  PrepNovaIcon,
-  PrepNovaStateIllustration,
-} from "@/components/prepnova/prepnova-assets";
+import { PrepNovaStateIllustration } from "@/components/prepnova/prepnova-assets";
 import { Button } from "@/components/ui/button";
-import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { Input } from "@/components/ui/input";
 import { AttemptSaveStatus } from "@/components/tests/attempt-save-status";
+import {
+  CdExamFooter,
+  CdExamHeader,
+  CdExamScreen,
+  CdPartBanner,
+  type CdNavPart,
+} from "@/components/tests/cd-exam-chrome";
 import { ExitAttemptDialog } from "@/components/tests/exit-attempt-dialog";
 import { SubmissionReviewDialog } from "@/components/tests/submission-review-dialog";
 import {
@@ -191,8 +195,13 @@ export function ReadingTestRunner({
   const currentPassage = test.passages.find(
     (passage) => passage.order === currentQuestion?.passageOrder,
   );
-  const currentPassageQuestions = questions.filter(
-    (question) => question.passageOrder === currentQuestion?.passageOrder,
+  const currentPassageOrder = currentQuestion?.passageOrder;
+  const currentPassageQuestions = useMemo(
+    () =>
+      questions.filter(
+        (question) => question.passageOrder === currentPassageOrder,
+      ),
+    [questions, currentPassageOrder],
   );
   const answeredCount = questions.filter((question) =>
     isAnswered(answers[question.id]),
@@ -414,20 +423,23 @@ export function ReadingTestRunner({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autosave.save, questions.length, result]);
 
-  function setAnswer(
-    questionId: string,
-    value: string,
-    selectedOptionId: string | null = null,
-  ) {
-    setAnswers((current) => ({
-      ...current,
-      [questionId]: {
-        value,
-        selectedOptionId,
-        markedForReview: Boolean(current[questionId]?.markedForReview),
-      },
-    }));
-  }
+  const setAnswer = useCallback(
+    (
+      questionId: string,
+      value: string,
+      selectedOptionId: string | null = null,
+    ) => {
+      setAnswers((current) => ({
+        ...current,
+        [questionId]: {
+          value,
+          selectedOptionId,
+          markedForReview: Boolean(current[questionId]?.markedForReview),
+        },
+      }));
+    },
+    [],
+  );
 
   function toggleReview(questionId: string) {
     setAnswers((current) => ({
@@ -564,6 +576,91 @@ export function ReadingTestRunner({
     }, 250);
   }
 
+  // The exam timer re-renders the runner every second. Keep the passage and
+  // the question list as the same elements across those ticks, so React skips
+  // them and scrolling stays smooth; they rebuild only when their data moves.
+  const passageBody = useMemo(
+    () =>
+      currentPassage
+        ? renderPassageText(currentPassage.content, currentPassage.formatting)
+        : null,
+    [currentPassage],
+  );
+  const answersLocked = secondsRemaining === 0 || isPending;
+  const questionsBody = useMemo(
+    () =>
+      currentPassage && currentPassageQuestions.length ? (
+        <>
+          <h3 className="px-3 pb-1 pt-2 text-base font-bold">
+            Questions{" "}
+            {getQuestionNumber(questions, currentPassageQuestions[0].id)}–
+            {getQuestionNumber(
+              questions,
+              currentPassageQuestions[currentPassageQuestions.length - 1].id,
+            )}
+          </h3>
+          {currentPassage.instructions.trim() &&
+          !currentPassage.groups?.length ? (
+            <div className="mx-3 mt-2 px-1 text-sm italic leading-6">
+              {currentPassage.instructions}
+            </div>
+          ) : null}
+          <fieldset disabled={answersLocked} className="border-0 p-0">
+            <legend className="sr-only">
+              Passage {currentPassage.order} answer controls
+            </legend>
+            {currentPassage.groups?.length ? (
+              <div className="space-y-4 p-3">
+                {currentPassage.groups!.map((group) => (
+                  <GroupRenderer
+                    key={group.id}
+                    group={group}
+                    questions={currentPassageQuestions.map((q) => ({
+                      id: q.id,
+                      prompt: q.prompt,
+                      groupId: q.authored?.groupId ?? "",
+                      number: q.authored?.number ?? q.order,
+                      options: q.authored?.options ?? [],
+                    }))}
+                    values={Object.fromEntries(
+                      Object.entries(answers).map(([id, answer]) => [
+                        id,
+                        answer.value,
+                      ]),
+                    )}
+                    currentId={currentQuestionId}
+                    onChange={(id, value) => setAnswer(id, value, null)}
+                    onFocus={(id) =>
+                      setCurrentIndex(questions.findIndex((q) => q.id === id))
+                    }
+                  />
+                ))}
+              </div>
+            ) : (
+              <ReadingQuestionGroup
+                questions={currentPassageQuestions}
+                allQuestions={questions}
+                answers={answers}
+                currentIndex={safeCurrentIndex}
+                onAnswer={setAnswer}
+                onJump={setCurrentIndex}
+              />
+            )}
+          </fieldset>
+        </>
+      ) : null,
+    [
+      currentPassage,
+      currentPassageQuestions,
+      questions,
+      answers,
+      currentQuestionId,
+      safeCurrentIndex,
+      answersLocked,
+      setAnswer,
+    ],
+  );
+
   if (!currentQuestion || !currentPassage) {
     return (
       <section className="mx-auto grid max-w-xl justify-items-center gap-3 px-6 py-16 text-center">
@@ -586,122 +683,78 @@ export function ReadingTestRunner({
     );
   }
 
-  return (
-    <div className="min-h-svh w-full text-foreground lg:flex lg:h-svh lg:flex-col lg:overflow-hidden">
-      <header className="sticky top-0 z-40 shrink-0 border-b border-border/70 bg-white/95 shadow-[0_8px_24px_rgba(15,35,70,0.06)] backdrop-blur-xl">
-        <div className="mx-auto grid max-w-[1440px] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 px-4 py-2.5 sm:px-6">
-          <div className="min-w-0">
-            <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-muted-foreground">
-              IELTS Reading
-            </p>
-            <h1 className="truncate text-sm font-semibold text-foreground">
-              {test.title}
-            </h1>
-          </div>
-          <span
-            role="timer"
-            aria-label={`${formatTime(secondsRemaining)} remaining`}
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-1.5 text-lg font-bold tabular-nums ${
-              secondsRemaining <= 300
-                ? "bg-destructive/10 text-destructive"
-                : "bg-muted/70 text-foreground"
-            }`}
-          >
-            <PrepNovaIcon name="timer" className="h-4 w-4" />
-            {formatTime(secondsRemaining)}
-            <span className="hidden text-xs font-semibold text-muted-foreground sm:inline">
-              left
-            </span>
-          </span>
-          <div className="flex items-center justify-end gap-2">
-            <span className="hidden text-xs md:inline-flex">
-              <AttemptSaveStatus
-                phase={autosave.phase}
-                lastSavedAt={autosave.lastSavedAt}
-                error={autosave.saveError}
-                onRetry={() => void autosave.save({ force: true })}
-              />
-            </span>
-            <div
-              className="hidden min-h-10 items-center rounded-lg border border-border bg-white p-1 sm:inline-flex"
-              role="group"
-              aria-label="Passage text size"
-            >
-              {[14, 16, 18].map((size) => (
-                <button
-                  key={size}
-                  type="button"
-                  aria-pressed={passageTextSize === size}
-                  aria-label={`Text size ${size}`}
-                  onClick={() => setPassageTextSize(size)}
-                  className={`grid h-8 w-8 place-items-center rounded-md font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                    passageTextSize === size
-                      ? "bg-reading text-white"
-                      : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                  }`}
-                  style={{ fontSize: `${size - 3}px` }}
-                >
-                  A
-                </button>
-              ))}
-            </div>
-            <ThemeToggle />
-            <button
-              type="button"
-              onClick={() => requestExit(exitHref)}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-border bg-white px-3 text-xs font-bold text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <PrepNovaIcon name="save" className="h-3.5 w-3.5 text-primary" />
-              <span className="hidden sm:inline">Save &amp; exit</span>
-              <span className="sm:hidden">Exit</span>
-            </button>
-          </div>
-        </div>
-      </header>
+  const firstPassageNumber = getQuestionNumber(
+    questions,
+    currentPassageQuestions[0]?.id ?? "",
+  );
+  const lastPassageNumber = getQuestionNumber(
+    questions,
+    currentPassageQuestions[currentPassageQuestions.length - 1]?.id ?? "",
+  );
+  const navParts: CdNavPart[] = test.passages.map((passage) => ({
+    key: passage.id,
+    label: `Part ${passage.order}`,
+    questions: questions.flatMap((question, index) =>
+      question.passageOrder === passage.order
+        ? [
+            {
+              index,
+              number: index + 1,
+              answered: isAnswered(answers[question.id]),
+              marked: Boolean(answers[question.id]?.markedForReview),
+            },
+          ]
+        : [],
+    ),
+  }));
+  const paneTab = (pane: ReadingPane, label: string) => (
+    <button
+      type="button"
+      aria-pressed={activePane === pane}
+      aria-controls={`reading-${pane}-pane`}
+      className={`min-h-10 flex-1 border border-[color:var(--cd-line)] text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--cd-focus)] ${
+        activePane === pane
+          ? "bg-[var(--cd-ink)] text-[color:var(--cd-on-ink)]"
+          : "bg-[var(--cd-bg)] text-[color:var(--cd-muted)]"
+      }`}
+      onClick={() => setActivePane(pane)}
+    >
+      {label}
+    </button>
+  );
 
-      <div className="mx-auto grid max-w-[1440px] gap-2 px-4 pt-4 sm:px-6 lg:hidden">
-        <div
-          className="grid grid-cols-2 rounded-md border border-border bg-muted p-1"
-          aria-label="Reading workspace pane"
-        >
-          <button
-            type="button"
-            aria-pressed={activePane === "passage"}
-            aria-controls="reading-passage-pane"
-            className={`inline-flex min-h-11 items-center justify-center gap-2 rounded px-3 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-              activePane === "passage"
-                ? "bg-white text-foreground shadow-sm"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-            onClick={() => setActivePane("passage")}
-          >
-            <PrepNovaIcon name="reading" className="h-4 w-4" />
-            Passage
-          </button>
-          <button
-            type="button"
-            aria-pressed={activePane === "questions"}
-            aria-controls="reading-questions-pane"
-            className={`inline-flex min-h-11 items-center justify-center gap-2 rounded px-3 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-              activePane === "questions"
-                ? "bg-white text-foreground shadow-sm"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-            onClick={() => setActivePane("questions")}
-          >
-            <PrepNovaIcon name="all-tests" className="h-4 w-4" />
-            Questions
-          </button>
-        </div>
-        <p className="text-xs leading-5 text-muted-foreground">
-          Practice mode uses one pane at this width. Switching panes preserves
-          your place.
-        </p>
+  return (
+    <CdExamScreen inline={preview}>
+      <CdExamHeader
+        skill="Reading"
+        title={test.title}
+        secondsRemaining={secondsRemaining}
+        status={
+          <AttemptSaveStatus
+            phase={autosave.phase}
+            lastSavedAt={autosave.lastSavedAt}
+            error={autosave.saveError}
+            onRetry={() => void autosave.save({ force: true })}
+          />
+        }
+        textSize={passageTextSize}
+        onTextSize={setPassageTextSize}
+        onExit={() => requestExit(exitHref)}
+      />
+
+      <CdPartBanner part={`Part ${currentPassage.order}`}>
+        Read the text and answer questions {firstPassageNumber}–
+        {lastPassageNumber}.
+      </CdPartBanner>
+
+      <div className="flex shrink-0 gap-0 px-4 pt-3 sm:px-6 lg:hidden">
+        {paneTab("passage", "Passage")}
+        {paneTab("questions", "Questions")}
       </div>
 
       <main
         ref={workspaceRef}
-        className="mx-auto grid w-full max-w-[1440px] gap-4 px-4 py-4 sm:px-6 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,var(--reading-passage))_12px_minmax(400px,var(--reading-questions))] lg:grid-rows-[minmax(0,1fr)] lg:gap-0 lg:py-3"
+        className="grid min-h-0 flex-1 px-4 py-3 sm:px-6 lg:grid-cols-[minmax(0,var(--reading-passage))_14px_minmax(400px,var(--reading-questions))] lg:grid-rows-[minmax(0,1fr)]"
         style={
           {
             "--reading-passage": `${passagePanePercent}fr`,
@@ -711,34 +764,26 @@ export function ReadingTestRunner({
       >
         <section
           id="reading-passage-pane"
-          className={`${activePane === "passage" ? "flex" : "hidden"} min-h-0 min-w-0 flex-col overflow-hidden rounded-[18px] border border-border bg-white shadow-card lg:flex lg:rounded-r-none`}
+          className={`${activePane === "passage" ? "flex" : "hidden"} min-h-0 min-w-0 flex-col overflow-hidden lg:flex`}
         >
           <div
             ref={passageScrollRef}
-            className="h-[calc(100svh-15rem)] min-h-[420px] overflow-y-auto overscroll-contain px-5 py-4 lg:h-auto lg:min-h-0 lg:flex-1"
+            className="exam-scroll min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain pb-6 pr-2 lg:pr-5"
             onScroll={(event) =>
               rememberScrollPosition("passage", event.currentTarget.scrollTop)
             }
           >
             <header className="mb-4">
-              <p className="text-xs font-bold uppercase tracking-[0.06em] text-reading-strong">
-                Reading Passage {currentPassage.order}
-              </p>
-              <h2 className="mt-1 text-xl font-semibold text-foreground">
-                {currentPassage.title}
-              </h2>
+              <h2 className="text-xl font-bold">{currentPassage.title}</h2>
             </header>
             <article
               ref={passageRef}
               tabIndex={0}
               aria-label={`${currentPassage.title}. Select text and right-click to highlight it or add a note.`}
-              className="prose prose-sm max-w-none whitespace-pre-line leading-[1.8] text-foreground selection:bg-yellow-200 focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="max-w-none whitespace-pre-line leading-[1.8] text-[color:var(--cd-ink)] selection:bg-[var(--cd-highlight)] focus-visible:outline-none"
               style={{ fontSize: `${passageTextSize}px` }}
             >
-              {renderPassageText(
-                currentPassage.content,
-                currentPassage.formatting,
-              )}
+              {passageBody}
             </article>
           </div>
           <AnnotationLayer
@@ -762,7 +807,7 @@ export function ReadingTestRunner({
           aria-valuemin={38}
           aria-valuemax={64}
           aria-valuenow={Math.round(passagePanePercent)}
-          className="group relative hidden cursor-col-resize touch-none bg-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:block"
+          className="group relative hidden cursor-col-resize touch-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--cd-focus)] lg:block"
           onPointerDown={(event) => {
             event.currentTarget.setPointerCapture(event.pointerId);
             resizeReadingPanes(event.clientX);
@@ -791,85 +836,26 @@ export function ReadingTestRunner({
             }
           }}
         >
-          <span className="absolute left-1/2 top-1/2 h-16 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-muted-foreground/35 transition group-hover:bg-reading group-focus-visible:bg-reading" />
+          <span className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-[var(--cd-line)]" />
+          <span className="absolute left-1/2 top-1/2 grid h-7 w-3.5 -translate-x-1/2 -translate-y-1/2 place-items-center border border-[color:var(--cd-line)] bg-[var(--cd-bg)] text-[9px] leading-none text-[color:var(--cd-muted)]">
+            ⋮
+          </span>
         </div>
 
         <section
           id="reading-questions-pane"
-          className={`${activePane === "questions" ? "flex" : "hidden"} min-h-0 min-w-0 flex-col overflow-hidden rounded-[18px] border border-border bg-white shadow-card lg:flex lg:rounded-l-none`}
+          className={`${activePane === "questions" ? "flex" : "hidden"} min-h-0 min-w-0 flex-col overflow-hidden lg:flex`}
         >
           <div
             ref={questionsScrollRef}
-            className="h-[calc(100svh-15rem)] min-h-[420px] overflow-y-auto overscroll-contain p-4 lg:h-auto lg:min-h-0 lg:flex-1"
+            className="exam-scroll min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain pb-6 lg:pl-3"
             onScroll={(event) =>
               rememberScrollPosition("questions", event.currentTarget.scrollTop)
             }
           >
-            <div className="flex items-center gap-3 px-3 pb-1 pt-2">
-              <span className="rounded-full bg-reading-subtle px-3 py-1 text-xs font-bold text-reading-strong">
-                Questions{" "}
-                {getQuestionNumber(questions, currentPassageQuestions[0].id)}-
-                {getQuestionNumber(
-                  questions,
-                  currentPassageQuestions[currentPassageQuestions.length - 1]
-                    .id,
-                )}
-              </span>
-              <span className="text-sm font-semibold text-foreground">
-                Passage {currentPassage.order}
-              </span>
-            </div>
-            {currentPassage.instructions.trim() &&
-            !currentPassage.groups?.length ? (
-              <div className="mx-3 mt-2 rounded-lg bg-primary-subtle/55 px-4 py-3 text-sm leading-6 text-foreground">
-                {currentPassage.instructions}
-              </div>
-            ) : null}
-            <fieldset
-              disabled={secondsRemaining === 0 || isPending}
-              className="border-0 p-0"
-            >
-              <legend className="sr-only">
-                Passage {currentPassage.order} answer controls
-              </legend>
-              {currentPassage.groups?.length ? (
-                <div className="space-y-4 p-3">
-                  {currentPassage.groups!.map((group) => (
-                    <GroupRenderer
-                      key={group.id}
-                      group={group}
-                      questions={currentPassageQuestions.map((q) => ({
-                        id: q.id,
-                        prompt: q.prompt,
-                        groupId: q.authored?.groupId ?? "",
-                        number: q.authored?.number ?? q.order,
-                        options: q.authored?.options ?? [],
-                      }))}
-                      values={Object.fromEntries(
-                        Object.entries(answers).map(([id, answer]) => [
-                          id,
-                          answer.value,
-                        ]),
-                      )}
-                      currentId={currentQuestion?.id}
-                      onChange={(id, value) => setAnswer(id, value, null)}
-                      onFocus={(id) =>
-                        setCurrentIndex(questions.findIndex((q) => q.id === id))
-                      }
-                    />
-                  ))}
-                </div>
-              ) : (
-                <ReadingQuestionGroup
-                  questions={currentPassageQuestions}
-                  allQuestions={questions}
-                  answers={answers}
-                  currentIndex={safeCurrentIndex}
-                  onAnswer={setAnswer}
-                  onJump={setCurrentIndex}
-                />
-              )}
-            </fieldset>
+            {/* Questions use fixed rem sizes, so scale them as a whole to
+                follow the same text-size control as the passage. */}
+            <div style={{ zoom: passageTextSize / 16 }}>{questionsBody}</div>
           </div>
           <AnnotationLayer
             layerId={`reading-q${currentPassage.order}`}
@@ -886,68 +872,29 @@ export function ReadingTestRunner({
       </main>
 
       {error ? (
-        <div className="mx-auto max-w-[1500px] px-4 pb-3 sm:px-6 lg:px-8">
+        <div className="shrink-0 px-4 pb-2 sm:px-6">
           <div
             role="alert"
-            className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive"
+            className="border border-[color:var(--cd-error-line)] bg-[var(--cd-error-bg)] p-3 text-sm text-[color:var(--cd-danger)]"
           >
             {error}
           </div>
         </div>
       ) : null}
 
-      <footer className="sticky bottom-0 z-40 shrink-0 border-t border-border bg-white/95 shadow-[0_-8px_24px_rgba(16,24,40,0.06)] backdrop-blur-xl">
-        <div className="mx-auto max-w-[1440px] lg:flex lg:items-center lg:gap-4 lg:px-6">
-          <QuestionNavigator
-            questions={questions}
-            answers={answers}
-            currentIndex={safeCurrentIndex}
-            onJump={setCurrentIndex}
-          />
-          <div className="mx-auto grid max-w-[1440px] gap-2 px-4 py-3 sm:grid-cols-[auto_1fr_auto_auto] sm:px-6 lg:mx-0 lg:flex lg:shrink-0 lg:px-0 lg:py-2.5">
-            <Button
-              type="button"
-              variant="outline"
-              disabled={safeCurrentIndex === 0}
-              onClick={() => setCurrentIndex((index) => Math.max(index - 1, 0))}
-            >
-              <PrepNovaIcon
-                name="chevron-right"
-                className="h-4 w-4 rotate-180"
-              />
-              Previous
-            </Button>
-            <Button
-              type="button"
-              variant={currentAnswer.markedForReview ? "secondary" : "outline"}
-              disabled={secondsRemaining === 0 || isPending}
-              onClick={() => toggleReview(currentQuestion.id)}
-              className="sm:w-fit"
-              aria-pressed={currentAnswer.markedForReview}
-            >
-              <PrepNovaIcon name="bookmark" className="h-4 w-4" />
-              Mark for Review
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={safeCurrentIndex === questions.length - 1}
-              onClick={() =>
-                setCurrentIndex((index) =>
-                  Math.min(index + 1, questions.length - 1),
-                )
-              }
-            >
-              Next
-              <PrepNovaIcon name="chevron-right" className="h-4 w-4" />
-            </Button>
-            <Button type="button" disabled={isPending} onClick={() => submit()}>
-              <PrepNovaIcon name="check" className="h-4 w-4" />
-              Review &amp; submit
-            </Button>
-          </div>
-        </div>
-      </footer>
+      <CdExamFooter
+        parts={navParts}
+        currentIndex={safeCurrentIndex}
+        totalQuestions={questions.length}
+        marked={currentAnswer.markedForReview}
+        reviewDisabled={secondsRemaining === 0 || isPending}
+        submitting={isPending}
+        onJump={(index) =>
+          setCurrentIndex(Math.min(Math.max(index, 0), questions.length - 1))
+        }
+        onToggleReview={() => toggleReview(currentQuestion.id)}
+        onSubmit={() => submit()}
+      />
       <SubmissionReviewDialog
         open={reviewOpen}
         answered={answeredCount}
@@ -974,7 +921,7 @@ export function ReadingTestRunner({
         onSaveAndExit={() => void saveAndExit()}
         onExitWithoutSaving={() => router.push(exitDestination)}
       />
-    </div>
+    </CdExamScreen>
   );
 }
 
@@ -1112,7 +1059,7 @@ function QuestionTypeBlock({
     return (
       <div
         role="alert"
-        className="grid gap-3 rounded-md border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950"
+        className="grid gap-3 rounded-md border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-100"
       >
         <p className="font-semibold">This question group is unavailable.</p>
         <p>
@@ -1302,142 +1249,6 @@ function QuestionInput({
   );
 }
 
-function QuestionNavigator({
-  questions,
-  answers,
-  currentIndex,
-  onJump,
-}: {
-  questions: { id: string; passageOrder: number }[];
-  answers: Record<
-    string,
-    { value: string; selectedOptionId: string | null; markedForReview: boolean }
-  >;
-  currentIndex: number;
-  onJump: (index: number) => void;
-}) {
-  const grouped = questions.reduce<Record<number, typeof questions>>(
-    (acc, question) => {
-      acc[question.passageOrder] = [
-        ...(acc[question.passageOrder] ?? []),
-        question,
-      ];
-      return acc;
-    },
-    {},
-  );
-  const navRef = useRef<HTMLElement>(null);
-
-  useEffect(() => {
-    // Keep the current question's number in view when the bar scrolls.
-    const nav = navRef.current;
-    const current = nav?.querySelector<HTMLElement>('[aria-current="step"]');
-    if (!nav || !current) return;
-    const left = current.offsetLeft - nav.offsetLeft;
-    if (
-      left < nav.scrollLeft ||
-      left + current.offsetWidth > nav.scrollLeft + nav.clientWidth
-    ) {
-      nav.scrollLeft = Math.max(0, left - 96);
-    }
-  }, [currentIndex]);
-
-  return (
-    <nav
-      ref={navRef}
-      className="mx-auto flex max-w-[1440px] items-center gap-4 overflow-x-auto border-b border-border/70 px-4 py-2 sm:px-6 lg:mx-0 lg:min-w-0 lg:flex-1 lg:border-b-0 lg:px-0"
-      aria-label="Reading question navigator"
-    >
-      <span className="shrink-0 text-xs font-bold text-foreground">
-        Questions
-      </span>
-      <div className="flex min-w-max shrink-0 items-center gap-2">
-        {Object.entries(grouped).map(([passage, passageQuestions]) => {
-          // Like CD IELTS: only the current passage lists its numbers; the
-          // others collapse to a progress chip that opens the part.
-          const open = passageQuestions.some(
-            (question) => question.id === questions[currentIndex]?.id,
-          );
-          if (!open) {
-            const done = passageQuestions.filter((question) =>
-              isAnswered(answers[question.id]),
-            ).length;
-            const first = questions.findIndex(
-              (item) => item.id === passageQuestions[0]?.id,
-            );
-            return (
-              <button
-                key={passage}
-                type="button"
-                onClick={() => onJump(first)}
-                className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-border bg-white px-2.5 text-xs font-bold text-foreground transition hover:bg-muted"
-                aria-label={`Passage ${passage}, ${done} of ${passageQuestions.length} answered`}
-              >
-                Passage {passage}
-                <span className="font-semibold text-muted-foreground">
-                  {done}/{passageQuestions.length}
-                </span>
-              </button>
-            );
-          }
-          return (
-            <div
-              key={passage}
-              className="flex shrink-0 items-center gap-1.5 rounded-lg bg-muted/50 px-2 py-1"
-            >
-              <span className="mr-1 whitespace-nowrap text-xs font-bold text-foreground">
-                Passage {passage}
-              </span>
-              <div className="flex items-center gap-1.5">
-                {passageQuestions.map((question) => {
-                  const index = questions.findIndex(
-                    (item) => item.id === question.id,
-                  );
-                  const answer = answers[question.id];
-                  const current = index === currentIndex;
-                  const answered = isAnswered(answer);
-                  const reviewed = Boolean(answer?.markedForReview);
-
-                  return (
-                    <button
-                      key={question.id}
-                      type="button"
-                      className={[
-                        "relative grid h-8 w-8 shrink-0 place-items-center rounded-md border text-xs font-bold transition",
-                        current
-                          ? "border-primary bg-primary text-primary-foreground"
-                          : answered
-                            ? "border-primary/30 bg-secondary text-secondary-foreground"
-                            : "border-border bg-white text-muted-foreground hover:bg-muted",
-                        reviewed ? "ring-2 ring-primary/30" : "",
-                      ].join(" ")}
-                      onClick={() => onJump(index)}
-                      aria-label={`Question ${index + 1}, ${current ? "current, " : ""}${answered ? "answered" : "unanswered"}${reviewed ? ", marked for review" : ""}`}
-                      aria-current={current ? "step" : undefined}
-                    >
-                      {index + 1}
-                      {answered ? (
-                        <PrepNovaIcon
-                          name="check"
-                          className="absolute -right-1 -top-1 h-3 w-3 rounded-full bg-white text-primary"
-                        />
-                      ) : null}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-      <span className="sr-only">
-        Filled buttons are answered; outlined buttons marked with a ring are
-        saved for review.
-      </span>
-    </nav>
-  );
-}
-
 function getFixedOptions(questionType: string) {
   if (questionType === "TRUE_FALSE_NOT_GIVEN")
     return ["TRUE", "FALSE", "NOT GIVEN"];
@@ -1541,10 +1352,4 @@ function renderPromptWithBlank(prompt: string) {
       {parts.slice(1).join("_____")}
     </>
   );
-}
-
-function formatTime(seconds: number) {
-  const minutes = Math.floor(seconds / 60);
-  const remainingSeconds = seconds % 60;
-  return `${minutes.toString().padStart(2, "0")}:${remainingSeconds.toString().padStart(2, "0")}`;
 }

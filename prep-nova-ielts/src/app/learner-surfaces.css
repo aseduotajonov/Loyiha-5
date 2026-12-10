@@ -89,11 +89,60 @@ html.dark .learner-app:not(.pn-force-light) .glass-sidebar {
   box-shadow: none;
 }
 
-/* Calmer canvas: drop the decorative grid and route motif lines. */
+/*
+ * Calm canvas. The old backdrop was blurred colour blobs that read as smudges
+ * behind solid cards. Now: a flat base, a soft tint at the top in the page's
+ * own colour, and a fine dot grid that fades out as the page scrolls on.
+ */
 .learner-app:not(.pn-force-light) .pn-route-motif-host,
-html.dark .learner-app:not(.pn-force-light) .pn-route-motif-host {
-  opacity: 0;
+html.dark .learner-app:not(.pn-force-light) .pn-route-motif-host,
+.learner-app:not(.pn-force-light) .pn-atmosphere__field,
+html.dark .learner-app:not(.pn-force-light) .pn-atmosphere__field {
+  display: none;
 }
+
+.learner-app:not(.pn-force-light) .pn-atmosphere {
+  --pn-bg-base: #f5f7fc;
+  --pn-bg-tint: 7%;
+  --pn-bg-dot: rgba(23, 33, 63, 0.075);
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--pn-bg-accent) var(--pn-bg-tint), var(--pn-bg-base)) 0,
+      var(--pn-bg-base) 28rem
+    );
+}
+
+html.dark .learner-app:not(.pn-force-light) .pn-atmosphere {
+  --pn-bg-base: #0a0f1f;
+  --pn-bg-tint: 9%;
+  --pn-bg-dot: rgba(180, 195, 255, 0.07);
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--pn-bg-accent) var(--pn-bg-tint), var(--pn-bg-base)) 0,
+      var(--pn-bg-base) 28rem
+    );
+}
+
+.learner-app:not(.pn-force-light) .pn-atmosphere::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 34rem;
+  background-image: radial-gradient(var(--pn-bg-dot) 1px, transparent 1.2px);
+  background-size: 22px 22px;
+  -webkit-mask-image: linear-gradient(180deg, #000 0, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0, transparent 100%);
+}
+
+/* Page colour for the top tint. */
+.pn-atmosphere { --pn-bg-accent: #3b63ff; }
+.pn-atmosphere:is(.pn-atmosphere--listening) { --pn-bg-accent: #2f7cf6; }
+.pn-atmosphere:is(.pn-atmosphere--reading, .pn-atmosphere--vocabulary) { --pn-bg-accent: #20a66a; }
+.pn-atmosphere:is(.pn-atmosphere--writing, .pn-atmosphere--articles, .pn-atmosphere--ask-ai, .pn-atmosphere--results) { --pn-bg-accent: #7c5cfc; }
+.pn-atmosphere:is(.pn-atmosphere--speaking) { --pn-bg-accent: #f28c45; }
+.pn-atmosphere:is(.pn-atmosphere--settings, .pn-atmosphere--account-plan, .pn-atmosphere--help-center) { --pn-bg-accent: #64748b; }
 
 /* ---- Shared building blocks for redesigned learner pages ---- */
 
@@ -224,7 +273,7 @@ html.dark .pn-learner-hero:not(#pn) .text-\[\#fdba74\] {
 }
 
 /* Decorative glows and dot grids from the old dark design. */
-.pn-learner-hero:not(#pn) :is([class*="blur-"], [class*="bg-[radial-gradient"]) {
+.pn-learner-hero:not(#pn) [aria-hidden="true"]:is([class*="blur-"], [class*="bg-[radial-gradient"]) {
   display: none;
 }
 

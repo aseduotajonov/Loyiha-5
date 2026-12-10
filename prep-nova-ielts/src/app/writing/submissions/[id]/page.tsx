@@ -21,6 +21,7 @@ import {
   type WritingEvaluationJson,
 } from "@/lib/writing";
 import { requireAuth } from "@/lib/rbac";
+import { computeWritingTaskBand } from "@/lib/writing-evaluation";
 
 export const dynamic = "force-dynamic";
 
@@ -285,6 +286,8 @@ function WritingFeedback({
   provider: string | null;
 }) {
   const breakdown = getCriterionBreakdown(criteria, taskType);
+  const taskBand = computeWritingTaskBand(criteria, taskType);
+  const taskName = taskType === "TASK_1" ? "Task 1" : "Task 2";
   const strongest = [...breakdown]
     .filter((item): item is { label: string; score: number } => item.score !== null)
     .sort((a, b) => b.score - a.score)[0];
@@ -327,11 +330,17 @@ function WritingFeedback({
               Estimated result
             </h2>
             <p className="mt-5 text-xs font-semibold uppercase tracking-[0.14em] text-white/55">
-              Estimated overall band
+              Estimated {taskName} band
             </p>
             <p className="mt-1 bg-gradient-to-r from-white to-[#c7d2fe] bg-clip-text text-7xl font-bold tracking-tight text-transparent">
-              {formatBand(criteria.estimatedBand)}
+              {formatBand(taskBand?.band ?? criteria.estimatedBand)}
             </p>
+            {taskBand ? (
+              <p className="mt-3 max-w-sm rounded-xl border border-white/12 bg-white/[0.07] px-3 py-2 font-mono text-xs leading-5 text-white/80">
+                {taskName} = ({taskBand.scores.map((item) => `${item.short} ${item.score.toFixed(1)}`).join(" + ")}) ÷ 4 ={" "}
+                {(Math.round(taskBand.mean * 100) / 100).toString()} → <strong className="text-white">{taskBand.band.toFixed(1)}</strong>
+              </p>
+            ) : null}
             <p className="mt-3 max-w-xs text-xs leading-5 text-white/60">
               Automated practice feedback using IELTS Writing criterion
               categories. Not an official score or a human examiner decision.

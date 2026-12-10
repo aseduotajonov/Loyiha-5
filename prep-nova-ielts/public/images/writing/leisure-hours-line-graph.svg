@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="500" viewBox="0 0 760 500">
+<rect width="760" height="500" fill="#ffffff"/>
+<text x="380.0" y="34" font-family="Arial, Helvetica, sans-serif" font-size="17" text-anchor="middle" font-weight="bold" fill="#1f2937" >Average hours per week spent on leisure activities by adults, 2000–2020</text>
+<line x1="80" y1="420.0" x2="600" y2="420.0" stroke="#e5e7eb"/>
+<text x="70" y="425.0" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="end" font-weight="normal" fill="#1f2937" >0</text>
+<line x1="80" y1="385.0" x2="600" y2="385.0" stroke="#e5e7eb"/>
+<text x="70" y="390.0" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="end" font-weight="normal" fill="#1f2937" >2</text>
+<line x1="80" y1="350.0" x2="600" y2="350.0" stroke="#e5e7eb"/>
+<text x="70" y="355.0" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="end" font-weight="normal" fill="#1f2937" >4</text>
+<line x1="80" y1="315.0" x2="600" y2="315.0" stroke="#e5e7eb"/>
+<text x="70" y="320.0" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="end" font-weight="normal" fill="#1f2937" >6</text>
+<line x1="80" y1="280.0" x2="600" y2="280.0" stroke="#e5e7eb"/>
+<text x="70" y="285.0" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="end" font-weight="normal" fill="#1f2937" >8</text>
+<line x1="80" y1="245.0" x2="600" y2="245.0" stroke="#e5e7eb"/>
+<text x="70" y="250.0" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="end" font-weight="normal" fill="#1f2937" >10</text>
+<line x1="80" y1="210.0" x2="600" y2="210.0" stroke="#e5e7eb"/>
+<text x="70" y="215.0" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="end" font-weight="normal" fill="#1f2937" >12</text>
+<line x1="80" y1="175.0" x2="600" y2="175.0" stroke="#e5e7eb"/>
+<text x="70" y="180.0" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="end" font-weight="normal" fill="#1f2937" >14</text>
+<line x1="80" y1="140.0" x2="600" y2="140.0" stroke="#e5e7eb"/>
+<text x="70" y="145.0" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="end" font-weight="normal" fill="#1f2937" >16</text>
+<line x1="80" y1="105.0" x2="600" y2="105.0" stroke="#e5e7eb"/>
+<text x="70" y="110.0" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="end" font-weight="normal" fill="#1f2937" >18</text>
+<line x1="80" y1="70.0" x2="600" y2="70.0" stroke="#e5e7eb"/>
+<text x="70" y="75.0" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="end" font-weight="normal" fill="#1f2937" >20</text>
+<line x1="80" y1="70" x2="80" y2="420" stroke="#374151"/><line x1="80" y1="420" x2="600" y2="420" stroke="#374151"/>
+<text x="80.0" y="444" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle" font-weight="normal" fill="#1f2937" >2000</text>
+<text x="210.0" y="444" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle" font-weight="normal" fill="#1f2937" >2005</text>
+<text x="340.0" y="444" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle" font-weight="normal" fill="#1f2937" >2010</text>
+<text x="470.0" y="444" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle" font-weight="normal" fill="#1f2937" >2015</text>
+<text x="600.0" y="444" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle" font-weight="normal" fill="#1f2937" >2020</text>
+<text x="26" y="245.0" font-family="Arial, Helvetica, sans-serif" font-size="14" text-anchor="middle" font-weight="normal" fill="#1f2937" transform="rotate(-90 26 245.0)">Hours per week</text>
+<polyline points="80.0,105.0 210.0,122.5 340.0,157.5 470.0,210.0 600.0,245.0" fill="none" stroke="#1d4ed8" stroke-width="3" stroke-dasharray=""/>
+<circle cx="80.0" cy="105.0" r="4" fill="#1d4ed8"/>
+<circle cx="210.0" cy="122.5" r="4" fill="#1d4ed8"/>
+<circle cx="340.0" cy="157.5" r="4" fill="#1d4ed8"/>
+<circle cx="470.0" cy="210.0" r="4" fill="#1d4ed8"/>
+<circle cx="600.0" cy="245.0" r="4" fill="#1d4ed8"/>
+<line x1="620" y1="150" x2="652" y2="150" stroke="#1d4ed8" stroke-width="3" stroke-dasharray=""/>
+<text x="658" y="155" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="start" font-weight="normal" fill="#1f2937" >Watching TV</text>
+<polyline points="80.0,385.0 210.0,332.5 340.0,262.5 470.0,175.0 600.0,87.5" fill="none" stroke="#dc2626" stroke-width="3" stroke-dasharray="8 5"/>
+<circle cx="80.0" cy="385.0" r="4" fill="#dc2626"/>
+<circle cx="210.0" cy="332.5" r="4" fill="#dc2626"/>
+<circle cx="340.0" cy="262.5" r="4" fill="#dc2626"/>
+<circle cx="470.0" cy="175.0" r="4" fill="#dc2626"/>
+<circle cx="600.0" cy="87.5" r="4" fill="#dc2626"/>
+<line x1="620" y1="184" x2="652" y2="184" stroke="#dc2626" stroke-width="3" stroke-dasharray="8 5"/>
+<text x="658" y="189" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="start" font-weight="normal" fill="#1f2937" >Using the internet</text>
+<polyline points="80.0,315.0 210.0,323.75 340.0,332.5 470.0,341.25 600.0,350.0" fill="none" stroke="#059669" stroke-width="3" stroke-dasharray="2 4"/>
+<circle cx="80.0" cy="315.0" r="4" fill="#059669"/>
+<circle cx="210.0" cy="323.75" r="4" fill="#059669"/>
+<circle cx="340.0" cy="332.5" r="4" fill="#059669"/>
+<circle cx="470.0" cy="341.25" r="4" fill="#059669"/>
+<circle cx="600.0" cy="350.0" r="4" fill="#059669"/>
+<line x1="620" y1="218" x2="652" y2="218" stroke="#059669" stroke-width="3" stroke-dasharray="2 4"/>
+<text x="658" y="223" font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="start" font-weight="normal" fill="#1f2937" >Reading</text>
+</svg>

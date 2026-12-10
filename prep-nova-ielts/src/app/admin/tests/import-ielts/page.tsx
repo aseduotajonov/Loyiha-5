@@ -35,7 +35,6 @@ export default async function ImportPage() {
       <ImportWorkflow
         initialJobs={jobs}
         ownerId={session.user.id}
-        aiAvailable={!!process.env.OPENAI_API_KEY}
         collections={[...new Set(tests.flatMap((t) => t.tags))].sort()}
       />
     </>

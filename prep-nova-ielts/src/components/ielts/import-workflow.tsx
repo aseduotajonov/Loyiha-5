@@ -25,12 +25,10 @@ export function ImportWorkflow({
   initialJobs,
   collections,
   ownerId,
-  aiAvailable,
 }: {
   initialJobs: Job[];
   collections: string[];
   ownerId: string;
-  aiAvailable: boolean;
 }) {
   const [jobs, setJobs] = useState(initialJobs);
   const [hydrated, setHydrated] = useState(false);
@@ -270,7 +268,6 @@ export function ImportWorkflow({
           <AuthoringEditor
             key={selected.document.importJobId}
             initial={selected.document}
-            aiAvailable={aiAvailable}
             storageKey={`ielts:${ownerId}:${selected.document.importJobId}`}
             onSaved={() => void refresh()}
           />

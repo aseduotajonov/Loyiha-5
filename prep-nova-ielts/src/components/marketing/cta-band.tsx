@@ -19,14 +19,6 @@ export function CtaBand({
   return (
     <section className="px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
       <div className="pn-learner-hero pn-tone-violet mx-auto max-w-[1200px] rounded-[32px] px-6 py-14 text-center sm:px-10 lg:py-16">
-        <div
-          className="absolute -left-20 -top-28 h-72 w-72 rounded-full bg-primary/40 blur-[90px]"
-          aria-hidden="true"
-        />
-        <div
-          className="absolute -bottom-32 -right-10 h-72 w-72 rounded-full bg-[#8b5cf6]/35 blur-[90px]"
-          aria-hidden="true"
-        />
         <div className="relative mx-auto max-w-2xl">
           <h2 className="text-balance text-3xl font-bold tracking-[-0.04em] sm:text-[2.6rem] sm:leading-[1.1]">
             {title}

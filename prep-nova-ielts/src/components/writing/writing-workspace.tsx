@@ -1,22 +1,26 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
+import { createPortal } from "react-dom";
 import {
   useCallback,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   useTransition,
+  type CSSProperties,
 } from "react";
 import {
   PrepNovaIcon,
-  PrepNovaSkillIcon,
   PrepNovaStateIllustration,
   type PrepNovaIconName,
 } from "@/components/prepnova/prepnova-assets";
 import { Button } from "@/components/ui/button";
-import { writingTaskTypeLabels } from "@/constants/writing";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
+import { ExitAttemptDialog } from "@/components/tests/exit-attempt-dialog";
 import {
   createWritingDraftBackup,
   getWritingDraftRecoveryCandidate,
@@ -66,6 +70,9 @@ type WritingWorkspaceProps = {
     used: number;
     limit: number;
     remaining: number;
+    windowLimit: number | null;
+    windowDays: number;
+    nextCheckAt: string | null;
   };
 };
 
@@ -87,7 +94,7 @@ export function WritingWorkspace({
     ? (drafts.find((draft) => draft.writingTaskId === initialTask.id) ?? null)
     : null;
 
-  const [selectedTaskId, setSelectedTaskId] = useState(initialTask?.id ?? "");
+  const [selectedTaskId] = useState(initialTask?.id ?? "");
   const [content, setContent] = useState(initialDraft?.content ?? "");
   const [elapsedSeconds, setElapsedSeconds] = useState(
     initialDraft?.timeSpentSec ?? 0,
@@ -105,16 +112,25 @@ export function WritingWorkspace({
   const [recoveryNotice, setRecoveryNotice] = useState<string | null>(null);
   const [clearDialogOpen, setClearDialogOpen] = useState(false);
   const [imageZoomOpen, setImageZoomOpen] = useState(false);
+  const [submitDialogOpen, setSubmitDialogOpen] = useState(false);
+  const [exitDialogOpen, setExitDialogOpen] = useState(false);
+  const [textSize, setTextSize] = useState(16);
+  const [timerHidden, setTimerHidden] = useState(false);
+  const [promptPanePercent, setPromptPanePercent] = useState(48);
   const [clearedDraft, setClearedDraft] = useState<SaveSnapshot | null>(null);
   const [message, setMessage] = useState<WorkspaceMessage | null>(null);
   const [isPending, startTransition] = useTransition();
+  const workspaceRef = useRef<HTMLElement>(null);
+  const fromMock = searchParams.get("from") === "mock";
+  const exitHref = fromMock ? "/full-mock" : "/writing";
 
   const selectedTask =
     tasks.find((task) => task.id === selectedTaskId) ?? tasks[0] ?? null;
-  const selectedTaskIndex = selectedTask
-    ? tasks.findIndex((task) => task.id === selectedTask.id)
-    : -1;
   const wordCount = useMemo(() => countWords(content), [content]);
+  const timeLimitSec = (selectedTask?.durationMinutes ?? 60) * 60;
+  const secondsRemaining = Math.max(0, timeLimitSec - elapsedSeconds);
+  const timeUp = Boolean(selectedTask) && secondsRemaining <= 0;
+  const autoSubmittedRef = useRef(false);
 
   const currentTaskIdRef = useRef(initialTask?.id ?? "");
   const contentRef = useRef(initialDraft?.content ?? "");
@@ -355,17 +371,17 @@ export function WritingWorkspace({
   }, [inspectDeviceRecovery, selectedTaskId]);
 
   useEffect(() => {
-    if (!selectedTask) return;
+    if (!selectedTask || timeUp) return;
     const interval = window.setInterval(() => {
       setElapsedSeconds((current) => {
-        const next = current + 1;
+        const next = Math.min(timeLimitSec, current + 1);
         elapsedSecondsRef.current = next;
         return next;
       });
     }, 1000);
 
     return () => window.clearInterval(interval);
-  }, [selectedTask]);
+  }, [selectedTask, timeLimitSec, timeUp]);
 
   useEffect(() => {
     if (!selectedTask) return;
@@ -468,59 +484,6 @@ export function WritingWorkspace({
     setRecoveryNotice(null);
     const snapshot = getCurrentSnapshot();
     scheduleAutosave(snapshot);
-  }
-
-  function loadTask(nextTaskId: string) {
-    if (nextTaskId === currentTaskIdRef.current) return;
-
-    if (
-      dirtyTaskIdsRef.current.has(currentTaskIdRef.current) ||
-      Boolean(contentRef.current.trim())
-    ) {
-      queueSnapshot(getCurrentSnapshot());
-      void drainSaveQueue();
-    }
-    if (autosaveTimerRef.current !== null) {
-      window.clearTimeout(autosaveTimerRef.current);
-      autosaveTimerRef.current = null;
-    }
-
-    const nextTask =
-      tasks.find((item) => item.id === nextTaskId) ?? tasks[0] ?? null;
-    if (!nextTask) return;
-    const savedDraft = savedDraftsRef.current.get(nextTask.id) ?? null;
-    const workingCopy = workingCopiesRef.current.get(nextTask.id) ?? null;
-    const nextContent = workingCopy?.content ?? savedDraft?.content ?? "";
-    const nextElapsed =
-      workingCopy?.timeSpentSec ?? savedDraft?.timeSpentSec ?? 0;
-
-    currentTaskIdRef.current = nextTask.id;
-    contentRef.current = nextContent;
-    elapsedSecondsRef.current = nextElapsed;
-    submissionIdRef.current = savedDraft?.id ?? null;
-    setSelectedTaskId(nextTask.id);
-    setContent(nextContent);
-    setElapsedSeconds(nextElapsed);
-    setLastSavedAt(savedDraft ? formatSavedTime(savedDraft.updatedAt) : null);
-    setSaveError(null);
-    setSavePhase(
-      dirtyTaskIdsRef.current.has(nextTask.id)
-        ? navigator.onLine
-          ? "queued"
-          : "offline"
-        : savedDraft
-          ? "restored"
-          : navigator.onLine
-            ? "idle"
-            : "offline",
-    );
-    setRecoveryCandidate(null);
-    setRecoveryNotice(null);
-    setClearedDraft(null);
-    setMessage(null);
-    router.replace(`?taskId=${encodeURIComponent(nextTask.id)}`, {
-      scroll: false,
-    });
   }
 
   function saveDraft() {
@@ -673,31 +636,34 @@ export function WritingWorkspace({
     });
   }
 
-  function openSubmissionHistory() {
+  async function saveBeforeLeaving(progressText: string) {
+    if (
+      !dirtyTaskIdsRef.current.has(currentTaskIdRef.current) &&
+      !contentRef.current.trim()
+    ) {
+      return true;
+    }
+    setMessage({ tone: "info", text: progressText });
+    if (autosaveTimerRef.current !== null) {
+      window.clearTimeout(autosaveTimerRef.current);
+      autosaveTimerRef.current = null;
+    }
+    queueSnapshot(getCurrentSnapshot());
+    return drainSaveQueue();
+  }
+
+  function leaveTo(destination: string, progressText: string) {
     startTransition(async () => {
-      if (
-        dirtyTaskIdsRef.current.has(currentTaskIdRef.current) ||
-        Boolean(contentRef.current.trim())
-      ) {
+      const saved = await saveBeforeLeaving(progressText);
+      if (!saved) {
         setMessage({
-          tone: "info",
-          text: "Saving your draft before opening history...",
+          tone: "error",
+          text: "Your latest changes are backed up on this device but are not yet saved to your account. Retry the save before leaving.",
         });
-        if (autosaveTimerRef.current !== null) {
-          window.clearTimeout(autosaveTimerRef.current);
-          autosaveTimerRef.current = null;
-        }
-        queueSnapshot(getCurrentSnapshot());
-        const saved = await drainSaveQueue();
-        if (!saved) {
-          setMessage({
-            tone: "error",
-            text: "Your latest changes are backed up on this device but are not yet saved to your account. Retry the save before leaving.",
-          });
-          return;
-        }
+        return;
       }
-      router.push("/writing/submissions");
+      setExitDialogOpen(false);
+      router.push(destination);
     });
   }
 
@@ -707,32 +673,47 @@ export function WritingWorkspace({
         ? "/writing/task-1"
         : "/writing/task-2";
     if (destination === currentRoute) return;
-    startTransition(async () => {
-      if (
-        dirtyTaskIdsRef.current.has(currentTaskIdRef.current) ||
-        Boolean(contentRef.current.trim())
-      ) {
-        setMessage({
-          tone: "info",
-          text: "Saving your draft before switching tasks...",
-        });
-        if (autosaveTimerRef.current !== null) {
-          window.clearTimeout(autosaveTimerRef.current);
-          autosaveTimerRef.current = null;
-        }
-        queueSnapshot(getCurrentSnapshot());
-        const saved = await drainSaveQueue();
-        if (!saved) {
-          setMessage({
-            tone: "error",
-            text: "Your latest changes remain backed up on this device. Retry the save before switching tasks.",
-          });
-          return;
-        }
-      }
-      router.push(destination);
-    });
+    leaveTo(destination, "Saving your draft before switching parts...");
   }
+
+  function resizePanes(clientX: number) {
+    const bounds = workspaceRef.current?.getBoundingClientRect();
+    if (!bounds?.width) return;
+    const percent = ((clientX - bounds.left) / bounds.width) * 100;
+    setPromptPanePercent(Math.min(65, Math.max(32, percent)));
+  }
+
+  function restartTimer() {
+    autoSubmittedRef.current = false;
+    elapsedSecondsRef.current = 0;
+    setElapsedSeconds(0);
+    scheduleAutosave({ ...getCurrentSnapshot(), timeSpentSec: 0 });
+  }
+  const isClient = useSyncExternalStore(
+    subscribeToNothing,
+    () => true,
+    () => false,
+  );
+  const submitRef = useRef(submit);
+  const timerRanRef = useRef(false);
+  useEffect(() => {
+    submitRef.current = submit;
+  });
+  useEffect(() => {
+    if (!timeUp) {
+      timerRanRef.current = true;
+      return;
+    }
+    // Like the real test, a response is collected when time runs out.
+    if (
+      timerRanRef.current &&
+      !autoSubmittedRef.current &&
+      countWords(contentRef.current) >= 30
+    ) {
+      autoSubmittedRef.current = true;
+      submitRef.current();
+    }
+  }, [timeUp]);
 
   if (!selectedTask) {
     return (
@@ -756,38 +737,49 @@ export function WritingWorkspace({
     );
   }
 
-  return (
-    <div className="min-h-[calc(100svh-4rem)] w-full pb-24 xl:pb-0">
-      <header className="sticky top-0 z-30 border-b border-border/70 bg-white/92 shadow-[0_8px_24px_rgba(15,35,70,0.06)] backdrop-blur-xl">
-        <div className="mx-auto grid max-w-[1440px] gap-3 px-4 py-3 sm:px-6">
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex min-w-0 items-center gap-3">
-              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-writing-subtle">
-                <PrepNovaSkillIcon name="writing" className="h-6 w-6" />
-              </span>
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-full bg-primary-subtle px-2.5 py-1 text-xs font-semibold text-primary">
-                    Practice mode
-                  </span>
-                  <span className="text-sm font-medium text-muted-foreground">
-                    {writingTaskTypeLabels[selectedTask.taskType]}
-                  </span>
-                </div>
-                <h1 className="mt-1 truncate text-lg font-semibold text-foreground">
-                  {selectedTask.title}
-                </h1>
-              </div>
-            </div>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
-              <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
-                <PrepNovaIcon name="timer" className="h-4 w-4 text-primary" />
-                Elapsed {formatTime(elapsedSeconds)}
-              </span>
-              <span aria-live="off">{wordCount} words</span>
-              <span>
-                {selectedTaskIndex + 1}/{tasks.length} prompts
-              </span>
+  const partNumber = selectedTask.taskType === "TASK_1" ? 1 : 2;
+  const promptParagraphs = selectedTask.prompt
+    .split(/\n\s*\n/)
+    .map((paragraph) => paragraph.trim())
+    .filter(Boolean);
+  const belowMinimum = wordCount < selectedTask.wordMin;
+  const editorLocked = isPending || timeUp;
+
+  if (!isClient) return null;
+
+  // Rendered on <body>, like the real computer-delivered test: a full screen
+  // that covers the app sidebar and keeps its own light exam colours.
+  return createPortal(
+    <div
+      className="cd-exam fixed inset-0 z-[70] flex flex-col bg-[var(--cd-bg)] text-[color:var(--cd-ink)]"
+      style={{ fontFamily: "Arial, Helvetica, sans-serif" }}
+    >
+      <header className="shrink-0 border-b border-[color:var(--cd-line)] bg-[var(--cd-bg)]">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 px-4 py-2 sm:px-6">
+          <div className="flex min-w-0 items-center gap-4">
+            <span className="select-none whitespace-nowrap text-[17px] font-bold leading-none">
+              IELTS Writing
+            </span>
+            <span className="hidden min-w-0 truncate text-sm text-[color:var(--cd-muted)] md:inline">
+              {selectedTask.title}
+            </span>
+          </div>
+          <button
+            type="button"
+            role="timer"
+            aria-label={`${formatTime(secondsRemaining)} remaining. Select to ${timerHidden ? "show" : "hide"} the timer.`}
+            onClick={() => setTimerHidden((value) => !value)}
+            className={`inline-flex min-h-9 items-center gap-2 rounded px-3 text-[15px] font-bold tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--cd-focus)] ${
+              secondsRemaining <= 300 && !timerHidden
+                ? "text-[color:var(--cd-danger)]"
+                : "text-[color:var(--cd-ink)]"
+            }`}
+          >
+            <PrepNovaIcon name="timer" className="h-4 w-4" />
+            {timerHidden ? "Show time" : timeLeftLabel(secondsRemaining)}
+          </button>
+          <div className="flex items-center justify-end gap-1.5 text-[color:var(--cd-muted)]">
+            <span className="hidden text-xs lg:inline-flex">
               <WritingSaveStatus
                 phase={savePhase}
                 lastSavedAt={lastSavedAt}
@@ -795,192 +787,158 @@ export function WritingWorkspace({
                 hasQueuedChanges={hasQueuedChanges}
                 onRetry={saveDraft}
               />
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-3">
+            </span>
             <div
-              className="inline-flex rounded-xl border border-border bg-muted/60 p-1"
-              role="tablist"
-              aria-label="Writing task type"
+              className="hidden items-center border border-[color:var(--cd-line)] sm:inline-flex"
+              role="group"
+              aria-label="Text size"
             >
-              {(["TASK_1", "TASK_2"] as const).map((taskType) => (
+              {[14, 16, 18].map((size) => (
                 <button
-                  key={taskType}
+                  key={size}
                   type="button"
-                  role="tab"
-                  aria-selected={taskType === selectedTask.taskType}
-                  disabled={isPending}
-                  className={`min-h-11 rounded-lg px-4 text-sm font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                    taskType === selectedTask.taskType
-                      ? "bg-writing text-white shadow-sm"
-                      : "text-muted-foreground hover:bg-white hover:text-foreground"
+                  aria-pressed={textSize === size}
+                  aria-label={`Text size ${size}`}
+                  onClick={() => setTextSize(size)}
+                  className={`grid h-8 w-8 place-items-center font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--cd-focus)] ${
+                    textSize === size
+                      ? "bg-[var(--cd-ink)] text-[color:var(--cd-on-ink)]"
+                      : "text-[color:var(--cd-muted)] hover:bg-[var(--cd-soft)]"
                   }`}
-                  onClick={() =>
-                    openTaskType(
-                      taskType === "TASK_1"
-                        ? "/writing/task-1"
-                        : "/writing/task-2",
-                    )
-                  }
+                  style={{ fontSize: `${size - 3}px` }}
                 >
-                  {writingTaskTypeLabels[taskType]}
+                  A
                 </button>
               ))}
             </div>
-            <span className="text-xs font-semibold text-muted-foreground">
-              Prompt {selectedTaskIndex + 1} of {tasks.length}
-            </span>
-          </div>
-          <div
-            className="flex gap-2 overflow-x-auto pb-0.5"
-            role="tablist"
-            aria-label="Published writing prompts"
-          >
-            {tasks.map((task) => (
-              <button
-                key={task.id}
-                type="button"
-                role="tab"
-                aria-selected={task.id === selectedTask.id}
-                disabled={isPending}
-                className={`min-h-11 shrink-0 rounded-lg border px-3 py-2 text-left text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                  task.id === selectedTask.id
-                    ? "border-writing bg-writing text-white"
-                    : "border-border bg-white text-muted-foreground hover:border-writing/40 hover:text-foreground"
-                }`}
-                onClick={() => loadTask(task.id)}
-              >
-                {writingTaskTypeLabels[task.taskType]} · {task.title}
-              </button>
-            ))}
+            <ThemeToggle />
+            <button
+              type="button"
+              disabled={isPending}
+              onClick={() => setExitDialogOpen(true)}
+              aria-label="Save and exit"
+              className="inline-flex min-h-9 items-center gap-1.5 px-2 text-sm font-semibold hover:bg-[var(--cd-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--cd-focus)] disabled:opacity-50"
+            >
+              <PrepNovaIcon name="close" className="h-5 w-5" />
+              <span className="hidden sm:inline">Exit</span>
+            </button>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto grid max-w-[1440px] gap-4 px-4 py-5 sm:px-6 lg:grid-cols-[minmax(0,0.96fr)_minmax(0,1.04fr)]">
-        <aside className="grid content-start gap-4 rounded-[18px] border border-writing/20 bg-white p-4 shadow-card lg:sticky lg:top-24 lg:max-h-[calc(100vh-140px)] lg:overflow-y-auto">
-          <details className="rounded-xl border border-information/25 bg-information-subtle/60 text-sm leading-6 text-foreground">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 py-2 font-semibold text-information focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-              <PrepNovaIcon name="info" className="h-4 w-4" />
-              Practice workspace details
-            </summary>
-            <p className="border-t border-information/15 px-3 py-2.5">
-              This is an untimed learning workspace. You may switch prompts,
-              view learning aids, save, and retry. It is not an Exam Simulation;
-              elapsed time is shown only for your review.
-            </p>
-          </details>
+      <div className="shrink-0 px-4 pt-3 sm:px-6">
+        <div className="border border-[color:var(--cd-line)] bg-[var(--cd-part-bg)] px-4 py-3">
+          <p className="text-[15px] font-bold">Part {partNumber}</p>
+          <p className="mt-0.5 text-[15px]">
+            You should spend about {selectedTask.durationMinutes} minutes on
+            this task. Write at least {selectedTask.wordMin} words.
+          </p>
+        </div>
+      </div>
 
-          <div>
-            <h2 className="text-base font-semibold text-foreground">
-              Question prompt
-            </h2>
-            <p className="mt-2 whitespace-pre-line text-sm leading-6 text-muted-foreground">
-              {selectedTask.prompt}
-            </p>
+      <main
+        ref={workspaceRef}
+        className="min-h-0 flex-1 overflow-y-auto px-4 py-3 sm:px-6 lg:grid lg:grid-cols-[minmax(0,var(--writing-prompt))_14px_minmax(360px,var(--writing-answer))] lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden"
+        style={
+          {
+            "--writing-prompt": `${promptPanePercent}fr`,
+            "--writing-answer": `${100 - promptPanePercent}fr`,
+          } as CSSProperties
+        }
+      >
+        <section
+          aria-label={`Writing Task ${partNumber} question`}
+          className="exam-scroll min-w-0 pb-6 pr-1 leading-[1.65] lg:min-h-0 lg:overflow-y-auto lg:pr-5"
+          style={{ fontSize: `${textSize}px` }}
+        >
+          <div className="grid gap-3">
+            {promptParagraphs.map((paragraph, index) => (
+              <p key={index} className="whitespace-pre-line">
+                {paragraph}
+              </p>
+            ))}
           </div>
 
           {selectedTask.imageUrl ? (
-            <figure className="relative rounded-xl border border-border p-3">
+            <figure className="mt-5 grid max-w-[760px] gap-2">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={selectedTask.imageUrl}
                 alt={`${selectedTask.title} task visual`}
-                className="max-h-[420px] w-full rounded-md object-contain"
+                className="w-full object-contain"
               />
               <button
                 type="button"
                 onClick={() => setImageZoomOpen(true)}
-                className="absolute right-5 top-5 inline-flex min-h-11 items-center gap-2 rounded-xl border border-border bg-white/95 px-3 text-xs font-bold text-foreground shadow-card backdrop-blur hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="inline-flex min-h-9 justify-self-end items-center gap-1.5 border border-[color:var(--cd-line)] bg-[var(--cd-bg)] px-2.5 text-xs font-bold hover:bg-[var(--cd-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--cd-focus)]"
                 aria-label={`Enlarge ${selectedTask.title} task visual`}
               >
-                <PrepNovaIcon
-                  name="fullscreen"
-                  className="h-4 w-4 text-writing-strong"
-                />
+                <PrepNovaIcon name="fullscreen" className="h-4 w-4" />
                 Zoom
               </button>
             </figure>
           ) : null}
+        </section>
 
-          <dl className="grid gap-2 rounded-md bg-muted/40 p-3 text-sm sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-            <div>
-              <dt className="font-medium text-foreground">Category</dt>
-              <dd className="text-muted-foreground">{selectedTask.category}</dd>
-            </div>
-            <div>
-              <dt className="font-medium text-foreground">Topic</dt>
-              <dd className="text-muted-foreground">
-                {selectedTask.topic || "General"}
-              </dd>
-            </div>
-            <div>
-              <dt className="font-medium text-foreground">Suggested minimum</dt>
-              <dd className="text-muted-foreground">
-                {selectedTask.wordMin} words
-              </dd>
-            </div>
-            <div>
-              <dt className="font-medium text-foreground">Suggested pace</dt>
-              <dd className="text-muted-foreground">
-                {selectedTask.durationMinutes} minutes
-              </dd>
-            </div>
-          </dl>
-
-          {selectedTask.modelAnswer ? (
-            <details className="rounded-md border border-border p-3 text-sm">
-              <summary className="cursor-pointer font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                View model answer (Practice only)
-              </summary>
-              <p className="mt-2 text-xs leading-5 text-muted-foreground">
-                Use this as a learning example, not as an official or unique
-                correct response.
-              </p>
-              <p className="mt-3 whitespace-pre-line leading-6 text-muted-foreground">
-                {selectedTask.modelAnswer}
-              </p>
-            </details>
-          ) : null}
-        </aside>
+        <div
+          role="separator"
+          tabIndex={0}
+          aria-label="Resize question and answer panels"
+          aria-orientation="vertical"
+          aria-valuemin={32}
+          aria-valuemax={65}
+          aria-valuenow={Math.round(promptPanePercent)}
+          className="group relative hidden cursor-col-resize touch-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--cd-focus)] lg:block"
+          onPointerDown={(event) => {
+            event.currentTarget.setPointerCapture(event.pointerId);
+            resizePanes(event.clientX);
+          }}
+          onPointerMove={(event) => {
+            if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+              resizePanes(event.clientX);
+            }
+          }}
+          onPointerUp={(event) =>
+            event.currentTarget.releasePointerCapture(event.pointerId)
+          }
+          onKeyDown={(event) => {
+            if (event.key === "ArrowLeft") {
+              event.preventDefault();
+              setPromptPanePercent((value) => Math.max(32, value - 2));
+            } else if (event.key === "ArrowRight") {
+              event.preventDefault();
+              setPromptPanePercent((value) => Math.min(65, value + 2));
+            }
+          }}
+        >
+          <span className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-[var(--cd-line)]" />
+          <span className="absolute left-1/2 top-1/2 grid h-7 w-3.5 -translate-x-1/2 -translate-y-1/2 place-items-center border border-[color:var(--cd-line)] bg-[var(--cd-bg)] text-[9px] leading-none text-[color:var(--cd-muted)]">
+            ⋮
+          </span>
+        </div>
 
         <section
-          className="grid content-start gap-3 rounded-[18px] border border-writing/15 bg-white p-4 shadow-card"
           aria-labelledby="writing-response-heading"
+          className="flex min-w-0 flex-col gap-2 lg:min-h-0 lg:pl-5"
         >
-          <div>
-            <h2
-              id="writing-response-heading"
-              className="text-lg font-semibold text-foreground"
-            >
-              Your response
-            </h2>
-            <p
-              id="writing-response-help"
-              className="mt-1 text-sm text-muted-foreground"
-            >
-              Autosave starts after you pause typing. A device backup protects
-              queued changes.
-            </p>
-          </div>
+          <h2 id="writing-response-heading" className="sr-only">
+            Your response to Writing Task {partNumber}
+          </h2>
 
           {recoveryCandidate ? (
             <div
-              className="rounded-md border border-warning/30 bg-warning-subtle p-4 text-sm leading-6 text-foreground"
+              className="border border-[color:var(--cd-warn-line)] bg-[var(--cd-warn-bg)] p-3 text-sm leading-6"
               role="status"
               aria-live="polite"
             >
-              <p className="font-semibold text-warning">
+              <p className="font-bold">
                 A newer draft was found on this device
               </p>
               <p className="mt-1">
                 Device copy saved {formatSavedTime(recoveryCandidate.savedAt)}.
-                Restore it, or keep the server-saved version currently in the
-                editor.
               </p>
-              <div className="mt-3 flex flex-wrap gap-2">
+              <div className="mt-2 flex flex-wrap gap-2">
                 <Button type="button" size="sm" onClick={restoreDeviceDraft}>
-                  <PrepNovaIcon name="retry" className="h-4 w-4" />
                   Restore device draft
                 </Button>
                 <Button
@@ -997,7 +955,7 @@ export function WritingWorkspace({
 
           {recoveryNotice ? (
             <div
-              className="rounded-md border border-success/30 bg-success-subtle px-3 py-2 text-sm text-success"
+              className="border border-[color:var(--cd-ok-line)] bg-[var(--cd-ok-bg)] px-3 py-2 text-sm"
               role="status"
               aria-live="polite"
             >
@@ -1010,41 +968,45 @@ export function WritingWorkspace({
           </label>
           <textarea
             id="writing-response"
-            className="min-h-[55svh] scroll-mb-32 rounded-xl border border-input bg-white px-4 py-3 text-base leading-7 outline-none focus:border-writing focus:ring-4 focus:ring-writing/10 disabled:cursor-wait disabled:bg-muted"
+            className="min-h-[50svh] flex-1 resize-none border border-[color:var(--cd-input-line)] bg-[var(--cd-bg)] px-3 py-2.5 leading-[1.6] text-[color:var(--cd-ink)] outline-none focus:border-[color:var(--cd-focus)] focus:shadow-[0_0_0_1px_var(--cd-focus)] read-only:bg-[var(--cd-soft)] lg:min-h-0"
+            style={{ fontSize: `${textSize}px` }}
             value={content}
-            aria-describedby="writing-response-help writing-word-guidance"
-            aria-invalid={
-              message?.tone === "error" && wordCount < 30 ? true : undefined
-            }
-            disabled={isPending}
+            aria-describedby="writing-word-guidance"
+            readOnly={editorLocked}
             onChange={(event) => updateCurrentContent(event.target.value)}
-            placeholder="Write your response here..."
-            spellCheck
+            spellCheck={false}
+            autoComplete="off"
+            autoCorrect="off"
+            autoCapitalize="off"
           />
-          <p
+          <div
             id="writing-word-guidance"
-            className="text-sm text-muted-foreground"
+            className="flex flex-wrap items-center justify-between gap-2 text-[15px]"
           >
-            {wordCount} words written. Suggested minimum: {selectedTask.wordMin}{" "}
-            words.
-          </p>
+            <button
+              type="button"
+              disabled={editorLocked || !content}
+              onClick={() => setClearDialogOpen(true)}
+              className="min-h-8 px-1 text-xs text-[color:var(--cd-muted)] underline-offset-2 hover:underline disabled:opacity-40"
+            >
+              Clear text
+            </button>
+            <span className="tabular-nums">Words: {wordCount}</span>
+          </div>
 
           {clearedDraft ? (
             <div
-              className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-warning/30 bg-warning-subtle px-3 py-2 text-sm text-foreground"
+              className="flex flex-wrap items-center justify-between gap-3 border border-[color:var(--cd-warn-line)] bg-[var(--cd-warn-bg)] px-3 py-2 text-sm"
               role="status"
               aria-live="polite"
             >
-              <span>
-                Response cleared. You can restore it for a few seconds.
-              </span>
+              <span>Response cleared.</span>
               <Button
                 type="button"
                 size="sm"
                 variant="outline"
                 onClick={undoClear}
               >
-                <PrepNovaIcon name="undo" className="h-4 w-4" />
                 Undo clear
               </Button>
             </div>
@@ -1053,80 +1015,77 @@ export function WritingWorkspace({
           {message ? (
             <div
               role={message.tone === "error" ? "alert" : "status"}
-              className={`rounded-md border px-3 py-2 text-sm ${
+              className={`border px-3 py-2 text-sm ${
                 message.tone === "error"
-                  ? "border-destructive/30 bg-destructive-subtle text-destructive"
-                  : "border-information/30 bg-information-subtle text-foreground"
+                  ? "border-[color:var(--cd-error-line)] bg-[var(--cd-error-bg)] text-[color:var(--cd-danger)]"
+                  : "border-[color:var(--cd-info-line)] bg-[var(--cd-info-bg)]"
               }`}
             >
               {message.text}
             </div>
           ) : null}
-
-          <div className="safe-bottom sticky bottom-0 z-20 flex flex-wrap gap-2 border-t border-border bg-white/95 py-3 backdrop-blur-sm">
-            <Button
-              type="button"
-              variant="outline"
-              disabled={isPending || selectedTaskIndex <= 0}
-              onClick={() =>
-                loadTask(tasks[selectedTaskIndex - 1]?.id ?? selectedTask.id)
-              }
-            >
-              <PrepNovaIcon
-                name="chevron-right"
-                className="h-4 w-4 rotate-180"
-              />
-              Previous task
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={isPending || savePhase === "saving"}
-              onClick={saveDraft}
-            >
-              <PrepNovaIcon name="save" className="h-4 w-4" />
-              {savePhase === "saving" ? "Saving..." : "Save draft"}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={isPending || !content}
-              onClick={() => setClearDialogOpen(true)}
-            >
-              <PrepNovaIcon name="trash" className="h-4 w-4" />
-              Clear response
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              className="sm:ml-auto"
-              disabled={isPending}
-              onClick={openSubmissionHistory}
-            >
-              Submission history
-            </Button>
-            <Button
-              type="button"
-              disabled={isPending}
-              aria-busy={isPending}
-              onClick={submit}
-            >
-              {isPending ? (
-                <PrepNovaIcon name="refresh" className="h-4 w-4 animate-spin" />
-              ) : (
-                <PrepNovaIcon name="send" className="h-4 w-4" />
-              )}
-              {isPending
-                ? "Preparing feedback..."
-                : "Submit for estimated feedback"}
-            </Button>
-            <span className="basis-full text-right text-[10px] font-semibold text-muted-foreground">
-              {usage.remaining} of {usage.limit} AI feedback checks remaining on{" "}
-              {usage.planSlug}
-            </span>
-          </div>
         </section>
       </main>
+
+      <footer className="safe-bottom shrink-0 border-t border-[color:var(--cd-line)] bg-[var(--cd-bg)]">
+        <div className="flex items-stretch">
+          <nav aria-label="Writing parts" className="flex min-w-0 flex-1">
+            {(["TASK_1", "TASK_2"] as const).map((taskType, index) => {
+              const active = taskType === selectedTask.taskType;
+              if (fromMock && !active) return null;
+              return (
+                <button
+                  key={taskType}
+                  type="button"
+                  aria-current={active ? "step" : undefined}
+                  disabled={isPending}
+                  onClick={() =>
+                    openTaskType(
+                      taskType === "TASK_1"
+                        ? "/writing/task-1"
+                        : "/writing/task-2",
+                    )
+                  }
+                  className={`flex min-h-14 flex-1 items-center justify-center gap-3 border-r border-[color:var(--cd-line)] px-4 text-[15px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--cd-focus)] ${
+                    active
+                      ? "border-t-[3px] border-t-[color:var(--cd-ink)] bg-[var(--cd-bg)] font-bold"
+                      : "bg-[var(--cd-soft)] text-[color:var(--cd-muted)] hover:bg-[var(--cd-soft)]"
+                  }`}
+                >
+                  <span>Part {index + 1}</span>
+                  {active ? (
+                    <span className="text-sm font-normal tabular-nums text-[color:var(--cd-muted)]">
+                      {wordCount} words
+                    </span>
+                  ) : null}
+                </button>
+              );
+            })}
+          </nav>
+          <span
+            suppressHydrationWarning
+            className="hidden max-w-[260px] items-center px-4 text-[11px] leading-4 text-[color:var(--cd-muted)] xl:flex"
+          >
+            {usageLabel(usage)}
+          </span>
+          <button
+            type="button"
+            disabled={isPending}
+            aria-busy={isPending}
+            aria-label="Submit"
+            title="Submit"
+            onClick={() => setSubmitDialogOpen(true)}
+            className="m-2 inline-flex min-h-10 items-center gap-2 bg-[var(--cd-ink)] px-4 text-sm font-bold text-[color:var(--cd-on-ink)] hover:bg-[var(--cd-ink-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--cd-focus)] focus-visible:ring-offset-2 disabled:opacity-60"
+          >
+            {isPending ? (
+              <PrepNovaIcon name="refresh" className="h-4 w-4 animate-spin" />
+            ) : (
+              <PrepNovaIcon name="check" className="h-5 w-5" />
+            )}
+            <span>{isPending ? "Submitting..." : "Submit"}</span>
+          </button>
+        </div>
+      </footer>
 
       <WritingImageZoomDialog
         open={imageZoomOpen}
@@ -1134,13 +1093,63 @@ export function WritingWorkspace({
         alt={`${selectedTask.title} task visual`}
         onClose={() => setImageZoomOpen(false)}
       />
-      <ClearWritingDialog
+      <ConfirmWritingDialog
         open={clearDialogOpen}
+        title="Clear this response?"
+        description="This removes all text from the editor and updates the saved draft. You will have a short chance to undo after clearing."
+        cancelLabel="Keep writing"
+        confirmLabel="Clear response"
+        destructive
         onClose={() => setClearDialogOpen(false)}
         onConfirm={confirmClear}
       />
-    </div>
+      <ConfirmWritingDialog
+        open={submitDialogOpen}
+        title="Submit your response?"
+        description={
+          belowMinimum
+            ? `You have written ${wordCount} words. Task ${partNumber} asks for at least ${selectedTask.wordMin} words, and shorter answers lose marks. After submitting you cannot change this response.`
+            : `You have written ${wordCount} words. After submitting you cannot change this response.`
+        }
+        cancelLabel="Keep writing"
+        confirmLabel="Submit"
+        onClose={() => setSubmitDialogOpen(false)}
+        onConfirm={() => {
+          setSubmitDialogOpen(false);
+          submit();
+        }}
+      />
+      <ConfirmWritingDialog
+        open={timeUp && !isPending && !exitDialogOpen}
+        title="Time is up"
+        description={
+          wordCount >= 30
+            ? `The ${selectedTask.durationMinutes} minutes for this task are over. Submit your ${wordCount}-word response to get your estimated band.`
+            : `The ${selectedTask.durationMinutes} minutes for this task are over and you have written only ${wordCount} words. Restart the timer to try again.`
+        }
+        cancelLabel={wordCount >= 30 ? "Restart timer" : "Exit"}
+        confirmLabel={wordCount >= 30 ? "Submit" : "Restart timer"}
+        onClose={wordCount >= 30 ? restartTimer : () => setExitDialogOpen(true)}
+        onConfirm={wordCount >= 30 ? submit : restartTimer}
+      />
+      <ExitAttemptDialog
+        open={exitDialogOpen}
+        saving={isPending}
+        saveFailed={message?.tone === "error"}
+        saveMessage={message?.tone === "error" ? message.text : null}
+        onClose={() => setExitDialogOpen(false)}
+        onSaveAndExit={() =>
+          leaveTo(exitHref, "Saving your draft before leaving...")
+        }
+        onExitWithoutSaving={() => router.push(exitHref)}
+      />
+    </div>,
+    document.body,
   );
+}
+
+function subscribeToNothing() {
+  return () => {};
 }
 
 function WritingImageZoomDialog({
@@ -1288,12 +1297,22 @@ function getSaveStatus(
   }
 }
 
-function ClearWritingDialog({
+function ConfirmWritingDialog({
   open,
+  title,
+  description,
+  cancelLabel,
+  confirmLabel,
+  destructive = false,
   onClose,
   onConfirm,
 }: {
   open: boolean;
+  title: string;
+  description: string;
+  cancelLabel: string;
+  confirmLabel: string;
+  destructive?: boolean;
   onClose: () => void;
   onConfirm: () => void;
 }) {
@@ -1301,6 +1320,7 @@ function ClearWritingDialog({
   const closeRef = useRef<HTMLButtonElement>(null);
   const restoreFocusRef = useRef<HTMLElement | null>(null);
   const onCloseRef = useRef(onClose);
+  const dialogId = useId();
 
   useEffect(() => {
     onCloseRef.current = onClose;
@@ -1351,22 +1371,21 @@ function ClearWritingDialog({
         ref={dialogRef}
         role="alertdialog"
         aria-modal="true"
-        aria-labelledby="clear-writing-title"
-        aria-describedby="clear-writing-description"
+        aria-labelledby={`${dialogId}-title`}
+        aria-describedby={`${dialogId}-description`}
         className="safe-bottom w-full max-w-lg rounded-t-2xl border border-border bg-white p-5 shadow-[0_24px_64px_rgba(16,24,40,0.24)] sm:rounded-2xl sm:p-6"
       >
         <h2
-          id="clear-writing-title"
+          id={`${dialogId}-title`}
           className="text-xl font-semibold text-foreground"
         >
-          Clear this response?
+          {title}
         </h2>
         <p
-          id="clear-writing-description"
+          id={`${dialogId}-description`}
           className="mt-2 text-sm leading-6 text-muted-foreground"
         >
-          This removes all text from the editor and updates the saved draft. You
-          will have a short chance to undo after clearing.
+          {description}
         </p>
         <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button
@@ -1375,11 +1394,17 @@ function ClearWritingDialog({
             variant="outline"
             onClick={onClose}
           >
-            Keep writing
+            {cancelLabel}
           </Button>
-          <Button type="button" variant="destructive" onClick={onConfirm}>
-            <PrepNovaIcon name="trash" className="h-4 w-4" />
-            Clear response
+          <Button
+            type="button"
+            variant={destructive ? "destructive" : "default"}
+            onClick={onConfirm}
+          >
+            {destructive ? (
+              <PrepNovaIcon name="trash" className="h-4 w-4" />
+            ) : null}
+            {confirmLabel}
           </Button>
         </div>
       </div>
@@ -1401,4 +1426,31 @@ function formatSavedTime(value: string) {
   const date = new Date(value);
   if (!Number.isFinite(date.getTime())) return "recently";
   return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+}
+
+function usageLabel(usage: WritingWorkspaceProps["usage"]) {
+  if (usage.windowLimit === null) {
+    return `${usage.remaining} of ${usage.limit} AI feedback checks remaining this month`;
+  }
+  if (usage.remaining > 0) {
+    return `${usage.remaining} of ${usage.windowLimit} AI feedback checks left (${usage.windowLimit} every ${usage.windowDays} days)`;
+  }
+  const when = usage.nextCheckAt
+    ? new Intl.DateTimeFormat("en-GB", {
+        day: "numeric",
+        month: "short",
+        hour: "2-digit",
+        minute: "2-digit",
+      }).format(new Date(usage.nextCheckAt))
+    : null;
+  return when
+    ? `No AI feedback checks left. Next one frees up ${when}.`
+    : "No AI feedback checks left this month.";
+}
+
+function timeLeftLabel(seconds: number) {
+  if (seconds <= 0) return "Time is up";
+  if (seconds < 60) return `${seconds} seconds left`;
+  const minutes = Math.ceil(seconds / 60);
+  return `${minutes} minute${minutes === 1 ? "" : "s"} left`;
 }

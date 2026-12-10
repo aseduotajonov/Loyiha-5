@@ -2,10 +2,13 @@ import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { authOptions } from "@/lib/auth";
-import { readFullMockPlan, saveFullMockAnswers } from "@/lib/full-mock-session";
+import {
+  fullMockNextHref,
+  readFullMockPlan,
+  saveFullMockAnswers,
+} from "@/lib/full-mock-session";
 import { ListeningAttemptError } from "@/lib/listening";
 import { ReadingAttemptError } from "@/lib/reading";
-import { PlanAccessError, assertEntitlement } from "@/lib/subscription";
 import { listeningAttemptSaveSchema } from "@/lib/validations/listening";
 
 const requestSchema = listeningAttemptSaveSchema.extend({
@@ -36,7 +39,6 @@ export async function handleFullMockAttempt(request: Request, submit: boolean) {
   }
 
   try {
-    await assertEntitlement(session.user.id, "fullMockTests");
     const skill = parsed.data.testId === "full-mock-listening" ? "LISTENING" : "READING";
     const saved = await saveFullMockAnswers({
       userId: session.user.id,
@@ -55,13 +57,10 @@ export async function handleFullMockAttempt(request: Request, submit: boolean) {
         totalQuestions: saved.totalQuestions,
         bandScore: null,
         summary: null,
-        resultUrl: "/full-mock",
+        resultUrl: await fullMockNextHref(session.user.id, plan),
       },
     });
   } catch (error) {
-    if (error instanceof PlanAccessError) {
-      return NextResponse.json({ error: error.message, code: error.code }, { status: error.status });
-    }
     if (error instanceof ListeningAttemptError || error instanceof ReadingAttemptError) {
       return NextResponse.json({ error: error.message }, { status: 400 });
     }

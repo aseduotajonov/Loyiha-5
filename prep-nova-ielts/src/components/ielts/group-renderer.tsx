@@ -216,16 +216,18 @@ export function GroupRenderer({
             option ? `${option.label} ${option.text}` : "no answer yet"
           }`}
           aria-pressed={activeSlot === q.id}
-          className={`min-h-9 min-w-0 rounded-md border-2 text-left text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+          className={`min-h-9 min-w-0 border text-left text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--cd-focus)] ${
             variant === "inline"
               ? "min-w-[7rem] px-2 py-0.5"
               : "flex-1 px-3 py-1.5"
           } ${
             value
-              ? "cursor-grab border-primary/50 bg-primary-subtle text-foreground active:cursor-grabbing"
-              : "border-dashed border-slate-400 bg-white text-muted-foreground"
-          } ${highlighted ? "border-primary! ring-2 ring-primary/25" : ""} ${
-            waiting ? "border-primary/60 bg-primary-subtle/40" : ""
+              ? "cursor-grab border-[color:var(--cd-ink)] bg-[var(--cd-soft)] text-[color:var(--cd-ink)] active:cursor-grabbing"
+              : "border-dashed border-[color:var(--cd-input-line)] bg-[var(--cd-bg)] text-[color:var(--cd-muted)]"
+          } ${highlighted ? "border-solid border-[color:var(--cd-focus)]! ring-1 ring-[color:var(--cd-focus)]" : ""} ${
+            waiting
+              ? "border-[color:var(--cd-focus)] bg-[var(--cd-info-bg)]"
+              : ""
           }`}
         >
           {value ? (
@@ -240,7 +242,7 @@ export function GroupRenderer({
               </span>
             )
           ) : variant === "inline" ? (
-            <strong className="block text-center text-slate-500">
+            <strong className="block text-center text-[color:var(--cd-ink)]">
               {q.number}
             </strong>
           ) : (
@@ -254,7 +256,7 @@ export function GroupRenderer({
             type="button"
             onClick={() => onChange(q.id, "")}
             aria-label={`Clear answer for question ${q.number}`}
-            className="ml-1 grid w-7 shrink-0 place-items-center rounded-md text-base leading-none text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="ml-1 grid w-7 shrink-0 place-items-center text-base leading-none text-[color:var(--cd-muted)] hover:bg-[var(--cd-soft)] hover:text-[color:var(--cd-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--cd-focus)]"
           >
             ×
           </button>
@@ -267,7 +269,7 @@ export function GroupRenderer({
     const q = members.find((q) => q.number === number);
     if (!q)
       return (
-        <span className="text-red-700 dark:text-red-400">
+        <span className="text-[color:var(--cd-danger)]">
           [Missing question {number}]
         </span>
       );
@@ -281,9 +283,9 @@ export function GroupRenderer({
       onFocus: () => onFocus?.(q.id),
       onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
         onChange(q.id, e.target.value),
-      className: `mx-0.5 inline-block h-8 max-w-full rounded-md border border-slate-400! bg-card! px-2 align-middle text-sm text-foreground placeholder:font-bold placeholder:text-muted-foreground dark:border-input! focus:border-primary! focus:outline-none focus:ring-2 focus:ring-primary/30 ${
+      className: `mx-0.5 inline-block h-8 max-w-full rounded-none border border-[color:var(--cd-input-line)]! bg-[var(--cd-bg)]! px-2 align-middle text-sm text-[color:var(--cd-ink)] placeholder:font-bold placeholder:text-[color:var(--cd-ink)] focus:border-[color:var(--cd-focus)]! focus:outline-none focus:ring-1 focus:ring-[color:var(--cd-focus)] ${
         value ? "text-left" : "text-center"
-      } ${q.id === currentId ? "border-primary! ring-2 ring-primary/20" : ""}`,
+      } ${q.id === currentId ? "border-[color:var(--cd-focus)]! ring-1 ring-[color:var(--cd-focus)]" : ""}`,
       style: { width: `${width}ch` },
     };
     return selection && options.length ? (
@@ -325,17 +327,17 @@ export function GroupRenderer({
     const value = values[q.id] ?? "";
     return (
       <div
-        className="flex flex-wrap gap-2 pl-9"
+        className="grid gap-0.5 pl-10"
         role="radiogroup"
         aria-label={`Question ${q.number}`}
       >
         {choices.map((choice) => (
           <label
             key={choice}
-            className={`min-w-11 cursor-pointer rounded-lg border px-3.5 py-1.5 text-center text-sm font-semibold transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring ${
+            className={`flex w-fit min-w-48 cursor-pointer items-center gap-3 px-2 py-1.5 text-[0.95rem] transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[color:var(--cd-focus)] ${
               value === choice
-                ? "border-primary bg-primary text-primary-foreground"
-                : "border-slate-300 bg-white text-foreground hover:border-primary/50 hover:bg-primary-subtle"
+                ? "bg-[var(--cd-info-bg)]"
+                : "hover:bg-[var(--cd-soft)]"
             }`}
           >
             <input
@@ -346,7 +348,7 @@ export function GroupRenderer({
               checked={value === choice}
               onChange={() => onChange(q.id, choice)}
               onClick={() => value === choice && onChange(q.id, "")}
-              className="sr-only"
+              className="h-4 w-4 shrink-0 accent-[color:var(--cd-focus)]"
             />
             {choice}
           </label>
@@ -364,19 +366,19 @@ export function GroupRenderer({
     limitReached = false,
   ) {
     return (
-      <div className="grid gap-2 pl-9">
+      <div className="grid gap-0.5 pl-10">
         {options.map((o) => {
           const checked = selected.includes(o.label);
           const blocked = checkbox && limitReached && !checked;
           return (
             <label
               key={o.label}
-              className={`flex items-start gap-3 rounded-lg border px-3 py-2.5 text-sm transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring ${
+              className={`flex items-start gap-3 px-2 py-1.5 text-[0.95rem] leading-6 transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[color:var(--cd-focus)] ${
                 checked
-                  ? "border-primary bg-primary-subtle"
+                  ? "cursor-pointer bg-[var(--cd-info-bg)]"
                   : blocked
-                    ? "cursor-not-allowed border-border bg-muted/40 opacity-60"
-                    : "cursor-pointer border-slate-300 bg-white hover:border-primary/50"
+                    ? "cursor-not-allowed opacity-50"
+                    : "cursor-pointer hover:bg-[var(--cd-soft)]"
               }`}
             >
               <input
@@ -386,9 +388,9 @@ export function GroupRenderer({
                 disabled={blocked}
                 onChange={(e) => onToggle(o.label, e.target.checked)}
                 onClick={() => !checkbox && checked && onToggle(o.label, false)}
-                className="mt-0.5 h-4 w-4 shrink-0 accent-primary"
+                className="mt-1 h-4 w-4 shrink-0 accent-[color:var(--cd-focus)]"
               />
-              <span className="text-foreground">
+              <span>
                 <strong className="mr-2">{o.label}</strong>
                 {o.text}
               </span>
@@ -399,12 +401,25 @@ export function GroupRenderer({
     );
   }
 
-  function questionLegend(number: ReactNode, prompt: string) {
+  /** CD IELTS shows the bare question number; the current one gets a blue box. */
+  function numberBox(number: ReactNode, current: boolean) {
     return (
-      <legend className="flex gap-3 text-[0.95rem] leading-6 text-foreground">
-        <span className="grid h-6 min-w-6 shrink-0 place-items-center rounded-md bg-primary-subtle px-1.5 text-xs font-bold text-primary">
-          {number}
-        </span>
+      <span
+        className={`grid h-6 min-w-7 shrink-0 place-items-center border px-1 text-sm font-bold ${
+          current
+            ? "border-[color:var(--cd-focus)] text-[color:var(--cd-focus)]"
+            : "border-transparent"
+        }`}
+      >
+        {number}
+      </span>
+    );
+  }
+
+  function questionLegend(number: ReactNode, prompt: string, current = false) {
+    return (
+      <legend className="flex gap-3 text-[0.95rem] leading-6">
+        {numberBox(number, current)}
         <span className="min-w-0">{cleanPrompt(prompt)}</span>
       </legend>
     );
@@ -422,7 +437,7 @@ export function GroupRenderer({
       {dragList && (
         // Stays at the top of the questions pane, so the last questions can still be answered by dragging.
         <div
-          className="sticky top-0 z-10 rounded-lg border border-border bg-white shadow-sm"
+          className="sticky top-0 z-10 border border-[color:var(--cd-input-line)] bg-[var(--cd-bg)] shadow-sm"
           onDragOver={(event) => event.preventDefault()}
           onDrop={(event) => {
             event.preventDefault();
@@ -430,14 +445,14 @@ export function GroupRenderer({
             if (data?.from) onChange(data.from, "");
           }}
         >
-          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-border bg-muted/40 px-3 py-2">
-            <p className="text-sm font-bold text-foreground">{listTitle}</p>
-            <p className="text-xs text-muted-foreground">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-[color:var(--cd-line)] px-3 py-2">
+            <p className="text-sm font-bold">{listTitle}</p>
+            <p className="text-xs text-[color:var(--cd-muted)]">
               Drag an answer into a box, or tap an answer and then a box.
             </p>
           </div>
           <ul
-            className={`grid max-h-[40vh] gap-2 overflow-y-auto p-3 text-sm leading-6 ${
+            className={`grid max-h-[40vh] gap-1.5 overflow-y-auto p-3 text-sm leading-6 ${
               layout.type === "questions" && group.kind !== "matching_features"
                 ? ""
                 : "sm:grid-cols-[repeat(auto-fit,minmax(12rem,1fr))]"
@@ -453,12 +468,12 @@ export function GroupRenderer({
                     onDragStart={(event) => startDrag(event, o.label)}
                     onClick={() => chooseOption(o.label)}
                     aria-pressed={armed === o.label}
-                    className={`flex w-full cursor-grab items-start gap-2.5 rounded-md border px-3 py-1.5 text-left transition active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                    className={`flex w-full cursor-grab items-start gap-2.5 border px-3 py-1.5 text-left transition active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--cd-focus)] ${
                       armed === o.label
-                        ? "border-primary bg-primary text-primary-foreground shadow-sm"
+                        ? "border-[color:var(--cd-ink)] bg-[var(--cd-ink)] text-[color:var(--cd-on-ink)]"
                         : isUsed
-                          ? "border-border bg-muted/40 text-muted-foreground"
-                          : "border-slate-300 bg-white text-foreground hover:border-primary/50 hover:shadow-sm"
+                          ? "border-[color:var(--cd-line)] bg-[var(--cd-soft)] text-[color:var(--cd-muted)]"
+                          : "border-[color:var(--cd-input-line)] bg-[var(--cd-bg)] hover:border-[color:var(--cd-ink)]"
                     }`}
                   >
                     <strong className="w-7 shrink-0">{o.label}</strong>
@@ -488,7 +503,7 @@ export function GroupRenderer({
                           key={ci}
                           colSpan={cell.colspan}
                           rowSpan={cell.rowspan}
-                          className="min-w-24 whitespace-pre-wrap border border-slate-300 p-3 leading-8"
+                          className="min-w-24 whitespace-pre-wrap border border-[color:var(--cd-input-line)] p-3 leading-8"
                           style={{
                             textAlign: cell.align,
                             fontWeight: cell.bold ? 700 : 400,
@@ -499,13 +514,13 @@ export function GroupRenderer({
                             <button
                               type="button"
                               onClick={() => setZoomed(cell.image!)}
-                              className="block cursor-zoom-in rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                              className="block cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--cd-focus)]"
                               aria-label="Enlarge the table illustration"
                             >
                               <img
                                 src={cell.image}
                                 alt="Table illustration"
-                                className="max-h-48 max-w-full"
+                                className="max-h-48 max-w-full bg-white"
                               />
                             </button>
                           )}
@@ -528,10 +543,10 @@ export function GroupRenderer({
               <img
                 src={layout.image}
                 alt="Question map or diagram"
-                className="block h-auto w-full"
+                className="block h-auto w-full bg-white"
               />
             ) : (
-              <div className="aspect-[4/3] bg-slate-100 p-4">
+              <div className="aspect-[4/3] bg-[var(--cd-soft)] p-4">
                 Diagram image required
               </div>
             )}
@@ -557,13 +572,13 @@ export function GroupRenderer({
           <table className="w-full border-collapse text-sm">
             <thead>
               <tr>
-                <th className="border border-slate-300 bg-muted/50 p-2 text-left font-semibold">
+                <th className="border border-[color:var(--cd-input-line)] bg-[var(--cd-part-bg)] p-2 text-left font-semibold">
                   <span className="sr-only">Question</span>
                 </th>
                 {group.options.map((o) => (
                   <th
                     key={o.label}
-                    className="w-10 border border-slate-300 bg-muted/50 p-2 text-center font-bold"
+                    className="w-10 border border-[color:var(--cd-input-line)] bg-[var(--cd-part-bg)] p-2 text-center font-bold"
                   >
                     {o.label}
                   </th>
@@ -577,19 +592,19 @@ export function GroupRenderer({
                   data-qid={q.id}
                   onFocus={() => onFocus?.(q.id)}
                   className={
-                    isCurrent(q.id) ? "bg-primary-subtle/50" : undefined
+                    isCurrent(q.id) ? "bg-[var(--cd-info-bg)]" : undefined
                   }
                 >
-                  <th className="border border-slate-300 p-2 text-left font-normal">
+                  <th className="border border-[color:var(--cd-input-line)] p-2 text-left font-normal">
                     <span className="mr-2 font-bold">{q.number}</span>
                     {cleanPrompt(promptOf(q))}
                   </th>
                   {group.options.map((o) => (
                     <td
                       key={o.label}
-                      className="border border-slate-300 p-0 text-center"
+                      className="border border-[color:var(--cd-input-line)] p-0 text-center"
                     >
-                      <label className="grid h-10 cursor-pointer place-items-center hover:bg-primary-subtle">
+                      <label className="grid h-10 cursor-pointer place-items-center hover:bg-[var(--cd-soft)]">
                         <input
                           type="radio"
                           name={q.id}
@@ -599,7 +614,7 @@ export function GroupRenderer({
                             values[q.id] === o.label && onChange(q.id, "")
                           }
                           aria-label={`Question ${q.number}: ${o.label}`}
-                          className="h-4 w-4 accent-primary"
+                          className="h-4 w-4 accent-[color:var(--cd-focus)]"
                         />
                       </label>
                     </td>
@@ -611,7 +626,7 @@ export function GroupRenderer({
         </div>
       )}
       {layout.type === "questions" && !mapGrid && multiple && (
-        <ol className="divide-y divide-border/70">
+        <ol className="space-y-1">
           {samePromptBlocks(members).map((block) => {
             const first = block[0];
             const last = block[block.length - 1];
@@ -630,11 +645,7 @@ export function GroupRenderer({
               <li
                 key={first.id}
                 data-qid={block.map((q) => q.id).join(" ")}
-                className={`-mx-2 rounded-lg px-2 py-4 transition-colors ${
-                  isCurrent(...block.map((q) => q.id))
-                    ? "bg-primary-subtle/40"
-                    : ""
-                }`}
+                className="py-3"
                 onFocus={() => onFocus?.(first.id)}
               >
                 <fieldset className="min-w-0 space-y-3">
@@ -643,10 +654,11 @@ export function GroupRenderer({
                       ? first.number
                       : `${first.number}–${last.number}`,
                     promptOf(first),
+                    isCurrent(...block.map((q) => q.id)),
                   )}
                   {limit ? (
                     <p
-                      className="pl-9 text-xs font-semibold text-muted-foreground"
+                      className="pl-10 text-xs font-semibold text-[color:var(--cd-muted)]"
                       aria-live="polite"
                     >
                       {selected.length} of {limit} selected
@@ -676,7 +688,7 @@ export function GroupRenderer({
         </ol>
       )}
       {layout.type === "questions" && !mapGrid && !multiple && (
-        <ol className="divide-y divide-border/70">
+        <ol className="space-y-1">
           {members.map((q) => {
             const value = values[q.id] ?? "";
             const options = q.options.length
@@ -688,29 +700,25 @@ export function GroupRenderer({
               <li
                 key={q.id}
                 data-qid={q.id}
-                className={`-mx-2 rounded-lg px-2 transition-colors ${
-                  dragList && !q.options.length ? "py-2.5" : "py-4"
-                } ${isCurrent(q.id) ? "bg-primary-subtle/40" : ""}`}
+                className={dragList && !q.options.length ? "py-2" : "py-3"}
                 onFocus={() => onFocus?.(q.id)}
               >
                 {dragList && !q.options.length && !choiceKind ? (
                   // Prompt and drop box on one row: a whole group fits under the answer list.
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                    <p className="flex min-w-[12rem] flex-1 gap-3 text-[0.95rem] leading-6 text-foreground">
-                      <span className="grid h-6 min-w-6 shrink-0 place-items-center rounded-md bg-primary-subtle px-1.5 text-xs font-bold text-primary">
-                        {q.number}
-                      </span>
+                    <p className="flex min-w-[12rem] flex-1 gap-3 text-[0.95rem] leading-6">
+                      {numberBox(q.number, isCurrent(q.id))}
                       <span className="min-w-0">
                         {cleanPrompt(promptOf(q))}
                       </span>
                     </p>
-                    <div className="w-full pl-9 sm:w-80 sm:pl-0">
+                    <div className="w-full pl-10 sm:w-80 sm:pl-0">
                       {slot(q, "block")}
                     </div>
                   </div>
                 ) : (
                   <fieldset className="min-w-0 space-y-3">
-                    {questionLegend(q.number, promptOf(q))}
+                    {questionLegend(q.number, promptOf(q), isCurrent(q.id))}
                     {choiceKind ? (
                       choicePills(q, choiceKind)
                     ) : labelOnly && !q.options.length ? (
@@ -719,7 +727,7 @@ export function GroupRenderer({
                         group.options.map((o) => o.label),
                       )
                     ) : dragList && !q.options.length ? (
-                      <div className="pl-9">{slot(q, "block")}</div>
+                      <div className="pl-10">{slot(q, "block")}</div>
                     ) : options.length ? (
                       optionCards(
                         q.id,
@@ -730,7 +738,7 @@ export function GroupRenderer({
                         false,
                       )
                     ) : (
-                      <div className="pl-9">{input(q.number, 26)}</div>
+                      <div className="pl-10">{input(q.number, 26)}</div>
                     )}
                   </fieldset>
                 )}
@@ -744,30 +752,30 @@ export function GroupRenderer({
 
   return (
     <section
-      className="min-w-0 space-y-5 rounded-xl border border-border bg-white p-4 sm:p-5"
+      className="min-w-0 space-y-4 py-2"
       aria-label={`${group.kind.replaceAll("_", " ")} question group`}
     >
       <header className="space-y-3">
         {range ? (
-          <h3 className="text-base font-bold text-foreground">
+          <h3 className="text-base font-bold">
             {range[0] === range[1]
               ? `Question ${range[0]}`
               : `Questions ${range[0]}–${range[1]}`}
           </h3>
         ) : null}
         {instructions.text || showRestriction || choiceKind ? (
-          <div className="space-y-2 rounded-lg border-l-4 border-primary/40 bg-muted/50 px-3.5 py-3 text-sm leading-6 text-foreground/85">
+          <div className="space-y-1.5 text-[0.95rem] leading-6">
             {instructions.text.split("\n").map((line, i) => (
               <p key={i}>{emphasize(line)}</p>
             ))}
             {showRestriction ? <p>{emphasize(restriction)}</p> : null}
             {choiceKind ? (
-              <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 pt-1">
+              <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-0.5 pt-1">
                 {CHOICE_DEFINITIONS[
                   group.kind as keyof typeof CHOICE_DEFINITIONS
                 ].map(([term, meaning]) => (
                   <Fragment key={term}>
-                    <dt className="font-bold text-foreground">{term}</dt>
+                    <dt className="font-bold">{term}</dt>
                     <dd>{meaning}</dd>
                   </Fragment>
                 ))}
@@ -779,24 +787,24 @@ export function GroupRenderer({
       {sideImage ? (
         <div className="@container">
           <div className="grid gap-4 @3xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] @3xl:items-start">
-            <figure className="relative rounded-lg border border-slate-200 bg-slate-50 p-2 @3xl:sticky @3xl:top-2">
+            <figure className="relative border border-[color:var(--cd-line)] bg-[var(--cd-bg)] p-2 @3xl:sticky @3xl:top-2">
               <button
                 type="button"
                 onClick={() => setZoomed(sideImage)}
-                className="block w-full cursor-zoom-in rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="block w-full cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--cd-focus)]"
                 aria-label="Enlarge the map or diagram"
               >
                 <img
                   src={sideImage}
                   alt="Question map or diagram"
-                  className="mx-auto block max-h-[60vh] w-auto max-w-full rounded @3xl:max-h-[75vh]"
+                  className="mx-auto block max-h-[60vh] w-auto max-w-full bg-white @3xl:max-h-[75vh]"
                 />
               </button>
-              <figcaption className="mt-1.5 text-center text-xs text-muted-foreground">
+              <figcaption className="mt-1.5 text-center text-xs text-[color:var(--cd-muted)]">
                 Click the picture to enlarge it
               </figcaption>
             </figure>
-            <div className="min-w-0 space-y-5">{answers}</div>
+            <div className="min-w-0 space-y-4">{answers}</div>
           </div>
         </div>
       ) : (
@@ -821,7 +829,7 @@ export function GroupRenderer({
                 type="button"
                 autoFocus
                 onClick={() => setZoomed(null)}
-                className="absolute right-4 top-4 rounded-full bg-white px-3 py-1.5 text-sm font-semibold text-slate-900 shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="absolute right-4 top-4 bg-white px-3 py-1.5 text-sm font-semibold text-slate-900 shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
               >
                 Close ✕
               </button>
@@ -843,7 +851,36 @@ export function scrollToQuestion(
     root.querySelectorAll<HTMLElement>("[data-qid]"),
   ).find((el) => (el.dataset.qid ?? "").split(" ").includes(questionId));
   if (!target || target.contains(document.activeElement)) return;
-  target.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  // scrollIntoView would also scroll the page itself; move only the pane.
+  const scroller = nearestScrollContainer(root);
+  if (!scroller) return;
+  const box = scroller.getBoundingClientRect();
+  const rect = target.getBoundingClientRect();
+  const margin = 12;
+  let delta = 0;
+  if (rect.top < box.top + margin) delta = rect.top - box.top - margin;
+  else if (rect.bottom > box.bottom - margin)
+    delta = Math.min(
+      rect.bottom - box.bottom + margin,
+      rect.top - box.top - margin,
+    );
+  if (delta) scroller.scrollBy({ top: delta, behavior: "smooth" });
+}
+
+function nearestScrollContainer(start: HTMLElement): HTMLElement | null {
+  for (
+    let el: HTMLElement | null = start;
+    el && el !== document.body;
+    el = el.parentElement
+  ) {
+    const { overflowY } = window.getComputedStyle(el);
+    if (
+      (overflowY === "auto" || overflowY === "scroll") &&
+      el.scrollHeight > el.clientHeight
+    )
+      return el;
+  }
+  return null;
 }
 
 function isLabelOnlyOption(option: Option) {
@@ -947,7 +984,7 @@ const EMPHASIS =
 export function emphasize(text: string): ReactNode {
   return text.split(EMPHASIS).map((part, i) =>
     i % 2 ? (
-      <strong key={i} className="font-bold text-foreground">
+      <strong key={i} className="font-bold">
         {part}
       </strong>
     ) : (

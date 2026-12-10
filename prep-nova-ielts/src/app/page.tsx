@@ -183,12 +183,8 @@ function HeroVisual() {
       aria-label="Sample progress: overall band 6.5 with a target of 7.5"
       className="relative mx-auto w-full max-w-[440px] select-none"
     >
-      <div
-        className="absolute -inset-10 -z-10 rounded-full bg-[radial-gradient(circle_at_50%_45%,rgba(99,102,241,0.28),transparent_65%)] blur-2xl"
-        aria-hidden="true"
-      />
 
-      <div className="rounded-[28px] border border-white/70 bg-white/85 p-6 pb-12 shadow-[0_30px_80px_rgba(39,57,108,0.16),0_2px_6px_rgba(39,57,108,0.05)] backdrop-blur-xl sm:p-7 sm:pb-12">
+      <div className="rounded-[28px] border border-[#e7eaf2] bg-white p-6 pb-12 shadow-[0_30px_80px_rgba(39,57,108,0.16),0_2px_6px_rgba(39,57,108,0.05)] sm:p-7 sm:pb-12">
         <div className="flex items-center justify-between">
           <p className="text-sm font-bold text-foreground">Your progress</p>
           <span className="rounded-full bg-primary-subtle px-2.5 py-1 text-[11px] font-bold text-primary">
@@ -369,14 +365,6 @@ function HowItWorks() {
       className="scroll-mt-20 px-4 py-6 sm:px-6 lg:px-8"
     >
       <div className="pn-learner-hero mx-auto max-w-[1240px] rounded-[32px] px-6 py-16 sm:px-10 lg:px-16 lg:py-20">
-        <div
-          className="absolute -left-24 -top-32 h-80 w-80 rounded-full bg-primary/40 blur-[90px]"
-          aria-hidden="true"
-        />
-        <div
-          className="absolute -bottom-40 right-0 h-80 w-80 rounded-full bg-[#8b5cf6]/30 blur-[90px]"
-          aria-hidden="true"
-        />
 
         <div className="relative">
           <p className="text-sm font-semibold text-[#a9b8ff]">How it works</p>

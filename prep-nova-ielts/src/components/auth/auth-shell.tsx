@@ -19,14 +19,6 @@ export function AuthShell({ title, description, children }: AuthShellProps) {
     <div className="mx-auto grid min-h-[80vh] w-full max-w-[1200px] gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[1fr_0.9fr] lg:gap-8 lg:px-8 lg:py-12">
       <div className="pn-learner-hero hidden rounded-[32px] p-12 lg:flex lg:flex-col">
         <div
-          className="absolute -left-24 -top-24 h-80 w-80 rounded-full bg-primary/45 blur-[90px]"
-          aria-hidden="true"
-        />
-        <div
-          className="absolute -bottom-32 -right-16 h-80 w-80 rounded-full bg-[#8b5cf6]/35 blur-[90px]"
-          aria-hidden="true"
-        />
-        <div
           className="absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.08)_1px,transparent_1px)] [background-size:22px_22px] [mask-image:radial-gradient(ellipse_70%_60%_at_70%_30%,#000_20%,transparent_70%)]"
           aria-hidden="true"
         />
@@ -43,7 +35,7 @@ export function AuthShell({ title, description, children }: AuthShellProps) {
             {context.items.map((item) => (
               <li
                 key={item.label}
-                className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.05] p-3.5 backdrop-blur"
+                className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.05] p-3.5"
               >
                 <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/10 text-white">
                   <PrepNovaIcon name={item.icon} className="h-5 w-5" />

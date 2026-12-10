@@ -5,13 +5,13 @@ import {
   getFullMockReading,
   readFullMockPlan,
 } from "@/lib/full-mock-session";
-import { requirePlanEntitlement } from "@/lib/rbac";
+import { requireAuth } from "@/lib/rbac";
 
 export const dynamic = "force-dynamic";
 
 /** The full mock's Reading section: all three passages as one test. */
 export default async function FullMockReadingPage() {
-  const { session } = await requirePlanEntitlement("fullMockTests");
+  const session = await requireAuth("/full-mock");
   const plan = await readFullMockPlan();
   if (!plan) redirect("/full-mock");
 

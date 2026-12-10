@@ -21,6 +21,16 @@ test("coerces valid onboarding form values and accepts uncertain optional answer
   }
 });
 
+test("accepts onboarding without study time or focus skill", () => {
+  const result = onboardingSchema.safeParse({ targetBand: "7.0" });
+
+  assert.equal(result.success, true);
+  if (result.success) {
+    assert.equal(result.data.studyTimePerDay, undefined);
+    assert.equal(result.data.weakestSkill, undefined);
+  }
+});
+
 test("rejects non-half-band values", () => {
   const result = onboardingSchema.safeParse({
     targetBand: 6.3,

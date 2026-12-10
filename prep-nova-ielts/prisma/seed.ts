@@ -10,6 +10,7 @@ import {
 import { hashPassword } from "../src/lib/password";
 import { prisma } from "../src/lib/prisma";
 import { planCatalog, type PlanSlug } from "../src/constants/billing";
+import { writingSampleTasks } from "./writing-samples";
 
 async function main() {
   const databaseUrl =
@@ -916,6 +917,7 @@ function createSpeakingSeedQuestions() {
 
 function createWritingSeedTasks() {
   return [
+    ...writingSampleTasks,
     {
       title: "Writing Task 1 - City Transport Table",
       slug: "writing-task-1-city-transport-table",

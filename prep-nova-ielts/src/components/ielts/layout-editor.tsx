@@ -138,7 +138,7 @@ export function LayoutEditor({
                             key={ci}
                             rowSpan={c.rowspan}
                             colSpan={c.colspan}
-                            className={`border p-1 ${selected[0] === ri && selected[1] === ci ? "bg-blue-100" : ""}`}
+                            className={`border p-1 ${selected[0] === ri && selected[1] === ci ? "bg-blue-100 dark:bg-blue-500/25" : ""}`}
                           >
                             <textarea
                               aria-label={`Row ${ri + 1} column ${ci + 1}`}
@@ -433,7 +433,7 @@ export function LayoutEditor({
                   draggable={false}
                 />
               ) : (
-                <div className="aspect-[4/3] bg-slate-200" />
+                <div className="aspect-[4/3] bg-slate-200 dark:bg-slate-700" />
               )}
               {layout.inputs.map((item, i) => (
                 <button

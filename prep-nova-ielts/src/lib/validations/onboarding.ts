@@ -25,7 +25,10 @@ export const onboardingSchema = z.object({
     (value) => (value === "" || value == null ? undefined : value),
     z.nativeEnum(SkillType).optional(),
   ),
-  studyTimePerDay: z.coerce.number().int().min(15).max(600),
+  studyTimePerDay: z.preprocess(
+    (value) => (value === "" || value == null ? undefined : value),
+    z.coerce.number().int().min(15).max(600).optional(),
+  ),
   preferredLanguage: z.string().trim().min(2).optional(),
   goal: z.string().trim().max(500).optional(),
 });

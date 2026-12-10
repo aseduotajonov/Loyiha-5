@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  computeWritingOverallBand,
+  computeWritingTaskBand,
+  roundIeltsBand,
   normalizeWritingEvaluation,
   validateGeneratedWritingEvaluation,
   WRITING_EVALUATION_DISCLAIMER,
@@ -159,4 +162,31 @@ test("validates provider output after safe normalization", () => {
     assert.deepEqual(partial.data.mainProblems, ["Use a clearer topic sentence."]);
   }
   assert.equal(invalid.success, false);
+});
+
+test("IELTS rounding sends .25 up to .5 and .75 up to the next band", () => {
+  assert.equal(roundIeltsBand(6.25), 6.5);
+  assert.equal(roundIeltsBand(6.75), 7);
+  assert.equal(roundIeltsBand(6.1), 6);
+  assert.equal(roundIeltsBand(6.6), 6.5);
+});
+
+test("a task band is the rounded mean of its four criteria", () => {
+  const scores = {
+    taskAchievement: null,
+    taskResponse: 7,
+    coherenceAndCohesion: 6,
+    lexicalResource: 6,
+    grammaticalRangeAndAccuracy: 6,
+  };
+  const result = computeWritingTaskBand(scores, "TASK_2");
+  assert.equal(result?.mean, 6.25);
+  assert.equal(result?.band, 6.5);
+  assert.equal(computeWritingTaskBand(scores, "TASK_1"), null);
+});
+
+test("Writing overall weights Task 2 twice as much as Task 1", () => {
+  assert.equal(computeWritingOverallBand(6, 7), 6.5); // 20 / 3 = 6.67
+  assert.equal(computeWritingOverallBand(7, 6), 6.5); // 19 / 3 = 6.33
+  assert.equal(computeWritingOverallBand(5, 6.5), 6); // 18 / 3 = 6
 });

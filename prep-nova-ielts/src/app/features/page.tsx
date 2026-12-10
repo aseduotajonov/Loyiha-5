@@ -51,10 +51,6 @@ export default function FeaturesPage() {
         <div className="mx-auto grid max-w-[1200px] gap-4 md:grid-cols-6">
           {/* Large: skill practice */}
           <article className="pn-learner-hero rounded-[28px] p-8 md:col-span-4 md:p-10">
-            <div
-              className="absolute -right-20 -top-24 h-72 w-72 rounded-full bg-primary/45 blur-[90px]"
-              aria-hidden="true"
-            />
             <div className="relative">
               <FeatureIcon icon={Headphones} dark />
               <h2 className="mt-10 max-w-md text-2xl font-bold tracking-[-0.03em] sm:text-3xl">

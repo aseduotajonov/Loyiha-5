@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import {
   FULL_MOCK_COOKIE,
   decodeFullMockPlan,
+  getFullMockProgress,
   type FullMockPlan,
 } from "@/lib/full-mock-plan";
 import type { PublicQuestion } from "@/components/ielts/group-renderer";
@@ -49,6 +50,16 @@ type RunnerQuestion = {
 export async function readFullMockPlan(): Promise<FullMockPlan | null> {
   const store = await cookies();
   return decodeFullMockPlan(store.get(FULL_MOCK_COOKIE)?.value);
+}
+
+/**
+ * Where the learner goes after finishing a full mock section: straight on to
+ * the next unfinished one (Listening → Reading → Writing Task 1 → Task 2),
+ * or back to the mock page once everything is done.
+ */
+export async function fullMockNextHref(userId: string, plan: FullMockPlan) {
+  const progress = await getFullMockProgress(userId, plan);
+  return progress.nextStage?.href ?? "/full-mock";
 }
 
 export function planTestIds(plan: FullMockPlan, skill: FullMockSkill) {

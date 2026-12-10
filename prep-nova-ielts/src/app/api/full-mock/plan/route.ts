@@ -4,15 +4,16 @@ import { authOptions } from "@/lib/auth";
 import {
   FULL_MOCK_COOKIE,
   FULL_MOCK_COOKIE_MAX_AGE,
-  createFullMockPlan,
   encodeFullMockPlan,
+  startFullMock,
 } from "@/lib/full-mock-plan";
 import { hasTrustedRequestOrigin } from "@/lib/request-origin";
-import { PlanAccessError, assertEntitlement } from "@/lib/subscription";
+import { getSubscriptionAccess } from "@/lib/subscription";
 
 /**
  * Form endpoint behind the Full Mock page: "start" assembles a new random mock
- * from the question bank, "reset" drops the current one.
+ * from the question bank (or re-picks an untouched one), "reset" drops the
+ * current one. Every learner can take one new mock per plan cooldown.
  */
 export async function POST(request: NextRequest) {
   if (!hasTrustedRequestOrigin(request)) {
@@ -33,16 +34,14 @@ export async function POST(request: NextRequest) {
     return response;
   }
 
-  try {
-    await assertEntitlement(session.user.id, "fullMockTests");
-  } catch (error) {
-    if (error instanceof PlanAccessError) {
-      return seeOther("/pricing");
-    }
-    throw error;
-  }
+  const access = await getSubscriptionAccess(session.user.id);
+  const { plan } = await startFullMock(
+    session.user.id,
+    access.entitlements.fullMockEveryDays,
+  );
+  // Locked until the next mock unlocks: the page explains when.
+  if (!plan) return response;
 
-  const plan = await createFullMockPlan(session.user.id);
   response.cookies.set(FULL_MOCK_COOKIE, encodeFullMockPlan(plan), {
     httpOnly: true,
     sameSite: "lax",

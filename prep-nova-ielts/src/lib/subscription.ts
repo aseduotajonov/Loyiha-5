@@ -245,6 +245,14 @@ export function resolveEntitlements(
       value.writingAiMonthly,
       fallback.writingAiMonthly,
     ),
+    writingAiPerWindow: optionalLimit(
+      value.writingAiPerWindow,
+      fallback.writingAiPerWindow,
+    ),
+    fullMockEveryDays: optionalLimit(
+      value.fullMockEveryDays,
+      fallback.fullMockEveryDays,
+    ),
     speakingAiMonthly: numericLimit(
       value.speakingAiMonthly,
       fallback.speakingAiMonthly,
@@ -283,6 +291,12 @@ export function startOfCurrentMonth() {
 function nullableLimit(value: unknown, fallback: number | null) {
   if (value === null) return null;
   return numericLimit(value, fallback ?? 0);
+}
+
+/** Like nullableLimit, but a key missing from stored plan data keeps the catalog value. */
+function optionalLimit(value: unknown, fallback: number | null) {
+  if (value === undefined) return fallback;
+  return nullableLimit(value, fallback);
 }
 
 function numericLimit(value: unknown, fallback: number) {
