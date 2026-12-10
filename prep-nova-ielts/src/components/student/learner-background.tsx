@@ -12,7 +12,6 @@ const routeMatchers: Array<{
     route: "results",
     matches: (path) =>
       path.startsWith("/progress") ||
-      path.startsWith("/reports") ||
       /\/(result|review)(\/|$)/.test(path),
   },
   { route: "dashboard", matches: (path) => path === "/dashboard" },
@@ -39,8 +38,6 @@ const routeMatchers: Array<{
   { route: "vocabulary", matches: (path) => path.startsWith("/vocabulary") },
   { route: "resources", matches: (path) => path.startsWith("/resources") },
   { route: "articles", matches: (path) => path.startsWith("/articles") },
-  { route: "messages", matches: (path) => path.startsWith("/messages") },
-  { route: "community", matches: (path) => path.startsWith("/community") },
   { route: "ask-ai", matches: (path) => path.startsWith("/ask-ai") },
   { route: "help-center", matches: (path) => path.startsWith("/help") },
   { route: "account-plan", matches: (path) => path.startsWith("/billing") },
