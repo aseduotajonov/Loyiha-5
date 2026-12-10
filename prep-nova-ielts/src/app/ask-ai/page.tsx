@@ -47,7 +47,9 @@ const studyTools = [
     tone: "bg-primary-subtle text-primary",
     accent: "from-primary/70",
   },
-].filter((tool) => SPEAKING_ENABLED || tool.href !== "/speaking").slice(0, 4);
+]
+  .filter((tool) => SPEAKING_ENABLED || tool.href !== "/speaking")
+  .slice(0, 4);
 
 const steps = [
   {
@@ -85,7 +87,7 @@ export default async function AskAiPage() {
           <div>
             <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-semibold text-white/85">
               <span className="h-1.5 w-1.5 rounded-full bg-[#a5b4fc]" />
-              AI coach · chat coming soon
+              AI coach
             </span>
             <h2
               id="ask-ai-starter-title"
@@ -97,8 +99,8 @@ export default async function AskAiPage() {
               </span>
             </h2>
             <p className="mt-4 max-w-xl text-sm leading-6 text-white/70">
-              Until the chat coach launches, each tool below gives you instant,
-              AI-assisted feedback on real IELTS-style work.
+              Each tool below gives you instant, AI-assisted feedback on real
+              IELTS-style work.
             </p>
           </div>
 
@@ -193,53 +195,27 @@ export default async function AskAiPage() {
         </div>
       </section>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-        <section
-          className="glass-panel rounded-3xl border p-6"
-          aria-labelledby="ask-ai-steps-title"
-        >
-          <h2 id="ask-ai-steps-title" className="text-base font-bold">
-            How AI feedback works
-          </h2>
-          <ol className="mt-5 grid gap-4 sm:grid-cols-3">
-            {steps.map((step, index) => (
-              <li key={step.title} className="relative">
-                <span className="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-primary to-[#6366f1] text-sm font-bold text-white shadow-[0_8px_18px_rgba(49,87,225,0.3)]">
-                  {index + 1}
-                </span>
-                <h3 className="mt-3 text-sm font-bold">{step.title}</h3>
-                <p className="mt-1.5 text-xs leading-5 text-muted-foreground">
-                  {step.description}
-                </p>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        <section
-          className="glass-panel rounded-3xl border p-6"
-          aria-labelledby="chat-history-title"
-        >
-          <div className="flex items-center gap-3">
-            <span className="grid h-10 w-10 place-items-center rounded-2xl bg-writing-subtle text-writing-strong">
-              <PrepNovaIcon name="history" className="h-5 w-5" />
-            </span>
-            <div>
-              <h2 id="chat-history-title" className="text-base font-bold">
-                Chat history
-              </h2>
-              <p className="text-xs text-muted-foreground">No chats yet</p>
-            </div>
-          </div>
-          <p className="mt-4 rounded-2xl border border-dashed border-border p-4 text-xs leading-5 text-muted-foreground">
-            Your conversations with the AI coach will appear here once chat
-            launches.{" "}
-            {SPEAKING_ENABLED
-              ? "Writing and Speaking feedback are already available in their own sections."
-              : "Writing feedback is already available in the Writing section."}
-          </p>
-        </section>
-      </div>
+      <section
+        className="glass-panel rounded-3xl border p-6"
+        aria-labelledby="ask-ai-steps-title"
+      >
+        <h2 id="ask-ai-steps-title" className="text-base font-bold">
+          How AI feedback works
+        </h2>
+        <ol className="mt-5 grid gap-4 sm:grid-cols-3">
+          {steps.map((step, index) => (
+            <li key={step.title} className="relative">
+              <span className="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-primary to-[#6366f1] text-sm font-bold text-white shadow-[0_8px_18px_rgba(49,87,225,0.3)]">
+                {index + 1}
+              </span>
+              <h3 className="mt-3 text-sm font-bold">{step.title}</h3>
+              <p className="mt-1.5 text-xs leading-5 text-muted-foreground">
+                {step.description}
+              </p>
+            </li>
+          ))}
+        </ol>
+      </section>
     </StudentShell>
   );
 }

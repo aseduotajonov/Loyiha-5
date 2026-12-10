@@ -337,7 +337,7 @@ export function AdminUsersTable({ users, plans }: AdminUsersTableProps) {
                                 className="h-4 w-4 text-primary"
                                 aria-hidden="true"
                               />
-                              Test history foundation
+                              Recent attempts
                             </div>
                             {user.recentAttempts.length ? (
                               <div className="grid gap-2">
@@ -366,7 +366,7 @@ export function AdminUsersTable({ users, plans }: AdminUsersTableProps) {
                                 className="h-4 w-4 text-primary"
                                 aria-hidden="true"
                               />
-                              AI usage foundation
+                              Recent AI evaluations
                             </div>
                             {user.recentEvaluations.length ? (
                               <div className="grid gap-2">

@@ -40,10 +40,9 @@ const helpTopics: Array<{
     href: "/writing/submissions",
     icon: "feedback",
     label: "AI feedback",
-    description:
-      SPEAKING_ENABLED
-        ? "Understand the connected Writing and Speaking feedback flows."
-        : "Understand how Writing feedback works.",
+    description: SPEAKING_ENABLED
+      ? "Understand the connected Writing and Speaking feedback flows."
+      : "Understand how Writing feedback works.",
   },
 ];
 
@@ -116,8 +115,8 @@ export function HelpCenter({
           </span>
         </h2>
         <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-white/70">
-          Search verified answers about practice, feedback, account access,
-          and plan management.
+          Search verified answers about practice, feedback, account access, and
+          plan management.
         </p>
         <label className="relative mx-auto mt-7 block max-w-xl text-left">
           <span className="sr-only">Search help answers</span>
@@ -258,43 +257,32 @@ export function HelpCenter({
         </div>
 
         <aside className="grid h-fit gap-4">
-          <section
-            className="pn-learner-hero pn-tone-sky rounded-3xl p-6"
-            aria-labelledby="contact-support-title"
-          >
-            <span className="grid h-11 w-11 place-items-center rounded-2xl bg-white/12 text-white">
-              <PrepNovaIcon name="help-center" className="h-5 w-5" />
-            </span>
-            <h2
-              id="contact-support-title"
-              className="mt-4 text-lg font-bold text-white"
+          {supportEmail ? (
+            <section
+              className="pn-learner-hero pn-tone-sky rounded-3xl p-6"
+              aria-labelledby="contact-support-title"
             >
-              Contact support
-            </h2>
-            {supportEmail ? (
-              <>
-                <p className="mt-2 text-xs leading-5 text-white/70">
-                  Email is the configured direct support channel for this
-                  deployment.
-                </p>
-                <a
-                  href={`mailto:${supportEmail}`}
-                  className="mt-5 flex min-h-11 items-center justify-center gap-2 rounded-xl bg-white px-4 text-sm font-bold text-[#0d1530] transition hover:bg-[#eef2ff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 dark:bg-white dark:text-[#0d1530]"
-                >
-                  <PrepNovaIcon name="mail" className="h-4 w-4" />
-                  Email support
-                </a>
-              </>
-            ) : (
-              <div
-                className="mt-3 rounded-2xl bg-white/[0.08] p-4 text-xs leading-5 text-white/70"
-                role="status"
+              <span className="grid h-11 w-11 place-items-center rounded-2xl bg-white/12 text-white">
+                <PrepNovaIcon name="help-center" className="h-5 w-5" />
+              </span>
+              <h2
+                id="contact-support-title"
+                className="mt-4 text-lg font-bold text-white"
               >
-                Direct email and live chat are not configured. Use the verified
-                answers and account tools on this page.
-              </div>
-            )}
-          </section>
+                Contact support
+              </h2>
+              <p className="mt-2 text-xs leading-5 text-white/70">
+                Can&apos;t find an answer? Write to us and we&apos;ll reply by email.
+              </p>
+              <a
+                href={`mailto:${supportEmail}`}
+                className="mt-5 flex min-h-11 items-center justify-center gap-2 rounded-xl bg-white px-4 text-sm font-bold text-[#0d1530] transition hover:bg-[#eef2ff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 dark:bg-white dark:text-[#0d1530]"
+              >
+                <PrepNovaIcon name="mail" className="h-4 w-4" />
+                Email support
+              </a>
+            </section>
+          ) : null}
 
           <section
             className="glass-card rounded-3xl border p-5"
