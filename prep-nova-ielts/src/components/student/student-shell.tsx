@@ -384,7 +384,9 @@ function DesktopSidebar({
           onExpand={onExpand}
         />
       </nav>
-      <div className={collapsed ? "flex justify-center pb-2" : "px-4 pb-2"}>
+      <div
+        className={`mx-4 border-t border-border/70 pt-2 pb-2 ${collapsed ? "flex justify-center" : ""}`}
+      >
         <ThemeToggle withLabel={!collapsed} />
       </div>
       {!guest ? <PlanCard collapsed={collapsed} /> : null}

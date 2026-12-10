@@ -37,6 +37,8 @@ const skillLabels: Record<string, string> = {
   SPEAKING: "Speaking",
 };
 
+const PAGE_SIZE = 10;
+
 export function MistakeNotebook({
   initialMistakes,
 }: {
@@ -46,6 +48,7 @@ export function MistakeNotebook({
   const [skillFilter, setSkillFilter] = useState("ALL");
   const [statusFilter, setStatusFilter] = useState("ACTIVE");
   const [message, setMessage] = useState<string | null>(null);
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [isPending, startTransition] = useTransition();
   const filtered = useMemo(
     () =>
@@ -161,7 +164,10 @@ export function MistakeNotebook({
               variant="ghost"
               aria-pressed={skillFilter === value}
               className={pill(skillFilter === value)}
-              onClick={() => setSkillFilter(value)}
+              onClick={() => {
+                setSkillFilter(value);
+                setVisibleCount(PAGE_SIZE);
+              }}
             >
               {label}
             </Button>
@@ -185,7 +191,10 @@ export function MistakeNotebook({
               variant="ghost"
               aria-pressed={statusFilter === value}
               className={pill(statusFilter === value)}
-              onClick={() => setStatusFilter(value)}
+              onClick={() => {
+                setStatusFilter(value);
+                setVisibleCount(PAGE_SIZE);
+              }}
             >
               {label}
             </Button>
@@ -194,7 +203,7 @@ export function MistakeNotebook({
       </div>
 
       <section className="grid gap-4">
-        {filtered.map((mistake) => (
+        {filtered.slice(0, visibleCount).map((mistake) => (
           <article
             key={mistake.id}
             className="glass-card grid gap-5 rounded-3xl border p-5 sm:p-6"
@@ -312,6 +321,22 @@ export function MistakeNotebook({
             </div>
           </article>
         ))}
+
+        {filtered.length > visibleCount ? (
+          <div className="flex flex-col items-center gap-2 pt-2">
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11 rounded-full px-6"
+              onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}
+            >
+              Show more
+            </Button>
+            <p className="text-xs text-muted-foreground">
+              Showing {visibleCount} of {filtered.length}
+            </p>
+          </div>
+        ) : null}
 
         {!filtered.length ? (
           <div className="rounded-3xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
