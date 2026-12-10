@@ -9,6 +9,7 @@ import {
   RefreshCw,
   Target,
 } from "lucide-react";
+import { FullMockReturnBanner } from "@/components/mock/full-mock-return-banner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { StudentShell } from "@/components/student/student-shell";
@@ -81,6 +82,10 @@ export default async function WritingSubmissionPage({ params }: WritingSubmissio
         </div>
       }
     >
+      <FullMockReturnBanner
+        userId={session.user.id}
+        itemId={submission.writingTaskId}
+      />
       <CompletionReceipt
         status={submission.status}
         submissionId={submission.id}

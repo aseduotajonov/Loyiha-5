@@ -1,0 +1,390 @@
+import {
+  AttemptStatus,
+  ContentStatus,
+  SkillType,
+  SubmissionStatus,
+  TestType,
+  WritingTaskType,
+} from "@prisma/client";
+import { estimateListeningBand } from "@/lib/listening";
+import { prisma } from "@/lib/prisma";
+import { estimateReadingBand } from "@/lib/reading";
+
+/**
+ * A full mock is assembled from the published question bank: four Listening
+ * parts, three Reading passages and both Writing tasks. Each step runs in the
+ * regular skill runner, so the mock reuses the exam-style screens; the plan
+ * itself lives in a cookie and progress is read from the learner's attempts.
+ */
+
+export const FULL_MOCK_COOKIE = "pn_full_mock";
+export const FULL_MOCK_COOKIE_MAX_AGE = 60 * 60 * 24 * 30;
+
+export type FullMockSlotKey = "L1" | "L2" | "L3" | "L4" | "R1" | "R2" | "R3" | "W1" | "W2";
+
+type SlotDefinition = {
+  key: FullMockSlotKey;
+  skill: "LISTENING" | "READING" | "WRITING";
+  label: string;
+  /** Test tag for Listening/Reading slots, task type for Writing slots. */
+  tag?: string;
+  taskType?: WritingTaskType;
+};
+
+export const FULL_MOCK_SLOTS: SlotDefinition[] = [
+  { key: "L1", skill: "LISTENING", label: "Listening · Part 1", tag: "Part 1" },
+  { key: "L2", skill: "LISTENING", label: "Listening · Part 2", tag: "Part 2" },
+  { key: "L3", skill: "LISTENING", label: "Listening · Part 3", tag: "Part 3" },
+  { key: "L4", skill: "LISTENING", label: "Listening · Part 4", tag: "Part 4" },
+  { key: "R1", skill: "READING", label: "Reading · Passage 1", tag: "Passage 1" },
+  { key: "R2", skill: "READING", label: "Reading · Passage 2", tag: "Passage 2" },
+  { key: "R3", skill: "READING", label: "Reading · Passage 3", tag: "Passage 3" },
+  { key: "W1", skill: "WRITING", label: "Writing · Task 1", taskType: WritingTaskType.TASK_1 },
+  { key: "W2", skill: "WRITING", label: "Writing · Task 2", taskType: WritingTaskType.TASK_2 },
+];
+
+export type FullMockPlan = {
+  /** When the plan was created; only work done after this counts. */
+  createdAt: number;
+  steps: { key: FullMockSlotKey; id: string }[];
+};
+
+const finishedAttemptStatuses = [AttemptStatus.SUBMITTED, AttemptStatus.SCORED];
+const finishedWritingStatuses = [SubmissionStatus.SUBMITTED, SubmissionStatus.EVALUATED];
+
+type Candidate = {
+  id: string;
+  /** How many times the learner has finished this item before. */
+  timesDone: number;
+  /** Share of answers the learner got right across those attempts (0–1). */
+  accuracy: number;
+};
+
+/**
+ * Pick one item per slot. Items the learner has never finished come first, in
+ * random order. Once every item in a slot has been done, repeats are allowed:
+ * the one done the fewest times wins, then the one with the lowest share of
+ * correct answers, and remaining ties are broken at random.
+ */
+export function chooseCandidate(candidates: Candidate[], random = Math.random) {
+  if (!candidates.length) return null;
+  const fresh = candidates.filter((candidate) => candidate.timesDone === 0);
+  if (fresh.length) return fresh[Math.floor(random() * fresh.length)];
+
+  const fewestRuns = Math.min(...candidates.map((candidate) => candidate.timesDone));
+  const leastRun = candidates.filter((candidate) => candidate.timesDone === fewestRuns);
+  const lowestAccuracy = Math.min(...leastRun.map((candidate) => candidate.accuracy));
+  const weakest = leastRun.filter(
+    (candidate) => Math.abs(candidate.accuracy - lowestAccuracy) < 1e-9,
+  );
+  return weakest[Math.floor(random() * weakest.length)];
+}
+
+export async function createFullMockPlan(userId: string): Promise<FullMockPlan> {
+  const steps: FullMockPlan["steps"] = [];
+
+  for (const slot of FULL_MOCK_SLOTS) {
+    const candidates =
+      slot.skill === "WRITING"
+        ? await writingCandidates(userId, slot.taskType!)
+        : await testCandidates(userId, slot.skill, slot.tag!);
+    const picked = chooseCandidate(candidates);
+    if (picked) steps.push({ key: slot.key, id: picked.id });
+  }
+
+  return { createdAt: Date.now(), steps };
+}
+
+async function testCandidates(
+  userId: string,
+  skill: "LISTENING" | "READING",
+  tag: string,
+): Promise<Candidate[]> {
+  const tests = await prisma.test.findMany({
+    where: {
+      status: ContentStatus.PUBLISHED,
+      type: { in: [TestType.PRACTICE, TestType.SECTION] },
+      tags: { has: tag },
+      sections: { some: { skill: skill as SkillType } },
+    },
+    select: {
+      id: true,
+      sections: { select: { _count: { select: { questions: true } } } },
+    },
+  });
+  if (!tests.length) return [];
+
+  const ids = tests.map((test) => test.id);
+  const [runs, correct] = await Promise.all([
+    prisma.attempt.groupBy({
+      by: ["testId"],
+      where: { userId, testId: { in: ids }, status: { in: finishedAttemptStatuses } },
+      _count: { _all: true },
+    }),
+    prisma.attemptAnswer.findMany({
+      where: {
+        isCorrect: true,
+        attempt: { userId, testId: { in: ids }, status: { in: finishedAttemptStatuses } },
+      },
+      select: { attempt: { select: { testId: true } } },
+    }),
+  ]);
+
+  const runsByTest = new Map(runs.map((row) => [row.testId, row._count._all]));
+  const correctByTest = new Map<string, number>();
+  for (const answer of correct) {
+    const testId = answer.attempt.testId;
+    correctByTest.set(testId, (correctByTest.get(testId) ?? 0) + 1);
+  }
+
+  return tests.map((test) => {
+    const timesDone = runsByTest.get(test.id) ?? 0;
+    const questions = test.sections.reduce((sum, section) => sum + section._count.questions, 0);
+    const possible = timesDone * questions;
+    return {
+      id: test.id,
+      timesDone,
+      accuracy: possible ? (correctByTest.get(test.id) ?? 0) / possible : 0,
+    };
+  });
+}
+
+async function writingCandidates(userId: string, taskType: WritingTaskType): Promise<Candidate[]> {
+  const tasks = await prisma.writingTask.findMany({
+    where: {
+      taskType,
+      status: ContentStatus.PUBLISHED,
+      section: {
+        skill: SkillType.WRITING,
+        test: {
+          status: ContentStatus.PUBLISHED,
+          type: { in: [TestType.SECTION, TestType.PRACTICE] },
+        },
+      },
+    },
+    select: { id: true },
+  });
+  if (!tasks.length) return [];
+
+  const submissions = await prisma.writingSubmission.findMany({
+    where: {
+      userId,
+      writingTaskId: { in: tasks.map((task) => task.id) },
+      status: { in: finishedWritingStatuses },
+    },
+    select: { writingTaskId: true, aiEvaluation: { select: { overallBand: true } } },
+  });
+
+  return tasks.map((task) => {
+    const done = submissions.filter((submission) => submission.writingTaskId === task.id);
+    const bands = done
+      .map((submission) => submission.aiEvaluation?.overallBand)
+      .filter((band): band is number => band != null);
+    return {
+      id: task.id,
+      timesDone: done.length,
+      // For Writing the band stands in for "how much was right".
+      accuracy: bands.length ? bands.reduce((sum, band) => sum + band, 0) / bands.length / 9 : 0,
+    };
+  });
+}
+
+export function encodeFullMockPlan(plan: FullMockPlan) {
+  return Buffer.from(JSON.stringify(plan)).toString("base64url");
+}
+
+export function decodeFullMockPlan(value: string | undefined | null): FullMockPlan | null {
+  if (!value) return null;
+  try {
+    const parsed = JSON.parse(Buffer.from(value, "base64url").toString("utf8")) as FullMockPlan;
+    const validKeys = new Set(FULL_MOCK_SLOTS.map((slot) => slot.key));
+    if (
+      typeof parsed?.createdAt !== "number" ||
+      !Array.isArray(parsed.steps) ||
+      !parsed.steps.every(
+        (step) => validKeys.has(step?.key) && typeof step.id === "string" && step.id.length < 64,
+      )
+    ) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export type FullMockStepState = {
+  key: FullMockSlotKey;
+  skill: "LISTENING" | "READING" | "WRITING";
+  label: string;
+  title: string;
+  href: string;
+  status: "not-started" | "in-progress" | "done";
+  resultHref: string | null;
+  correct: number | null;
+  total: number | null;
+  band: number | null;
+};
+
+export type FullMockProgress = {
+  plan: FullMockPlan;
+  steps: FullMockStepState[];
+  completed: number;
+  nextStep: FullMockStepState | null;
+  bands: {
+    listening: number | null;
+    reading: number | null;
+    writing: number | null;
+    overall: number | null;
+  };
+  raw: {
+    listening: { correct: number; total: number } | null;
+    reading: { correct: number; total: number } | null;
+  };
+};
+
+/** Read the learner's work since the plan was created and work out each step's state. */
+export async function getFullMockProgress(
+  userId: string,
+  plan: FullMockPlan,
+): Promise<FullMockProgress> {
+  const since = new Date(plan.createdAt);
+  const testIds = plan.steps.filter((step) => !step.key.startsWith("W")).map((step) => step.id);
+  const taskIds = plan.steps.filter((step) => step.key.startsWith("W")).map((step) => step.id);
+
+  const [tests, attempts, tasks, submissions] = await Promise.all([
+    prisma.test.findMany({
+      where: { id: { in: testIds } },
+      select: {
+        id: true,
+        title: true,
+        sections: { select: { _count: { select: { questions: true } } } },
+      },
+    }),
+    prisma.attempt.findMany({
+      where: { userId, testId: { in: testIds }, updatedAt: { gte: since } },
+      select: {
+        id: true,
+        testId: true,
+        status: true,
+        answers: { where: { isCorrect: true }, select: { id: true } },
+      },
+      orderBy: { updatedAt: "desc" },
+    }),
+    prisma.writingTask.findMany({
+      where: { id: { in: taskIds } },
+      select: { id: true, title: true, taskType: true },
+    }),
+    prisma.writingSubmission.findMany({
+      where: { userId, writingTaskId: { in: taskIds }, updatedAt: { gte: since } },
+      select: {
+        id: true,
+        writingTaskId: true,
+        status: true,
+        aiEvaluation: { select: { overallBand: true } },
+      },
+      orderBy: { updatedAt: "desc" },
+    }),
+  ]);
+
+  const steps: FullMockStepState[] = [];
+  for (const step of plan.steps) {
+    const slot = FULL_MOCK_SLOTS.find((item) => item.key === step.key)!;
+    if (slot.skill === "WRITING") {
+      const task = tasks.find((item) => item.id === step.id);
+      if (!task) continue;
+      const finished = submissions.find(
+        (item) => item.writingTaskId === task.id && item.status !== SubmissionStatus.DRAFT,
+      );
+      const draft = submissions.find((item) => item.writingTaskId === task.id);
+      const path = task.taskType === WritingTaskType.TASK_1 ? "/writing/task-1" : "/writing/task-2";
+      steps.push({
+        key: step.key,
+        skill: slot.skill,
+        label: slot.label,
+        title: task.title ?? slot.label,
+        href: `${path}?taskId=${encodeURIComponent(task.id)}`,
+        status: finished ? "done" : draft ? "in-progress" : "not-started",
+        resultHref: finished ? `/writing/submissions/${finished.id}` : null,
+        correct: null,
+        total: null,
+        band: finished?.aiEvaluation?.overallBand ?? null,
+      });
+      continue;
+    }
+
+    const test = tests.find((item) => item.id === step.id);
+    if (!test) continue;
+    const base = slot.skill === "LISTENING" ? "/tests/listening" : "/tests/reading";
+    const finished = attempts.find(
+      (item) =>
+        item.testId === test.id &&
+        finishedAttemptStatuses.some((status) => status === item.status),
+    );
+    const started = attempts.find(
+      (item) => item.testId === test.id && item.status === AttemptStatus.IN_PROGRESS,
+    );
+    const total = test.sections.reduce((sum, section) => sum + section._count.questions, 0);
+    steps.push({
+      key: step.key,
+      skill: slot.skill,
+      label: slot.label,
+      title: test.title.replace(/^(P\d|Passage \d|Listening \d+)\s·\s/, ""),
+      href: `${base}/${test.id}`,
+      status: finished ? "done" : started ? "in-progress" : "not-started",
+      resultHref: finished ? `${base}/${test.id}/result/${finished.id}` : null,
+      correct: finished ? finished.answers.length : null,
+      total,
+      band: null,
+    });
+  }
+
+  const raw = (skill: "LISTENING" | "READING") => {
+    const done = steps.filter((step) => step.skill === skill && step.status === "done");
+    const all = steps.filter((step) => step.skill === skill);
+    if (!all.length || done.length !== all.length) return null;
+    return {
+      correct: done.reduce((sum, step) => sum + (step.correct ?? 0), 0),
+      total: done.reduce((sum, step) => sum + (step.total ?? 0), 0),
+    };
+  };
+  const listeningRaw = raw("LISTENING");
+  const readingRaw = raw("READING");
+  // Scale to the 40-question IELTS paper before converting to a band.
+  const toForty = (value: { correct: number; total: number } | null) =>
+    value && value.total ? Math.round((value.correct / value.total) * 40) : null;
+  const listeningForty = toForty(listeningRaw);
+  const readingForty = toForty(readingRaw);
+  const listening = listeningForty == null ? null : estimateListeningBand(listeningForty);
+  const reading = readingForty == null ? null : estimateReadingBand(readingForty);
+
+  const task1 = steps.find((step) => step.key === "W1");
+  const task2 = steps.find((step) => step.key === "W2");
+  // Task 2 counts twice as much as Task 1, as in the real test.
+  const writing =
+    task1?.band != null && task2?.band != null
+      ? roundToHalf((task1.band + task2.band * 2) / 3)
+      : null;
+
+  const available = [listening, reading, writing].filter(
+    (band): band is number => band != null,
+  );
+  const allDone = steps.length > 0 && steps.every((step) => step.status === "done");
+  const overall =
+    allDone && available.length === 3
+      ? roundToHalf(available.reduce((sum, band) => sum + band, 0) / available.length)
+      : null;
+
+  return {
+    plan,
+    steps,
+    completed: steps.filter((step) => step.status === "done").length,
+    nextStep: steps.find((step) => step.status !== "done") ?? null,
+    bands: { listening, reading, writing, overall },
+    raw: { listening: listeningRaw, reading: readingRaw },
+  };
+}
+
+function roundToHalf(value: number) {
+  return Math.round(value * 2) / 2;
+}

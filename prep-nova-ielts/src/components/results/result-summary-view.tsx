@@ -31,6 +31,8 @@ type ResultSummaryViewProps = {
   analysis: AttemptAnalysis;
   questionTypeLabels: Record<string, string>;
   sectionLabel: string;
+  /** Optional block shown above the result, e.g. full mock progress. */
+  banner?: React.ReactNode;
 };
 
 type Stat = { key: string; label: string; correct: number; total: number; accuracy: number };
@@ -40,6 +42,7 @@ export function ResultSummaryView({
   analysis,
   questionTypeLabels,
   sectionLabel,
+  banner,
 }: ResultSummaryViewProps) {
   const skillPath = skill.toLowerCase();
   const reviewUrl = `/tests/${skillPath}/${analysis.testId}/review/${analysis.attemptId}`;
@@ -109,6 +112,7 @@ export function ResultSummaryView({
         </>
       }
     >
+      {banner}
       <section className="pn-learner-hero rounded-[28px] p-6 sm:p-8">
         <div className="grid gap-8 lg:grid-cols-[auto_minmax(0,1fr)] lg:items-center">
           <div className="flex items-center gap-6">

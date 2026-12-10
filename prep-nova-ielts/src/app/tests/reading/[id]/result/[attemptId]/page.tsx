@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { FullMockReturnBanner } from "@/components/mock/full-mock-return-banner";
 import { ResultSummaryView } from "@/components/results/result-summary-view";
 import { readingQuestionTypeLabels } from "@/constants/reading";
 import { buildAttemptAnalysis } from "@/lib/attempt-analysis";
@@ -25,6 +26,7 @@ export default async function ReadingResultPage({ params }: ReadingResultPagePro
       skill="Reading"
       sectionLabel="Passage"
       questionTypeLabels={readingQuestionTypeLabels}
+      banner={<FullMockReturnBanner userId={session.user.id} itemId={id} />}
       analysis={buildAttemptAnalysis(attempt, 60)}
     />
   );

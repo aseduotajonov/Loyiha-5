@@ -147,7 +147,7 @@ export function MockReadinessChecks({
         <ReadinessRow
           icon="timer"
           label="Uninterrupted study time"
-          detail={`Allow about ${durationMinutes} minutes. Section order and timing come from this published mock.`}
+          detail={`Allow about ${durationMinutes} minutes. Each section runs with its own exam timer.`}
           state="neutral"
         />
       </ul>
