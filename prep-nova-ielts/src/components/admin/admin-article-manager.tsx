@@ -685,7 +685,7 @@ function ArticlePreview({
     );
   }
   return (
-    <article className="rounded-xl border border-border bg-white p-6 sm:p-8">
+    <article className="rounded-xl border border-border bg-card p-6 sm:p-8">
       {form.coverImageUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
@@ -733,7 +733,7 @@ function FormattingHelp() {
         {rows.map(([syntax, meaning]) => (
           <div key={syntax} className="flex items-center gap-3">
             <dt>
-              <code className="rounded bg-white px-1.5 py-0.5 text-xs text-foreground ring-1 ring-border">
+              <code className="rounded bg-card px-1.5 py-0.5 text-xs text-foreground ring-1 ring-border">
                 {syntax}
               </code>
             </dt>

@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { Edit3, FileImage, Plus, Save, Trash2, Upload } from "lucide-react";
+import { AdminStatusPill } from "@/components/admin/admin-status-pill";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -233,15 +234,15 @@ export function AdminWritingManager({
         </CardHeader>
         <CardContent className="overflow-x-auto">
           <table className="w-full min-w-[820px] text-sm">
-            <thead className="border-b border-border bg-muted text-left text-muted-foreground">
+            <thead className="border-b border-border bg-muted/50 text-left text-xs uppercase tracking-wide text-muted-foreground">
               <tr>
-                <th className="px-3 py-2 font-medium">Task</th>
-                <th className="px-3 py-2 font-medium">Type</th>
-                <th className="px-3 py-2 font-medium">Topic</th>
-                <th className="px-3 py-2 font-medium">Difficulty</th>
-                <th className="px-3 py-2 font-medium">Status</th>
-                <th className="px-3 py-2 font-medium">Submissions</th>
-                <th className="px-3 py-2 font-medium">Actions</th>
+                <th className="px-3 py-3 font-semibold">Task</th>
+                <th className="px-3 py-3 font-semibold">Type</th>
+                <th className="px-3 py-3 font-semibold">Topic</th>
+                <th className="px-3 py-3 font-semibold">Difficulty</th>
+                <th className="px-3 py-3 font-semibold">Status</th>
+                <th className="px-3 py-3 font-semibold">Submissions</th>
+                <th className="px-3 py-3 font-semibold">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -253,17 +254,19 @@ export function AdminWritingManager({
                       {task.category}
                     </p>
                   </td>
-                  <td className="px-3 py-3">
+                  <td className="whitespace-nowrap px-3 py-3">
                     {writingTaskTypeLabels[task.taskType]}
                   </td>
                   <td className="px-3 py-3">{task.topic || "General"}</td>
                   <td className="px-3 py-3">
                     {writingDifficultyLabels[task.difficulty]}
                   </td>
-                  <td className="px-3 py-3">{task.status}</td>
+                  <td className="px-3 py-3">
+                    <AdminStatusPill value={task.status} />
+                  </td>
                   <td className="px-3 py-3">{task.submissionCount}</td>
                   <td className="px-3 py-3">
-                    <div className="flex flex-wrap gap-2">
+                    <div className="flex flex-nowrap gap-2">
                       <Button
                         type="button"
                         size="sm"
