@@ -19,6 +19,11 @@ import { AttemptSaveStatus } from "@/components/tests/attempt-save-status";
 import { ExitAttemptDialog } from "@/components/tests/exit-attempt-dialog";
 import { SubmissionReviewDialog } from "@/components/tests/submission-review-dialog";
 import {
+  AnnotationLayer,
+  parseAnnotationMap,
+  type TextAnnotation,
+} from "@/components/tests/text-annotations";
+import {
   readingQuestionTypeInstructions,
   readingQuestionTypeLabels,
 } from "@/constants/reading";
@@ -86,13 +91,6 @@ type SubmitResult = {
   resultUrl?: string;
 };
 
-type PassageHighlight = {
-  id: string;
-  start: number;
-  end: number;
-  text: string;
-};
-
 type ReadingPane = "passage" | "questions";
 
 type ReadingScrollPositions = Record<
@@ -129,9 +127,9 @@ export function ReadingTestRunner({
     initialTimeRemainingSec ?? test.durationMinutes * 60,
     !preview && !result,
   );
-  const [notes, setNotes] = useState<Record<number, string>>({});
-  const [highlights, setHighlights] = useState<
-    Record<number, PassageHighlight[]>
+  // CD IELTS-style highlights and notes, per pane: "p1" passage 1, "q1" its questions.
+  const [annotations, setAnnotations] = useState<
+    Record<string, TextAnnotation[]>
   >({});
   const [activePane, setActivePane] = useState<ReadingPane>("passage");
   const [passagePanePercent, setPassagePanePercent] = useState(52);
@@ -221,50 +219,47 @@ export function ReadingTestRunner({
 
   useEffect(() => {
     annotationsLoaded.current = false;
+    let stored: unknown = null;
     try {
-      const stored =
+      stored = JSON.parse(
         window.sessionStorage.getItem(annotationKey) ??
-        window.sessionStorage.getItem(legacyAnnotationStorageKey(test.id));
-      if (!stored) {
-        annotationsLoaded.current = true;
-        return;
-      }
-      const parsed = parseStoredAnnotations(stored, test.passages);
-      if (!parsed) throw new Error("Invalid reading annotations");
-      const timeout = window.setTimeout(() => {
-        setNotes(parsed.notes);
-        setHighlights(parsed.highlights);
-        annotationsLoaded.current = true;
-      }, 0);
-      return () => window.clearTimeout(timeout);
+          window.sessionStorage.getItem(
+            annotationStorageKey(test.id, "draft"),
+          ) ??
+          "null",
+      );
     } catch {
-      try {
-        window.sessionStorage.removeItem(annotationKey);
-        window.sessionStorage.removeItem(legacyAnnotationStorageKey(test.id));
-      } catch {
-        // In-memory annotations remain usable when browser storage is unavailable.
-      }
-      annotationsLoaded.current = true;
+      stored = null;
     }
-  }, [annotationKey, test.id, test.passages]);
+    const timeout = window.setTimeout(() => {
+      setAnnotations(
+        parseAnnotationMap(
+          stored && typeof stored === "object"
+            ? (stored as { layers?: unknown }).layers
+            : null,
+        ),
+      );
+      annotationsLoaded.current = true;
+    }, 0);
+    return () => window.clearTimeout(timeout);
+  }, [annotationKey, test.id]);
 
   useEffect(() => {
     if (!annotationsLoaded.current) return;
     try {
       window.sessionStorage.setItem(
         annotationKey,
-        JSON.stringify({ notes, highlights }),
+        JSON.stringify({ layers: annotations }),
       );
       if (attemptStorageIdentity !== "draft") {
         window.sessionStorage.removeItem(
           annotationStorageKey(test.id, "draft"),
         );
-        window.sessionStorage.removeItem(legacyAnnotationStorageKey(test.id));
       }
     } catch {
       // In-memory annotations remain usable when browser storage is unavailable or full.
     }
-  }, [annotationKey, attemptStorageIdentity, highlights, notes, test.id]);
+  }, [annotationKey, annotations, attemptStorageIdentity, test.id]);
 
   useEffect(() => {
     let storedPane: string | null = null;
@@ -523,74 +518,6 @@ export function ReadingTestRunner({
     router.push(exitDestination);
   }
 
-  function addHighlight() {
-    const article = passageRef.current;
-    const selection = window.getSelection();
-    if (
-      !currentPassage ||
-      !article ||
-      !selection?.rangeCount ||
-      selection.isCollapsed
-    ) {
-      setError("Select text in the passage before adding a highlight.");
-      return;
-    }
-    const range = selection.getRangeAt(0);
-    if (!article.contains(range.commonAncestorContainer)) {
-      setError("Highlights can only be added to the current passage.");
-      return;
-    }
-
-    const before = range.cloneRange();
-    before.selectNodeContents(article);
-    before.setEnd(range.startContainer, range.startOffset);
-    const rawStart = before.toString().length;
-    const rawEnd = rawStart + range.toString().length;
-    if (rawEnd <= rawStart) return;
-
-    setHighlights((current) => {
-      const existing = current[currentPassage.order] ?? [];
-      const overlapping = existing.filter(
-        (highlight) => highlight.start <= rawEnd && highlight.end >= rawStart,
-      );
-      const start = Math.min(
-        rawStart,
-        ...overlapping.map((highlight) => highlight.start),
-      );
-      const end = Math.max(
-        rawEnd,
-        ...overlapping.map((highlight) => highlight.end),
-      );
-      const retained = existing.filter(
-        (highlight) => !overlapping.includes(highlight),
-      );
-      return {
-        ...current,
-        [currentPassage.order]: [
-          ...retained,
-          {
-            id: `${start}-${end}-${Date.now()}`,
-            start,
-            end,
-            text: currentPassage.content.slice(start, end),
-          },
-        ].sort((left, right) => left.start - right.start),
-      };
-    });
-    setError(null);
-    selection.removeAllRanges();
-  }
-
-  function removeHighlight(highlightId: string) {
-    if (!currentPassage) return;
-    setHighlights((current) => ({
-      ...current,
-      [currentPassage.order]: (current[currentPassage.order] ?? []).filter(
-        (highlight) => highlight.id !== highlightId,
-      ),
-    }));
-  }
-
   function rememberScrollPosition(pane: ReadingPane, scrollTop: number) {
     if (!currentPassage) return;
     const current = scrollPositionsRef.current[currentPassage.order] ?? {
@@ -777,90 +704,27 @@ export function ReadingTestRunner({
             <article
               ref={passageRef}
               tabIndex={0}
-              aria-label={`${currentPassage.title}. Select text with a pointer or keyboard, then use Highlight selection.`}
+              aria-label={`${currentPassage.title}. Select text and right-click to highlight it or add a note.`}
               className="prose prose-sm max-w-none whitespace-pre-line leading-[1.8] text-foreground selection:bg-yellow-200 focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               style={{ fontSize: `${passageTextSize}px` }}
             >
-              {renderHighlightedText(
+              {renderPassageText(
                 currentPassage.content,
-                highlights[currentPassage.order] ?? [],
                 currentPassage.formatting,
               )}
             </article>
           </div>
-          <details className="group shrink-0 border-t border-border bg-white">
-            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-              <span className="inline-flex items-center gap-2">
-                <PrepNovaIcon
-                  name="edit"
-                  className="h-4 w-4 text-reading-strong"
-                />
-                Notes and highlights
-              </span>
-              <span className="text-xs font-medium text-muted-foreground">
-                {(highlights[currentPassage.order] ?? []).length} saved
-              </span>
-            </summary>
-            <div className="grid gap-3 border-t border-border p-4">
-              <div className="flex justify-end">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={addHighlight}
-                >
-                  <PrepNovaIcon name="edit" className="h-4 w-4" />
-                  Highlight selection
-                </Button>
-              </div>
-              <textarea
-                className="min-h-20 rounded-md border border-input bg-background px-3 py-2 text-sm"
-                value={notes[currentPassage.order] ?? ""}
-                onChange={(event) =>
-                  setNotes((current) => ({
-                    ...current,
-                    [currentPassage.order]: event.target.value,
-                  }))
-                }
-                aria-label={`Private notes for ${currentPassage.title}`}
-                placeholder="Private notes for this passage"
-              />
-              {(highlights[currentPassage.order] ?? []).length ? (
-                <div className="grid gap-2">
-                  {(highlights[currentPassage.order] ?? []).map((highlight) => (
-                    <div
-                      key={highlight.id}
-                      className="flex items-start justify-between gap-3 rounded-md bg-warning-subtle px-3 py-2 text-sm"
-                    >
-                      <span className="min-w-0">{highlight.text}</span>
-                      <button
-                        type="button"
-                        className="shrink-0 rounded px-2 py-1 font-semibold text-warning hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        onClick={() => removeHighlight(highlight.id)}
-                        aria-label={`Remove highlight: ${highlight.text.slice(0, 40)}`}
-                      >
-                        Remove
-                      </button>
-                    </div>
-                  ))}
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    className="w-fit"
-                    onClick={() =>
-                      setHighlights((current) => ({
-                        ...current,
-                        [currentPassage.order]: [],
-                      }))
-                    }
-                  >
-                    Clear passage highlights
-                  </Button>
-                </div>
-              ) : null}
-            </div>
-          </details>
+          <AnnotationLayer
+            layerId={`reading-p${currentPassage.order}`}
+            containerRef={passageRef}
+            items={annotations[`p${currentPassage.order}`] ?? []}
+            onChange={(next) =>
+              setAnnotations((current) => ({
+                ...current,
+                [`p${currentPassage.order}`]: next,
+              }))
+            }
+          />
         </section>
 
         <div
@@ -979,6 +843,17 @@ export function ReadingTestRunner({
               )}
             </fieldset>
           </div>
+          <AnnotationLayer
+            layerId={`reading-q${currentPassage.order}`}
+            containerRef={questionsScrollRef}
+            items={annotations[`q${currentPassage.order}`] ?? []}
+            onChange={(next) =>
+              setAnnotations((current) => ({
+                ...current,
+                [`q${currentPassage.order}`]: next,
+              }))
+            }
+          />
         </section>
       </main>
 
@@ -1498,92 +1373,12 @@ function annotationStorageKey(testId: string, attemptIdentity: string) {
   return `prepnova:reading-annotations:${testId}:${attemptIdentity}`;
 }
 
-function legacyAnnotationStorageKey(testId: string) {
-  return `prepnova:reading-annotations:${testId}`;
-}
-
 function readingPaneStorageKey(testId: string, attemptIdentity: string) {
   return `prepnova:reading-pane:${testId}:${attemptIdentity}`;
 }
 
 function readingScrollStorageKey(testId: string, attemptIdentity: string) {
   return `prepnova:reading-scroll:${testId}:${attemptIdentity}`;
-}
-
-function parseStoredAnnotations(
-  stored: string,
-  passages: { order: number; content: string }[],
-): {
-  notes: Record<number, string>;
-  highlights: Record<number, PassageHighlight[]>;
-} | null {
-  let value: unknown;
-  try {
-    value = JSON.parse(stored);
-  } catch {
-    return null;
-  }
-  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
-
-  const rawNotes = (value as { notes?: unknown }).notes;
-  const rawHighlights = (value as { highlights?: unknown }).highlights;
-  if (
-    rawNotes != null &&
-    (!rawNotes || typeof rawNotes !== "object" || Array.isArray(rawNotes))
-  ) {
-    return null;
-  }
-  if (
-    rawHighlights != null &&
-    (!rawHighlights ||
-      typeof rawHighlights !== "object" ||
-      Array.isArray(rawHighlights))
-  ) {
-    return null;
-  }
-
-  const notes: Record<number, string> = {};
-  const highlights: Record<number, PassageHighlight[]> = {};
-  for (const passage of passages) {
-    const note = (rawNotes as Record<string, unknown> | undefined)?.[
-      String(passage.order)
-    ];
-    if (typeof note === "string") notes[passage.order] = note.slice(0, 20_000);
-
-    const passageHighlights = (
-      rawHighlights as Record<string, unknown> | undefined
-    )?.[String(passage.order)];
-    if (passageHighlights == null) continue;
-    if (!Array.isArray(passageHighlights)) return null;
-
-    highlights[passage.order] = passageHighlights
-      .filter(isStoredHighlight)
-      .map((highlight) => ({
-        id: highlight.id.slice(0, 200),
-        start: highlight.start,
-        end: highlight.end,
-        text: passage.content.slice(highlight.start, highlight.end),
-      }))
-      .filter(
-        (highlight) =>
-          highlight.start >= 0 &&
-          highlight.end <= passage.content.length &&
-          highlight.end > highlight.start,
-      )
-      .slice(0, 200);
-  }
-
-  return { notes, highlights };
-}
-
-function isStoredHighlight(value: unknown): value is PassageHighlight {
-  return Boolean(
-    value &&
-    typeof value === "object" &&
-    typeof (value as PassageHighlight).id === "string" &&
-    Number.isInteger((value as PassageHighlight).start) &&
-    Number.isInteger((value as PassageHighlight).end),
-  );
 }
 
 function isReadingScrollPositions(
@@ -1603,9 +1398,9 @@ function isReadingScrollPositions(
   );
 }
 
-function renderHighlightedText(
+/** Passage text with its imported bold/italic runs. */
+function renderPassageText(
   content: string,
-  highlights: PassageHighlight[],
   formatting: {
     start: number;
     end: number;
@@ -1613,65 +1408,31 @@ function renderHighlightedText(
     italic: boolean;
   }[] = [],
 ) {
-  if (formatting.length) {
-    const boundaries = [
-      ...new Set([
-        0,
-        content.length,
-        ...formatting.flatMap((f) => [f.start, f.end]),
-        ...highlights.flatMap((h) => [h.start, h.end]),
-      ]),
-    ]
-      .filter((n) => n >= 0 && n <= content.length)
-      .sort((a, b) => a - b);
-    return boundaries.slice(0, -1).map((start, i) => {
-      const end = boundaries[i + 1];
-      const format = formatting.find((f) => f.start <= start && f.end >= end);
-      const highlight = highlights.some(
-        (h) => h.start <= start && h.end >= end,
-      );
-      return (
-        <span
-          key={start}
-          style={{
-            fontWeight: format?.bold ? 700 : undefined,
-            fontStyle: format?.italic ? "italic" : undefined,
-          }}
-          className={highlight ? "bg-warning-subtle" : undefined}
-        >
-          {content.slice(start, end)}
-        </span>
-      );
-    });
-  }
-  const valid = highlights
-    .filter(
-      (highlight) =>
-        highlight.start >= 0 &&
-        highlight.end <= content.length &&
-        highlight.end > highlight.start,
-    )
-    .sort((left, right) => left.start - right.start);
-  if (!valid.length) return content;
-
-  const nodes: React.ReactNode[] = [];
-  let cursor = 0;
-  for (const highlight of valid) {
-    if (highlight.start < cursor) continue;
-    if (highlight.start > cursor)
-      nodes.push(content.slice(cursor, highlight.start));
-    nodes.push(
-      <mark
-        key={highlight.id}
-        className="rounded-sm bg-warning-subtle text-foreground"
+  if (!formatting.length) return content;
+  const boundaries = [
+    ...new Set([
+      0,
+      content.length,
+      ...formatting.flatMap((f) => [f.start, f.end]),
+    ]),
+  ]
+    .filter((n) => n >= 0 && n <= content.length)
+    .sort((a, b) => a - b);
+  return boundaries.slice(0, -1).map((start, i) => {
+    const end = boundaries[i + 1];
+    const format = formatting.find((f) => f.start <= start && f.end >= end);
+    return (
+      <span
+        key={start}
+        style={{
+          fontWeight: format?.bold ? 700 : undefined,
+          fontStyle: format?.italic ? "italic" : undefined,
+        }}
       >
-        {content.slice(highlight.start, highlight.end)}
-      </mark>,
+        {content.slice(start, end)}
+      </span>
     );
-    cursor = highlight.end;
-  }
-  if (cursor < content.length) nodes.push(content.slice(cursor));
-  return nodes;
+  });
 }
 
 function isAnswered(

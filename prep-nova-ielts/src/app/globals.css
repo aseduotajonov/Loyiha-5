@@ -2085,3 +2085,14 @@ button {
     outline-offset: 2px;
   }
 }
+
+/* CD IELTS-style highlights and notes (see components/tests/text-annotations.tsx). */
+::highlight(prepnova-highlight) {
+  background-color: #fde68a;
+  color: #1f2937;
+}
+::highlight(prepnova-note) {
+  background-color: #fde68a;
+  color: #1f2937;
+  text-decoration: underline dotted #b45309 2px;
+}

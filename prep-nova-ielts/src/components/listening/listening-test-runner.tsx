@@ -11,6 +11,11 @@ import { Input } from "@/components/ui/input";
 import { AttemptSaveStatus } from "@/components/tests/attempt-save-status";
 import { ExitAttemptDialog } from "@/components/tests/exit-attempt-dialog";
 import { SubmissionReviewDialog } from "@/components/tests/submission-review-dialog";
+import {
+  AnnotationLayer,
+  parseAnnotationMap,
+  type TextAnnotation,
+} from "@/components/tests/text-annotations";
 import { listeningQuestionTypeLabels } from "@/constants/listening";
 import {
   AttemptRequestTimeoutError,
@@ -103,6 +108,8 @@ export function ListeningTestRunner({
   const audioPlayRequestRef = useRef(0);
   const submitInFlightRef = useRef(false);
   const questionsScrollRef = useRef<HTMLDivElement>(null);
+  const questionsTextRef = useRef<HTMLDivElement>(null);
+  const annotationsLoaded = useRef(false);
   const saveTimer = useRef<number | null>(null);
   const [answers, setAnswers] = useState(initialAnswers);
   const [currentIndex, setCurrentIndex] = useState(initialCurrentQuestionIndex);
@@ -122,6 +129,10 @@ export function ListeningTestRunner({
   const [exitSaving, setExitSaving] = useState(false);
   const [exitSaveFailed, setExitSaveFailed] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [annotations, setAnnotations] = useState<
+    Record<string, TextAnnotation[]>
+  >({});
+  const [textSize, setTextSize] = useState(16);
   const [isPending, startTransition] = useTransition();
 
   const questions = useMemo(
@@ -196,6 +207,50 @@ export function ListeningTestRunner({
       answers: serializedAnswers,
     },
   });
+
+  const annotationKey = `prepnova:listening-annotations:${test.id}:${
+    autosave.attemptId ?? initialAttemptId ?? "draft"
+  }`;
+
+  useEffect(() => {
+    // Highlights and notes stay in this browser tab, like Reading's.
+    annotationsLoaded.current = false;
+    let stored: unknown = null;
+    try {
+      stored = JSON.parse(
+        window.sessionStorage.getItem(annotationKey) ??
+          window.sessionStorage.getItem(
+            `prepnova:listening-annotations:${test.id}:draft`,
+          ) ??
+          "null",
+      );
+    } catch {
+      stored = null;
+    }
+    const timeout = window.setTimeout(() => {
+      setAnnotations(
+        parseAnnotationMap(
+          stored && typeof stored === "object"
+            ? (stored as { parts?: unknown }).parts
+            : null,
+        ),
+      );
+      annotationsLoaded.current = true;
+    }, 0);
+    return () => window.clearTimeout(timeout);
+  }, [annotationKey, test.id]);
+
+  useEffect(() => {
+    if (!annotationsLoaded.current) return;
+    try {
+      window.sessionStorage.setItem(
+        annotationKey,
+        JSON.stringify({ parts: annotations }),
+      );
+    } catch {
+      // Annotations stay usable in memory when storage is unavailable.
+    }
+  }, [annotationKey, annotations]);
 
   useEffect(() => {
     if (!questions.length || result) return;
@@ -623,6 +678,29 @@ export function ListeningTestRunner({
                 onRetry={() => void autosave.save({ force: true })}
               />
             </span>
+            <div
+              className="hidden min-h-10 items-center rounded-lg border border-border bg-white p-1 sm:inline-flex"
+              role="group"
+              aria-label="Question text size"
+            >
+              {[14, 16, 18].map((size) => (
+                <button
+                  key={size}
+                  type="button"
+                  aria-pressed={textSize === size}
+                  aria-label={`Text size ${size}`}
+                  onClick={() => setTextSize(size)}
+                  className={`grid h-8 w-8 place-items-center rounded-md font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                    textSize === size
+                      ? "bg-listening text-white"
+                      : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                  }`}
+                  style={{ fontSize: `${size - 3}px` }}
+                >
+                  A
+                </button>
+              ))}
+            </div>
             <button
               type="button"
               onClick={() => requestExit("/tests/listening")}
@@ -664,73 +742,90 @@ export function ListeningTestRunner({
               ref={questionsScrollRef}
               className="lg:min-h-0 lg:flex-1 lg:overflow-y-auto"
             >
-              <div className="flex flex-wrap items-center gap-3 border-b border-border bg-white px-5 py-3">
-                <span className="rounded-full bg-listening-subtle px-3 py-1 text-xs font-bold text-listening-strong">
-                  Part {currentQuestion.partOrder}
-                </span>
-                <p className="text-sm font-semibold text-foreground">
-                  Answer the questions below
-                </p>
-              </div>
-              {currentQuestion.instructions.trim() &&
-              !test.parts.find((part) => part.id === currentQuestion.partId)
-                ?.groups?.length ? (
-                <div className="border-b border-border bg-primary-subtle/55 px-5 py-3 text-sm leading-6 text-foreground">
-                  {currentQuestion.instructions}
-                </div>
-              ) : null}
-              <fieldset
-                disabled={secondsRemaining === 0 || isPending}
-                className="border-0 p-0"
+              <div
+                ref={questionsTextRef}
+                style={{ zoom: textSize / 16 }}
+                aria-description="Select text and right-click to highlight it or add a note."
               >
-                <legend className="sr-only">
-                  Part {currentQuestion.partOrder} answer controls
-                </legend>
-                {test.parts.find((part) => part.id === currentQuestion.partId)
+                <div className="flex flex-wrap items-center gap-3 border-b border-border bg-white px-5 py-3">
+                  <span className="rounded-full bg-listening-subtle px-3 py-1 text-xs font-bold text-listening-strong">
+                    Part {currentQuestion.partOrder}
+                  </span>
+                  <p className="text-sm font-semibold text-foreground">
+                    Answer the questions below
+                  </p>
+                </div>
+                {currentQuestion.instructions.trim() &&
+                !test.parts.find((part) => part.id === currentQuestion.partId)
                   ?.groups?.length ? (
-                  <div className="space-y-4 p-3">
-                    {(
-                      test.parts.find(
-                        (part) => part.id === currentQuestion.partId,
-                      )?.groups ?? []
-                    ).map((group) => (
-                      <GroupRenderer
-                        key={group.id}
-                        group={group}
-                        questions={currentPartQuestions.map((q) => ({
-                          id: q.id,
-                          prompt: q.prompt,
-                          groupId: q.authored?.groupId ?? "",
-                          number: q.authored?.number ?? q.order,
-                          options: q.authored?.options ?? [],
-                        }))}
-                        values={Object.fromEntries(
-                          Object.entries(answers).map(([id, answer]) => [
-                            id,
-                            answer.value,
-                          ]),
-                        )}
-                        onChange={(id, value) => setAnswer(id, value, null)}
-                        onFocus={(id) =>
-                          setCurrentIndex(
-                            questions.findIndex((q) => q.id === id),
-                          )
-                        }
-                      />
-                    ))}
+                  <div className="border-b border-border bg-primary-subtle/55 px-5 py-3 text-sm leading-6 text-foreground">
+                    {currentQuestion.instructions}
                   </div>
-                ) : (
-                  <ListeningQuestionGroup
-                    questions={currentPartQuestions}
-                    allQuestions={questions}
-                    answers={answers}
-                    currentIndex={safeCurrentIndex}
-                    onAnswer={setAnswer}
-                    onJump={setCurrentIndex}
-                  />
-                )}
-              </fieldset>
+                ) : null}
+                <fieldset
+                  disabled={secondsRemaining === 0 || isPending}
+                  className="border-0 p-0"
+                >
+                  <legend className="sr-only">
+                    Part {currentQuestion.partOrder} answer controls
+                  </legend>
+                  {test.parts.find((part) => part.id === currentQuestion.partId)
+                    ?.groups?.length ? (
+                    <div className="space-y-4 p-3">
+                      {(
+                        test.parts.find(
+                          (part) => part.id === currentQuestion.partId,
+                        )?.groups ?? []
+                      ).map((group) => (
+                        <GroupRenderer
+                          key={group.id}
+                          group={group}
+                          questions={currentPartQuestions.map((q) => ({
+                            id: q.id,
+                            prompt: q.prompt,
+                            groupId: q.authored?.groupId ?? "",
+                            number: q.authored?.number ?? q.order,
+                            options: q.authored?.options ?? [],
+                          }))}
+                          values={Object.fromEntries(
+                            Object.entries(answers).map(([id, answer]) => [
+                              id,
+                              answer.value,
+                            ]),
+                          )}
+                          onChange={(id, value) => setAnswer(id, value, null)}
+                          onFocus={(id) =>
+                            setCurrentIndex(
+                              questions.findIndex((q) => q.id === id),
+                            )
+                          }
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <ListeningQuestionGroup
+                      questions={currentPartQuestions}
+                      allQuestions={questions}
+                      answers={answers}
+                      currentIndex={safeCurrentIndex}
+                      onAnswer={setAnswer}
+                      onJump={setCurrentIndex}
+                    />
+                  )}
+                </fieldset>
+              </div>
             </div>
+            <AnnotationLayer
+              layerId={`listening-part-${currentQuestion.partOrder}`}
+              containerRef={questionsTextRef}
+              items={annotations[currentQuestion.partOrder] ?? []}
+              onChange={(next) =>
+                setAnnotations((current) => ({
+                  ...current,
+                  [currentQuestion.partOrder]: next,
+                }))
+              }
+            />
           </section>
         </div>
       </main>
