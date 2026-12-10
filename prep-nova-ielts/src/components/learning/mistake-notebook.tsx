@@ -3,7 +3,12 @@
 import { SPEAKING_ENABLED } from "@/constants/speaking";
 import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
-import { AlertCircle, CheckCircle2, ExternalLink, RotateCcw } from "lucide-react";
+import {
+  AlertCircle,
+  CheckCircle2,
+  ExternalLink,
+  RotateCcw,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 type MistakeStatus = "OPEN" | "REVIEWING" | "RESOLVED";
@@ -32,7 +37,11 @@ const skillLabels: Record<string, string> = {
   SPEAKING: "Speaking",
 };
 
-export function MistakeNotebook({ initialMistakes }: { initialMistakes: Mistake[] }) {
+export function MistakeNotebook({
+  initialMistakes,
+}: {
+  initialMistakes: Mistake[];
+}) {
   const [mistakes, setMistakes] = useState(initialMistakes);
   const [skillFilter, setSkillFilter] = useState("ALL");
   const [statusFilter, setStatusFilter] = useState("ACTIVE");
@@ -41,7 +50,8 @@ export function MistakeNotebook({ initialMistakes }: { initialMistakes: Mistake[
   const filtered = useMemo(
     () =>
       mistakes.filter((mistake) => {
-        const skillMatches = skillFilter === "ALL" || mistake.skill === skillFilter;
+        const skillMatches =
+          skillFilter === "ALL" || mistake.skill === skillFilter;
         const statusMatches =
           statusFilter === "ALL" ||
           (statusFilter === "ACTIVE"
@@ -59,7 +69,9 @@ export function MistakeNotebook({ initialMistakes }: { initialMistakes: Mistake[
   function updateStatus(mistakeId: string, status: MistakeStatus) {
     const previous = mistakes;
     setMistakes((current) =>
-      current.map((mistake) => (mistake.id === mistakeId ? { ...mistake, status } : mistake)),
+      current.map((mistake) =>
+        mistake.id === mistakeId ? { ...mistake, status } : mistake,
+      ),
     );
     startTransition(async () => {
       const response = await fetch(`/api/mistakes/${mistakeId}`, {
@@ -72,7 +84,11 @@ export function MistakeNotebook({ initialMistakes }: { initialMistakes: Mistake[
         setMessage("Unable to update this mistake.");
         return;
       }
-      setMessage(status === "RESOLVED" ? "Mistake marked resolved." : "Mistake status updated.");
+      setMessage(
+        status === "RESOLVED"
+          ? "Mistake marked resolved."
+          : "Mistake status updated.",
+      );
     });
   }
 
@@ -214,7 +230,9 @@ export function MistakeNotebook({ initialMistakes }: { initialMistakes: Mistake[
             </div>
 
             {mistake.questionText ? (
-              <p className="text-sm leading-6 text-muted-foreground">{mistake.note}</p>
+              <p className="text-sm leading-6 text-muted-foreground">
+                {mistake.note}
+              </p>
             ) : null}
 
             <div className="grid gap-3 md:grid-cols-2">
@@ -225,7 +243,11 @@ export function MistakeNotebook({ initialMistakes }: { initialMistakes: Mistake[
               />
               <AnswerPanel
                 label="Correct answer"
-                value={mistake.correctAnswer ?? mistake.correction ?? "No correction saved."}
+                value={
+                  mistake.correctAnswer ??
+                  mistake.correction ??
+                  "No correction saved."
+                }
                 tone="correct"
               />
             </div>
@@ -233,9 +255,13 @@ export function MistakeNotebook({ initialMistakes }: { initialMistakes: Mistake[
             {(mistake.explanation || mistake.correction) && (
               <div className="rounded-2xl border border-primary/15 bg-primary-subtle/40 p-4 text-sm leading-6 text-muted-foreground">
                 <p className="font-bold text-foreground">Explanation</p>
-                <p className="mt-1">{mistake.explanation ?? mistake.correction}</p>
+                <p className="mt-1">
+                  {mistake.explanation ?? mistake.correction}
+                </p>
                 {mistake.explanation && mistake.correction ? (
-                  <p className="mt-2 text-foreground">Next correction: {mistake.correction}</p>
+                  <p className="mt-2 text-foreground">
+                    Next correction: {mistake.correction}
+                  </p>
                 ) : null}
               </div>
             )}
@@ -322,13 +348,18 @@ function AnswerPanel({
     >
       <p className="flex items-center gap-2 text-sm font-bold text-foreground">
         {tone === "wrong" ? (
-          <AlertCircle className="h-4 w-4 text-destructive" aria-hidden="true" />
+          <AlertCircle
+            className="h-4 w-4 text-destructive"
+            aria-hidden="true"
+          />
         ) : (
           <CheckCircle2 className="h-4 w-4 text-success" aria-hidden="true" />
         )}
         {label}
       </p>
-      <p className="mt-2 whitespace-pre-line text-sm leading-6 text-muted-foreground">{value}</p>
+      <p className="mt-2 whitespace-pre-line text-sm leading-6 text-muted-foreground">
+        {value}
+      </p>
     </div>
   );
 }
@@ -345,7 +376,7 @@ function Metric({ label, value }: { label: string; value: number }) {
 function pill(active: boolean) {
   return `min-h-10 shrink-0 rounded-full border px-4 text-xs font-semibold ${
     active
-      ? "border-transparent bg-foreground text-background hover:bg-foreground hover:text-background"
+      ? "border-primary/20 bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary"
       : "border-border bg-card text-muted-foreground hover:text-foreground"
   }`;
 }

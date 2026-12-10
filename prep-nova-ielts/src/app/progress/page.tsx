@@ -179,7 +179,7 @@ export default async function ProgressPage({
           <section className="grid gap-5 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
             <article className="glass-panel rounded-3xl border p-5 sm:p-6">
               <div className="flex items-center gap-3">
-                <span className="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-primary to-[#6366f1] text-white shadow-[0_8px_18px_rgba(49,87,225,0.28)]">
+                <span className="grid h-11 w-11 place-items-center rounded-2xl bg-primary/10 text-primary">
                   <PrepNovaIcon name="results" className="h-5 w-5" />
                 </span>
                 <div>
@@ -248,8 +248,14 @@ export default async function ProgressPage({
                           {row.label}
                         </span>
                       </div>
-                      <span className="text-lg font-bold tabular-nums text-primary">
-                        {formatBand(row.value)}
+                      <span
+                        className={
+                          row.value == null
+                            ? "rounded-full bg-muted px-2.5 py-1 text-xs font-semibold text-muted-foreground"
+                            : "text-lg font-bold tabular-nums text-primary"
+                        }
+                      >
+                        {row.value == null ? "No score" : formatBand(row.value)}
                       </span>
                     </div>
                     <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
@@ -335,23 +341,27 @@ export default async function ProgressPage({
             className="flex gap-1 overflow-x-auto"
             aria-label="Result history skill"
           >
-            {tabs.map((item) => (
-              <Link
-                key={item}
-                prefetch={false}
-                href={
-                  item === "overview" ? "/progress" : `/progress?skill=${item}`
-                }
-                aria-current={tab === item ? "page" : undefined}
-                className={`inline-flex min-h-10 shrink-0 items-center rounded-full border px-4 text-xs font-bold capitalize transition ${
-                  tab === item
-                    ? "border-transparent bg-foreground text-background"
-                    : "border-border bg-card text-muted-foreground hover:border-primary/30 hover:text-foreground"
-                }`}
-              >
-                {item}
-              </Link>
-            ))}
+            {tabs
+              .filter((item) => SPEAKING_ENABLED || item !== "speaking")
+              .map((item) => (
+                <Link
+                  key={item}
+                  prefetch={false}
+                  href={
+                    item === "overview"
+                      ? "/progress"
+                      : `/progress?skill=${item}`
+                  }
+                  aria-current={tab === item ? "page" : undefined}
+                  className={`inline-flex min-h-10 shrink-0 items-center rounded-full border px-4 text-xs font-bold capitalize transition ${
+                    tab === item
+                      ? "border-primary/20 bg-primary/10 text-primary"
+                      : "border-border bg-card text-muted-foreground hover:border-primary/30 hover:text-foreground"
+                  }`}
+                >
+                  {item}
+                </Link>
+              ))}
           </nav>
         </div>
         {attempts.length ? (
@@ -668,7 +678,9 @@ function buildSkillRows(result: Result): BreakdownRow[] {
     { group: "Skill", label: "Reading", value: result.readingScore },
     { group: "Skill", label: "Writing", value: result.writingScore },
     { group: "Skill", label: "Speaking", value: result.speakingScore },
-  ];
+  ].filter(
+    (row) => SPEAKING_ENABLED || row.label !== "Speaking" || row.value != null,
+  );
 }
 
 function formatStatus(value: string) {

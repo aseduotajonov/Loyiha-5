@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { SPEAKING_ENABLED } from "@/constants/speaking";
 import { PrepNovaIcon } from "@/components/prepnova/prepnova-assets";
 import type {
   DashboardTrendSeries,
@@ -425,29 +426,36 @@ function CompactBandChart({
               setFilter("all");
               setActiveId(null);
             }}
-            className={`min-h-9 rounded-lg px-3 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${filter === "all" ? "bg-white text-primary shadow-sm" : "text-muted-foreground"}`}
+            className={`min-h-9 rounded-lg px-3 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${filter === "all" ? "bg-card text-primary shadow-sm" : "text-muted-foreground"}`}
           >
             All skills
           </button>
-          {series.map((item) => (
-            <button
-              key={item.skill}
-              type="button"
-              aria-pressed={filter === item.skill}
-              onClick={() => {
-                setFilter(item.skill);
-                setActiveId(null);
-              }}
-              className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${filter === item.skill ? "bg-white text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
-            >
-              <span
-                className="h-2 w-2 rounded-full"
-                style={{ backgroundColor: compactColors[item.skill] }}
-                aria-hidden="true"
-              />
-              {item.label}
-            </button>
-          ))}
+          {series
+            .filter(
+              (item) =>
+                SPEAKING_ENABLED ||
+                item.skill !== "speaking" ||
+                item.points.length > 0,
+            )
+            .map((item) => (
+              <button
+                key={item.skill}
+                type="button"
+                aria-pressed={filter === item.skill}
+                onClick={() => {
+                  setFilter(item.skill);
+                  setActiveId(null);
+                }}
+                className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${filter === item.skill ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+              >
+                <span
+                  className="h-2 w-2 rounded-full"
+                  style={{ backgroundColor: compactColors[item.skill] }}
+                  aria-hidden="true"
+                />
+                {item.label}
+              </button>
+            ))}
         </div>
       </div>
 

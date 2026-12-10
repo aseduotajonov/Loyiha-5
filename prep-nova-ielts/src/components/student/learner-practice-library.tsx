@@ -11,7 +11,10 @@ import {
   PrepNovaStateIllustration,
   type PrepNovaSkillIconName,
 } from "@/components/prepnova/prepnova-assets";
-import { EntitlementBadge, StatusBadge } from "@/components/student/learner-badges";
+import {
+  EntitlementBadge,
+  StatusBadge,
+} from "@/components/student/learner-badges";
 import type {
   LearnerLibraryData,
   LearnerLibraryDifficulty,
@@ -150,8 +153,7 @@ export function LibrarySummaryCards({
           </h2>
           <div className="mt-4 flex flex-wrap gap-2 text-xs text-white/70">
             <span className="rounded-full bg-white/10 px-3 py-1.5">
-              <strong className="text-white">{items.length}</strong>{" "}
-              available
+              <strong className="text-white">{items.length}</strong> available
             </span>
             <span className="rounded-full bg-white/10 px-3 py-1.5">
               <strong className="text-white">{completed}</strong> completed
@@ -477,7 +479,7 @@ export function LearnerPracticeLibrary({
                 className={cn(
                   "min-h-10 shrink-0 rounded-full border px-4 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   active
-                    ? "border-transparent bg-foreground text-background"
+                    ? "border-primary/20 bg-primary/10 text-primary"
                     : "border-border bg-card text-muted-foreground hover:border-primary/30 hover:text-foreground",
                 )}
               >
