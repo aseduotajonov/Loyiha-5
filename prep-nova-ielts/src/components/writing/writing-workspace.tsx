@@ -163,6 +163,9 @@ export function WritingWorkspace({
   const pendingSavesRef = useRef(new Map<string, SaveSnapshot>());
   const activeSavePromiseRef = useRef<Promise<boolean> | null>(null);
   const autosaveTimerRef = useRef<number | null>(null);
+  // Set while a response is being submitted: a draft save landing after the
+  // server has scored the response would open a new, duplicate draft.
+  const submittingRef = useRef(false);
 
   const getCurrentSnapshot = useCallback(
     (): SaveSnapshot => ({
@@ -389,7 +392,7 @@ export function WritingWorkspace({
   useEffect(() => {
     if (!selectedTask) return;
     const interval = window.setInterval(() => {
-      if (!contentRef.current.trim()) return;
+      if (submittingRef.current || !contentRef.current.trim()) return;
       queueSnapshot(getCurrentSnapshot());
       void drainSaveQueue();
     }, 30_000);
@@ -419,7 +422,7 @@ export function WritingWorkspace({
     }
 
     function handleVisibilityChange() {
-      if (document.visibilityState !== "hidden") return;
+      if (document.visibilityState !== "hidden" || submittingRef.current) return;
       if (dirtyTaskIdsRef.current.has(currentTaskIdRef.current)) {
         queueSnapshot(getCurrentSnapshot());
         void drainSaveQueue();
@@ -470,6 +473,7 @@ export function WritingWorkspace({
   );
 
   function scheduleAutosave(snapshot: SaveSnapshot) {
+    if (submittingRef.current) return;
     queueSnapshot(snapshot);
     if (autosaveTimerRef.current !== null)
       window.clearTimeout(autosaveTimerRef.current);
@@ -572,6 +576,8 @@ export function WritingWorkspace({
       return;
     }
 
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     startTransition(async () => {
       setMessage({
         tone: "info",
@@ -584,6 +590,7 @@ export function WritingWorkspace({
       queueSnapshot(getCurrentSnapshot());
       const saved = await drainSaveQueue();
       if (!saved) {
+        submittingRef.current = false;
         setMessage({
           tone: "error",
           text: navigator.onLine
@@ -615,6 +622,7 @@ export function WritingWorkspace({
         } | null;
 
         if (!response.ok || !body?.resultUrl) {
+          submittingRef.current = false;
           setMessage({
             tone: "error",
             text: body?.error ?? "Unable to submit this response.",
@@ -631,6 +639,7 @@ export function WritingWorkspace({
         }
         router.push(body.resultUrl);
       } catch {
+        submittingRef.current = false;
         setMessage({
           tone: "error",
           text: "Submission was interrupted. Your draft is saved; retry when your connection is stable.",
@@ -1197,12 +1206,12 @@ function WritingImageZoomDialog({
       aria-label="Enlarged writing task visual"
       onMouseDown={(event) => event.target === event.currentTarget && onClose()}
     >
-      <div className="relative grid max-h-[92svh] w-full max-w-6xl place-items-center overflow-auto rounded-2xl bg-white p-4 shadow-2xl sm:p-6">
+      <div className="relative grid max-h-[92svh] w-full max-w-6xl place-items-center overflow-auto rounded-2xl bg-surface p-4 shadow-2xl sm:p-6">
         <button
           ref={closeRef}
           type="button"
           onClick={onClose}
-          className="absolute right-3 top-3 z-10 grid h-11 w-11 place-items-center rounded-xl border border-border bg-white text-foreground shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="absolute right-3 top-3 z-10 grid h-11 w-11 place-items-center rounded-xl border border-border bg-surface text-foreground shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           aria-label="Close enlarged task visual"
         >
           <PrepNovaIcon name="close" className="h-5 w-5" />
@@ -1376,7 +1385,7 @@ function ConfirmWritingDialog({
         aria-modal="true"
         aria-labelledby={`${dialogId}-title`}
         aria-describedby={`${dialogId}-description`}
-        className="safe-bottom w-full max-w-lg rounded-t-2xl border border-border bg-white p-5 shadow-[0_24px_64px_rgba(16,24,40,0.24)] sm:rounded-2xl sm:p-6"
+        className="safe-bottom w-full max-w-lg rounded-t-2xl border border-border bg-surface p-5 shadow-[0_24px_64px_rgba(16,24,40,0.24)] sm:rounded-2xl sm:p-6"
       >
         <h2
           id={`${dialogId}-title`}

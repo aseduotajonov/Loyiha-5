@@ -83,6 +83,8 @@ export function FullMockWritingRunner({
   const dirtyRef = useRef(new Set<string>());
   const savingRef = useRef<Promise<boolean> | null>(null);
   const autosaveTimerRef = useRef<number | null>(null);
+  // While responses are being marked, a draft save would open a duplicate draft.
+  const submittingRef = useRef(false);
 
   const secondsRemaining = Math.max(0, timeLimitSec - elapsed);
   const timeUp = secondsRemaining <= 0;
@@ -151,6 +153,7 @@ export function FullMockWritingRunner({
   // Keep the clock on the server every 30 seconds, even without typing.
   useEffect(() => {
     const interval = window.setInterval(() => {
+      if (submittingRef.current) return;
       for (const task of tasks) {
         if (!submitted[task.id] && contentsRef.current[task.id]?.trim()) {
           dirtyRef.current.add(task.id);
@@ -163,7 +166,9 @@ export function FullMockWritingRunner({
 
   useEffect(() => {
     function handleHidden() {
-      if (document.visibilityState === "hidden") void flushSaves();
+      if (document.visibilityState === "hidden" && !submittingRef.current) {
+        void flushSaves();
+      }
     }
     document.addEventListener("visibilitychange", handleHidden);
     return () => {
@@ -206,10 +211,14 @@ export function FullMockWritingRunner({
       return;
     }
 
+    if (submittingRef.current) return;
     startTransition(async () => {
       setMessage({ tone: "info", text: "Saving both responses..." });
       for (const task of pendingTasks) dirtyRef.current.add(task.id);
-      if (!(await flushSaves())) {
+      const saved = await flushSaves();
+      // From here on no autosave may run until marking has finished.
+      submittingRef.current = saved;
+      if (!saved) {
         setMessage({
           tone: "error",
           text: "Your responses could not be saved. Check your connection and submit again.",
@@ -245,6 +254,7 @@ export function FullMockWritingRunner({
       );
 
       const failed = results.filter((result) => !result.ok);
+      submittingRef.current = false;
       setSubmitted((current) => {
         const next = { ...current };
         for (const result of results) if (result.ok) next[result.task.id] = true;
@@ -551,12 +561,12 @@ export function FullMockWritingRunner({
             event.target === event.currentTarget && setImageZoom(null)
           }
         >
-          <div className="relative grid max-h-[92svh] w-full max-w-6xl place-items-center overflow-auto rounded-2xl bg-white p-4 sm:p-6">
+          <div className="relative grid max-h-[92svh] w-full max-w-6xl place-items-center overflow-auto rounded-2xl bg-surface p-4 sm:p-6">
             <button
               type="button"
               autoFocus
               onClick={() => setImageZoom(null)}
-              className="absolute right-3 top-3 grid h-11 w-11 place-items-center rounded-xl border border-border bg-white text-foreground"
+              className="absolute right-3 top-3 grid h-11 w-11 place-items-center rounded-xl border border-border bg-surface text-foreground"
               aria-label="Close enlarged task visual"
             >
               <PrepNovaIcon name="close" className="h-5 w-5" />
@@ -630,7 +640,7 @@ function SimpleDialog({
         role="alertdialog"
         aria-modal="true"
         aria-label={title}
-        className="safe-bottom w-full max-w-lg rounded-t-2xl border border-border bg-white p-5 shadow-[0_24px_64px_rgba(16,24,40,0.24)] sm:rounded-2xl sm:p-6"
+        className="safe-bottom w-full max-w-lg rounded-t-2xl border border-border bg-surface p-5 shadow-[0_24px_64px_rgba(16,24,40,0.24)] sm:rounded-2xl sm:p-6"
       >
         <h2 className="text-xl font-semibold text-foreground">{title}</h2>
         <p className="mt-2 text-sm leading-6 text-muted-foreground">
