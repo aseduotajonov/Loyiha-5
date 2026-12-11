@@ -51,6 +51,16 @@ export async function sendAccountVerification(user: {
       verifyUrl,
     });
   } catch (error) {
+    // Local dev: Resend's test sender only delivers to the account owner, so keep
+    // the token and print the link instead of leaving the account stuck.
+    if (process.env.NODE_ENV !== "production") {
+      console.warn(
+        `[dev] Verification email not delivered (${
+          error instanceof Error ? error.message.slice(0, 120) : "unknown"
+        }). Open this link to confirm ${user.email}:\n${verifyUrl}`,
+      );
+      return;
+    }
     await prisma.verificationToken.deleteMany({ where: { identifier } });
     throw error;
   }

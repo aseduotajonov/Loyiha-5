@@ -23,7 +23,9 @@ import {
   getMockAttemptResultRoute,
   getWritingTaskRoute,
 } from "@/lib/dashboard-routes";
+import { estimateListeningBand } from "@/lib/listening";
 import { prisma } from "@/lib/prisma";
+import { estimateReadingBand } from "@/lib/reading";
 import { normalizeSpeakingEvaluation } from "@/lib/speaking";
 import { getSubscriptionAccess } from "@/lib/subscription";
 import { normalizeWritingEvaluation } from "@/lib/writing-evaluation";
@@ -435,11 +437,15 @@ function buildRawTrendPoints(
 
     for (const skill of [SkillType.LISTENING, SkillType.READING] as const) {
       if (!skills.has(skill)) continue;
-      const band =
+      const storedBand =
         skill === SkillType.LISTENING
           ? attempt.result.listeningScore
           : attempt.result.readingScore;
+      // A single passage or part is stored without a band; estimate one for
+      // the dashboard by scaling its accuracy to the 40-question test.
+      const band = storedBand ?? estimatePartialBand(attempt, skill);
       if (band == null) continue;
+      const estimated = storedBand == null;
       const key = skillKeys[skill];
       points.push({
         id: `${key}-${attempt.id}`,
@@ -448,9 +454,11 @@ function buildRawTrendPoints(
         band,
         title: attempt.test.title,
         skill: key,
-        assessmentType: `${skillLabels[skill]} · ${testTypeLabel(attempt.test.type)}`,
+        assessmentType: estimated
+          ? `${skillLabels[skill]} · ${skill === SkillType.READING ? "Passage" : "Part"} estimate`
+          : `${skillLabels[skill]} · ${testTypeLabel(attempt.test.type)}`,
         evaluationMethod: "objective_conversion",
-        confidence: "high",
+        confidence: estimated ? "low" : "high",
         comparisonKey: `${key}:${attempt.test.type}`,
         rawScore: skills.size === 1 ? attempt.result.totalScore : null,
         actionRoute: attemptResultRoute(attempt),
@@ -985,7 +993,7 @@ function buildRecommendation(input: {
       "Not enough comparable evidence is available for a personalized recommendation.",
     expectedOutcome:
       "Create a baseline across skills and see where to focus first.",
-    estimatedMinutes: 25,
+    estimatedMinutes: 50,
     targetRoute: "/tests/diagnostic",
     progressPercent: null,
     actionLabel: "Take the diagnostic",
@@ -1205,6 +1213,20 @@ function methodStatus(
   if (method === "objective_conversion") return "converted";
   if (method === "human") return "human_reviewed";
   return "ai_estimated";
+}
+
+function estimatePartialBand(
+  attempt: DashboardAttemptRow,
+  skill: typeof SkillType.LISTENING | typeof SkillType.READING,
+) {
+  const raw = attempt.result?.totalScore;
+  if (raw == null || attempt.test.sections.length !== 1) return null;
+  const total = attempt.test.sections[0]._count.questions;
+  if (total <= 0 || total >= 40) return null;
+  const scaled = Math.round((Math.min(raw, total) / total) * 40);
+  return skill === SkillType.LISTENING
+    ? estimateListeningBand(scaled)
+    : estimateReadingBand(scaled);
 }
 
 function methodLabel(method: DashboardEvaluationMethod) {

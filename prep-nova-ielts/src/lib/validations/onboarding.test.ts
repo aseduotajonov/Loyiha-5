@@ -49,3 +49,12 @@ test("rejects impossible calendar dates before database conversion", () => {
 
   assert.equal(result.success, false);
 });
+
+test("rejects exam dates in the past and accepts upcoming ones", () => {
+  const past = onboardingSchema.safeParse({ targetBand: 7, examDate: "2012-02-05" });
+  assert.equal(past.success, false);
+
+  const soon = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const upcoming = onboardingSchema.safeParse({ targetBand: 7, examDate: soon });
+  assert.equal(upcoming.success, true);
+});

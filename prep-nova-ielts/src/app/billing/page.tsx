@@ -23,7 +23,7 @@ import {
   isRecurringBillingInterval,
 } from "@/constants/billing";
 import { formatDate } from "@/lib/format";
-import { getMiniDiagnosticUsage } from "@/lib/mock-tests";
+import { getDiagnosticUsage } from "@/lib/diagnostic-plan";
 import {
   getPublicSiteConfiguration,
   isPaidCheckoutAvailable,
@@ -65,7 +65,7 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
     getBillingOverview(session.user.id, query.session_id),
     getStudentProfile(session.user.id),
     getPracticeUsage(session.user.id),
-    getMiniDiagnosticUsage(session.user.id),
+    getDiagnosticUsage(session.user.id),
     getWritingAiUsage(session.user.id),
     getSpeakingAiUsage(session.user.id),
   ]);

@@ -135,7 +135,7 @@ export async function createFullMockPlan(
   return { createdAt: Date.now(), steps };
 }
 
-async function testCandidates(
+export async function testCandidates(
   userId: string,
   skill: "LISTENING" | "READING",
   tag: string,
@@ -200,7 +200,7 @@ async function testCandidates(
   });
 }
 
-async function writingCandidates(
+export async function writingCandidates(
   userId: string,
   taskType: WritingTaskType,
 ): Promise<Candidate[]> {
@@ -336,10 +336,11 @@ export type FullMockStepState = {
 
 /**
  * What the learner sees: Listening and Reading each run as one exam (all parts
- * together), Writing as its two tasks.
+ * together), and so does Writing (both tasks on one 60-minute clock). A plan
+ * with a single Writing task (the diagnostic) keeps that task as its own stage.
  */
 export type FullMockStage = {
-  key: "LISTENING" | "READING" | "W1" | "W2";
+  key: "LISTENING" | "READING" | "WRITING" | "W1" | "W2";
   skill: "LISTENING" | "READING" | "WRITING";
   label: string;
   title: string;
@@ -529,7 +530,7 @@ export async function getFullMockProgress(
         )
       : null;
 
-  const stages = buildStages(steps, { listening, reading });
+  const stages = buildStages(steps, { listening, reading, writing });
 
   return {
     plan,
@@ -545,7 +546,11 @@ export async function getFullMockProgress(
 
 function buildStages(
   steps: FullMockStepState[],
-  bands: { listening: number | null; reading: number | null },
+  bands: {
+    listening: number | null;
+    reading: number | null;
+    writing: number | null;
+  },
 ): FullMockStage[] {
   const stages: FullMockStage[] = [];
   for (const skill of ["LISTENING", "READING"] as const) {
@@ -579,7 +584,34 @@ function buildStages(
       ),
     });
   }
-  for (const step of steps.filter((item) => item.skill === "WRITING")) {
+  const writingSteps = steps.filter((item) => item.skill === "WRITING");
+  if (writingSteps.length > 1) {
+    const done = writingSteps.every((step) => step.status === "done");
+    const begun = writingSteps.some((step) => step.status !== "not-started");
+    stages.push({
+      key: "WRITING",
+      skill: "WRITING",
+      label: "Writing",
+      title: "Task 1 + Task 2 · 60 minutes in one test",
+      href: "/full-mock/writing",
+      status: done ? "done" : begun ? "in-progress" : "not-started",
+      correct: null,
+      total: null,
+      band: done ? bands.writing : null,
+      reviews: writingSteps.flatMap((step) =>
+        step.resultHref
+          ? [
+              {
+                label: step.key === "W1" ? "Task 1" : "Task 2",
+                href: step.resultHref,
+              },
+            ]
+          : [],
+      ),
+    });
+    return stages;
+  }
+  for (const step of writingSteps) {
     stages.push({
       key: step.key === "W1" ? "W1" : "W2",
       skill: "WRITING",
@@ -598,7 +630,7 @@ function buildStages(
   return stages;
 }
 
-function roundToHalf(value: number) {
+export function roundToHalf(value: number) {
   return Math.round(value * 2) / 2;
 }
 

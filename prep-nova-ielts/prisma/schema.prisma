@@ -36,6 +36,7 @@ model User {
   notifications       Notification[]
   couponRedemptions   CouponRedemption[]
   fullMockRuns        FullMockRun[]
+  diagnosticRuns      DiagnosticRun[]
   createdAt           DateTime             @default(now())
   updatedAt           DateTime             @updatedAt
 }
@@ -509,6 +510,28 @@ model AIEvaluation {
   user                 User                @relation(fields: [userId], references: [id], onDelete: Cascade)
   writingSubmission    WritingSubmission?  @relation(fields: [writingSubmissionId], references: [id], onDelete: Cascade)
   speakingSubmission   SpeakingSubmission? @relation(fields: [speakingSubmissionId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+/// A short placement diagnostic: one Listening part, one Reading passage and
+/// Writing Task 1, picked from the published bank like a full mock.
+model DiagnosticRun {
+  id            String    @id @default(cuid())
+  userId        String
+  /// The picked steps ({ key, id }[]), in full mock slot keys.
+  steps         Json
+  /// Only work done after this moment counts towards the run.
+  startedAt     DateTime  @default(now())
+  /// Result snapshot, written once every section is finished and scored.
+  listeningBand Float?
+  readingBand   Float?
+  writingBand   Float?
+  overallBand   Float?
+  completedAt   DateTime?
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
 
   @@index([userId, createdAt])
 }

@@ -135,31 +135,6 @@ export async function getRecentFullMockAttempts(userId: string, take = 6) {
   });
 }
 
-export async function getPublishedDiagnostics(userId: string) {
-  const usage = await getMiniDiagnosticUsage(userId);
-  const tests = await prisma.test.findMany({
-    where: {
-      type: TestType.DIAGNOSTIC,
-      status: ContentStatus.PUBLISHED,
-      sections: {
-        none: { questions: { some: { questionType: { in: unsupportedRichMediaTypes } } } },
-      },
-    },
-    include: {
-      attempts: {
-        where: { userId, result: { isNot: null } },
-        include: { result: true },
-        orderBy: { completedAt: "desc" },
-        take: 1,
-      },
-      sections: { select: { skill: true, durationMinutes: true } },
-    },
-    orderBy: { createdAt: "asc" },
-  });
-
-  return { usage, tests };
-}
-
 export async function getMiniDiagnosticUsage(userId: string) {
   const access = await getSubscriptionAccess(userId);
   const used = await prisma.attempt.count({

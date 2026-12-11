@@ -12,7 +12,7 @@ type CtaBandProps = {
 /** Closing call to action shared by the public pages. */
 export function CtaBand({
   title = "Ready to find your starting band?",
-  description = "Take the free diagnostic and get a clear next step in about 25 minutes.",
+  description = "Take the free diagnostic and get a clear next step in under an hour.",
   href = "/tests/diagnostic",
   label = "Start free diagnostic",
 }: CtaBandProps) {

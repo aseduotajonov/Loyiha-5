@@ -21,6 +21,15 @@ export function OnboardingForm({ callbackUrl }: OnboardingFormProps) {
   const { update: updateSession } = useSession();
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  // Exam dates must be upcoming: today (local) up to five years ahead.
+  const [{ minExamDate, maxExamDate }] = useState(() => {
+    const toLocalIso = (date: Date) =>
+      `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+    const today = new Date();
+    const max = new Date(today);
+    max.setFullYear(today.getFullYear() + 5);
+    return { minExamDate: toLocalIso(today), maxExamDate: toLocalIso(max) };
+  });
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -41,8 +50,14 @@ export function OnboardingForm({ callbackUrl }: OnboardingFormProps) {
       });
 
       if (!response.ok) {
-        const payload = (await response.json().catch(() => null)) as { error?: string } | null;
-        setError(payload?.error ?? "Unable to save your setup.");
+        const payload = (await response.json().catch(() => null)) as {
+          error?: string;
+          issues?: Record<string, string[] | undefined>;
+        } | null;
+        const firstIssue = payload?.issues
+          ? Object.values(payload.issues).find((messages) => messages?.length)?.[0]
+          : undefined;
+        setError(firstIssue ?? payload?.error ?? "Unable to save your setup.");
         return;
       }
 
@@ -89,7 +104,7 @@ export function OnboardingForm({ callbackUrl }: OnboardingFormProps) {
         <span>
           Exam date <span className="font-normal text-muted-foreground">(optional)</span>
         </span>
-        <Input name="examDate" type="date" />
+        <Input name="examDate" type="date" min={minExamDate} max={maxExamDate} />
       </label>
 
       {error ? (

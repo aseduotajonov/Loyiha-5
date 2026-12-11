@@ -25,7 +25,7 @@ export const metadata: Metadata = { title: "Full mock" };
 
 export const dynamic = "force-dynamic";
 
-// Listening 4 × 10 min, Reading 3 × 20 min, Writing 20 + 40 min.
+// Listening 4 × 10 min, Reading 3 × 20 min, Writing 60 min for both tasks.
 const MOCK_MINUTES = 160;
 
 const ctaClass =
@@ -254,9 +254,9 @@ function ActiveMock({
 function BandSummary({ progress }: { progress: FullMockProgress }) {
   const { bands, raw } = progress;
   const task1 =
-    progress.stages.find((stage) => stage.key === "W1")?.band ?? null;
+    progress.steps.find((step) => step.key === "W1")?.band ?? null;
   const task2 =
-    progress.stages.find((stage) => stage.key === "W2")?.band ?? null;
+    progress.steps.find((step) => step.key === "W2")?.band ?? null;
   if (
     bands.listening == null &&
     bands.reading == null &&

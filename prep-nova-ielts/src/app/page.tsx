@@ -71,7 +71,7 @@ const steps = [
   {
     number: "01",
     title: "Find your band",
-    text: "A free 25-minute diagnostic sets your starting point.",
+    text: "A free 50-minute diagnostic sets your starting point.",
   },
   {
     number: "02",
@@ -114,7 +114,7 @@ function Hero() {
             <span className="grid h-6 w-6 place-items-center rounded-full bg-primary text-white">
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
             </span>
-            Free diagnostic · 25 min
+            Free diagnostic · 50 min
           </p>
 
           <h1 className="pn-hero-enter pn-hero-enter--two mt-6 text-[clamp(2.7rem,12vw,3.6rem)] font-bold leading-[0.98] tracking-[-0.055em] text-foreground md:text-[4.25rem] xl:text-[4.9rem]">

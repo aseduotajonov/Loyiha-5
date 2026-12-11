@@ -775,9 +775,11 @@ export function ListeningTestRunner({
               style={{ zoom: textSize / 16 }}
               aria-description="Select text and right-click to highlight it or add a note."
             >
-              <h2 className="px-3 pb-1 pt-1 text-base font-bold">
-                Questions {partFirstNumber}–{partLastNumber}
-              </h2>
+              {currentPartGroups.length ? null : (
+                <h2 className="px-3 pb-1 pt-1 text-base font-bold">
+                  Questions {partFirstNumber}–{partLastNumber}
+                </h2>
+              )}
               {currentQuestion.instructions.trim() &&
               !currentPartGroups.length ? (
                 <div className="mx-3 mt-1 px-1 text-sm italic leading-6">
@@ -792,7 +794,7 @@ export function ListeningTestRunner({
                   Part {currentQuestion.partOrder} answer controls
                 </legend>
                 {currentPartGroups.length ? (
-                  <div className="space-y-4 p-3">
+                  <div className="space-y-6 p-3">
                     {currentPartGroups.map((group) => (
                       <GroupRenderer
                         key={group.id}

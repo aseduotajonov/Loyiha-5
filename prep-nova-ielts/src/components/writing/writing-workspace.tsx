@@ -121,8 +121,11 @@ export function WritingWorkspace({
   const [message, setMessage] = useState<WorkspaceMessage | null>(null);
   const [isPending, startTransition] = useTransition();
   const workspaceRef = useRef<HTMLElement>(null);
-  const fromMock = searchParams.get("from") === "mock";
-  const exitHref = fromMock ? "/full-mock" : "/writing";
+  const from = searchParams.get("from");
+  // Inside a full mock or the diagnostic only the picked task is shown.
+  const fromMock = from === "mock" || from === "diagnostic";
+  const exitHref =
+    from === "mock" ? "/full-mock" : from === "diagnostic" ? "/tests/diagnostic" : "/writing";
 
   const selectedTask =
     tasks.find((task) => task.id === selectedTaskId) ?? tasks[0] ?? null;

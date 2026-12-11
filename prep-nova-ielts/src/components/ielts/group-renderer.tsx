@@ -246,9 +246,9 @@ export function GroupRenderer({
               {q.number}
             </strong>
           ) : (
-            <span className="text-xs">
-              {waiting ? "Place here" : "Drop answer here"}
-            </span>
+            <strong className="block text-center text-[color:var(--cd-ink)]">
+              {waiting ? "Place here" : q.number}
+            </strong>
           )}
         </button>
         {value ? (
@@ -954,9 +954,18 @@ export function cleanInstructions(raw: string, hasChoiceTable: boolean) {
     }
     if (line) lines.push(line);
   }
+  // A PDF line break can split the answer-sheet sentence, so strip it again once lines are re-joined.
   let text = lines
     .join("\n")
     .replace(/([^.:?!\n])\n(?=[a-z(])/g, "$1 ")
+    .replace(
+      /\s*Write (?:your|the) (?:answers?|(?:correct )?letters?|numbers?) in box(?:es)?[^.]*?on your answer sheet\.?/gi,
+      "",
+    )
+    .replace(
+      /,?\s*in box(?:es)?\s+\d+(?:\s*[–—-]\s*\d+)?\s+on\s+your\s+answer\s+sheet/gi,
+      "",
+    )
     .trim();
   if (hasChoiceTable) {
     // The TRUE / FALSE / NOT GIVEN meanings are shown once, as a table, below.

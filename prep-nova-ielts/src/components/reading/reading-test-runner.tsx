@@ -592,14 +592,6 @@ export function ReadingTestRunner({
     () =>
       currentPassage && currentPassageQuestions.length ? (
         <>
-          <h3 className="px-3 pb-1 pt-2 text-base font-bold">
-            Questions{" "}
-            {getQuestionNumber(questions, currentPassageQuestions[0].id)}–
-            {getQuestionNumber(
-              questions,
-              currentPassageQuestions[currentPassageQuestions.length - 1].id,
-            )}
-          </h3>
           {currentPassage.instructions.trim() &&
           !currentPassage.groups?.length ? (
             <div className="mx-3 mt-2 px-1 text-sm italic leading-6">
@@ -611,7 +603,7 @@ export function ReadingTestRunner({
               Passage {currentPassage.order} answer controls
             </legend>
             {currentPassage.groups?.length ? (
-              <div className="space-y-4 p-3">
+              <div className="space-y-6 p-3">
                 {currentPassage.groups!.map((group) => (
                   <GroupRenderer
                     key={group.id}
