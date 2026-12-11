@@ -60,7 +60,7 @@ export function DifficultyBadge({
   return (
     <Badge
       variant="neutral"
-      className={cn("border-border/70 bg-white/55 text-muted-foreground", className)}
+      className={cn("border-border/70 bg-surface/55 text-muted-foreground", className)}
       {...props}
     >
       {difficulty}

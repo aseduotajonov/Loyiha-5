@@ -117,7 +117,7 @@ export function MistakeNotebook({
             {nextMistake?.retryUrl ? (
               <Link
                 href={nextMistake.retryUrl}
-                className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-5 text-sm font-bold text-[#0d1530] transition hover:bg-[#eef2ff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 dark:bg-white dark:text-[#0d1530]"
+                className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-xl bg-surface px-5 text-sm font-bold text-foreground transition hover:bg-[#eef2ff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 dark:bg-white dark:text-[#0d1530]"
               >
                 <RotateCcw className="h-4 w-4" aria-hidden="true" />
                 Retry now

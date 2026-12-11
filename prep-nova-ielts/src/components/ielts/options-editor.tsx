@@ -14,7 +14,7 @@ export function OptionsEditor({
     <label className="block">
       {label}
       <textarea
-        className="w-full rounded-md border border-input bg-white px-3 py-2 text-sm"
+        className="w-full rounded-md border border-input bg-surface px-3 py-2 text-sm"
         value={text ?? value.map((o) => `${o.label} | ${o.text}`).join("\n")}
         onChange={(e) => setText(e.target.value)}
         onBlur={() => {

@@ -118,7 +118,7 @@ export function LibrarySummaryCards({
         className={`pn-learner-hero ${visual.tone} grid gap-5 rounded-[28px] p-6 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-center sm:p-8`}
         aria-label={`${skill} next action and summary`}
       >
-        <span className="flex h-[72px] w-[72px] items-center justify-center rounded-3xl bg-white">
+        <span className="flex h-[72px] w-[72px] items-center justify-center rounded-3xl bg-surface">
           <PrepNovaSkillIcon
             name={visual.skillIcon}
             className="h-14 w-14"
@@ -153,7 +153,7 @@ export function LibrarySummaryCards({
           <Link
             href={nextItem.href}
             prefetch={false}
-            className="relative z-10 inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-white px-5 text-sm font-bold text-[#0d1530] transition hover:bg-[#eef2ff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 dark:bg-white dark:text-[#0d1530]"
+            className="relative z-10 inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-surface px-5 text-sm font-bold text-foreground transition hover:bg-[#eef2ff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 dark:bg-white dark:text-[#0d1530]"
           >
             {nextItem.actionLabel}
             <PrepNovaIcon name="arrow-right" className="h-4 w-4" />

@@ -84,6 +84,19 @@ function getAuthContext(title: string): {
     };
   }
 
+  if (title === "Confirm your email") {
+    return {
+      eyebrow: "Almost there",
+      headline: "Confirm your email to start practising.",
+      body: "One click activates your account. Then sign in and take your first test.",
+      items: [
+        { icon: "headphones", label: "Listening and Reading tests with instant scores" },
+        { icon: "writing", label: "Writing feedback by IELTS criteria" },
+        { icon: "results", label: "Progress and a study plan for your goal" },
+      ],
+    };
+  }
+
   if (title === "Forgot password" || title === "Reset password") {
     return {
       eyebrow: "Recover access",

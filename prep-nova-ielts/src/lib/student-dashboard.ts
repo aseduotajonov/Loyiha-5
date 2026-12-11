@@ -20,7 +20,7 @@ const progressAttemptSelect = {
       type: true,
       sections: {
         orderBy: { order: "asc" as const },
-        select: { skill: true },
+        select: { skill: true, _count: { select: { questions: true } } },
       },
     },
   },

@@ -121,7 +121,7 @@ export function ResultSummaryView({
               <p className="text-xs font-semibold uppercase tracking-[0.14em] text-white/55">
                 Estimated band
               </p>
-              <p className="mt-1 bg-gradient-to-r from-white to-[#c7d2fe] bg-clip-text text-6xl font-bold tracking-tight text-transparent">
+              <p className="mt-1 bg-gradient-to-r from-surface to-[#c7d2fe] bg-clip-text text-6xl font-bold tracking-tight text-transparent">
                 {bandValue?.toFixed(1) ?? "—"}
               </p>
               <p className="mt-1 text-sm text-white/65">

@@ -276,7 +276,7 @@ export function HelpCenter({
               </p>
               <a
                 href={`mailto:${supportEmail}`}
-                className="mt-5 flex min-h-11 items-center justify-center gap-2 rounded-xl bg-white px-4 text-sm font-bold text-[#0d1530] transition hover:bg-[#eef2ff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 dark:bg-white dark:text-[#0d1530]"
+                className="mt-5 flex min-h-11 items-center justify-center gap-2 rounded-xl bg-surface px-4 text-sm font-bold text-foreground transition hover:bg-[#eef2ff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 dark:bg-white dark:text-[#0d1530]"
               >
                 <PrepNovaIcon name="mail" className="h-4 w-4" />
                 Email support

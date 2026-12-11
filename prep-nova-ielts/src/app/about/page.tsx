@@ -4,6 +4,7 @@ import { ArrowRight, Compass, Eye, ShieldCheck, Target } from "lucide-react";
 import { CtaBand } from "@/components/marketing/cta-band";
 import { PageHeader } from "@/components/marketing/page-header";
 import { Button } from "@/components/ui/button";
+import { Reveal } from "@/components/motion/reveal";
 
 export const metadata: Metadata = {
   title: "About",
@@ -36,7 +37,7 @@ const principles = [
 
 export default function AboutPage() {
   return (
-    <div className="bg-white dark:bg-background">
+    <div className="bg-surface dark:bg-background">
       <PageHeader
         eyebrow="About PrepNova"
         title="IELTS preparation"
@@ -62,8 +63,8 @@ export default function AboutPage() {
           <div className="grid gap-5 text-[17px] leading-8 text-muted-foreground">
             <p>
               PrepNova IELTS is designed for learners who want a practical path
-              to exam day. It combines skill practice, mock testing,
-              AI-assisted feedback, and study planning in one workspace.
+              to exam day. It combines skill practice, mock testing, AI-assisted
+              feedback, and study planning in one workspace.
             </p>
             <p>
               Administrative tools support publishing and managing practice
@@ -73,11 +74,14 @@ export default function AboutPage() {
           </div>
         </div>
 
-        <div className="mx-auto mt-16 grid max-w-[1200px] gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Reveal
+          variant="group"
+          className="mx-auto mt-16 grid max-w-[1200px] gap-4 sm:grid-cols-2 lg:grid-cols-4"
+        >
           {principles.map((item, index) => (
             <div
               key={item.title}
-              className="group relative overflow-hidden rounded-3xl border border-border bg-[#fbfbfd] p-6 transition duration-200 hover:-translate-y-1 hover:bg-white hover:shadow-[0_20px_44px_rgba(16,24,40,0.08)]"
+              className="group relative overflow-hidden rounded-3xl border border-border bg-surface-sunken p-6 transition duration-200 hover:-translate-y-1 hover:bg-white hover:shadow-[0_20px_44px_rgba(16,24,40,0.08)]"
             >
               <span className="absolute right-5 top-4 text-5xl font-bold tracking-[-0.05em] text-primary/[0.07]">
                 {String(index + 1).padStart(2, "0")}
@@ -93,7 +97,7 @@ export default function AboutPage() {
               </p>
             </div>
           ))}
-        </div>
+        </Reveal>
       </section>
 
       <CtaBand />

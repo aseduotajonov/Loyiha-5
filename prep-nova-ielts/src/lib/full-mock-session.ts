@@ -1,10 +1,13 @@
 import { AttemptStatus, SkillType } from "@prisma/client";
 import { cookies } from "next/headers";
 import {
-  FULL_MOCK_COOKIE,
+  fullMockCookieName,
+  fullMockOverviewHref,
   openFullMockPlan,
   getFullMockProgress,
+  planScope,
   type FullMockPlan,
+  type FullMockScope,
 } from "@/lib/full-mock-plan";
 import type { PublicQuestion } from "@/components/ielts/group-renderer";
 import type { Group } from "@/lib/ielts/model";
@@ -49,9 +52,15 @@ type RunnerQuestion = {
 
 export async function readFullMockPlan(
   userId: string,
+  scope: FullMockScope = "FULL",
 ): Promise<FullMockPlan | null> {
   const store = await cookies();
-  return openFullMockPlan(store.get(FULL_MOCK_COOKIE)?.value, userId);
+  const plan = openFullMockPlan(
+    store.get(fullMockCookieName(scope))?.value,
+    userId,
+  );
+  // A cookie only ever holds its own kind of mock.
+  return plan && planScope(plan.steps) === scope ? plan : null;
 }
 
 /**
@@ -61,7 +70,7 @@ export async function readFullMockPlan(
  */
 export async function fullMockNextHref(userId: string, plan: FullMockPlan) {
   const progress = await getFullMockProgress(userId, plan);
-  return progress.nextStage?.href ?? "/full-mock";
+  return progress.nextStage?.href ?? fullMockOverviewHref(progress.scope);
 }
 
 export function planTestIds(plan: FullMockPlan, skill: FullMockSkill) {

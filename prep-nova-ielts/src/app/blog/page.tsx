@@ -19,7 +19,7 @@ export default async function BlogPage() {
   const articles = await getPublishedArticles();
 
   return (
-    <div className="bg-white dark:bg-background">
+    <div className="bg-surface dark:bg-background">
       <PageHeader
         eyebrow="Blog"
         title="IELTS guides,"

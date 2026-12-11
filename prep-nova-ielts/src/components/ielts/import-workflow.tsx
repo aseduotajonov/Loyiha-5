@@ -50,7 +50,7 @@ export function ImportWorkflow({
       // A failed list refresh must not turn a successfully persisted import into a failed job.
     }
   }
-  async function process(id: string, audioUrl = "") {
+  async function processJob(id: string, audioUrl = "") {
     let body;
     try {
       const response = await fetch(`/api/admin/import-ielts/${id}`);
@@ -208,7 +208,7 @@ export function ImportWorkflow({
         }
       }
       await refresh();
-      for (const id of queued) await process(id, audioUrl);
+      for (const id of queued) await processJob(id, audioUrl);
     } catch (error) {
       setErrors((current) => [
         ...current,
@@ -437,7 +437,7 @@ export function ImportWorkflow({
                             return;
                           setBusy(true);
                           try {
-                            await process(job.id);
+                            await processJob(job.id);
                           } finally {
                             setBusy(false);
                           }

@@ -22,7 +22,7 @@ export const metadata: Metadata = {
 
 export default function FeaturesPage() {
   return (
-    <div className="bg-white dark:bg-background">
+    <div className="bg-surface dark:bg-background">
       <PageHeader
         eyebrow="Features"
         title="Everything you need,"
@@ -142,7 +142,7 @@ export default function FeaturesPage() {
           />
 
           {/* Wide: analytics */}
-          <article className="relative overflow-hidden rounded-[28px] border border-border bg-gradient-to-br from-primary-subtle via-white to-white p-8 dark:via-card dark:to-card md:col-span-6 md:p-10">
+          <article className="relative overflow-hidden rounded-[28px] border border-border bg-gradient-to-br from-primary-subtle via-white to-surface p-8 dark:via-card dark:to-card md:col-span-6 md:p-10">
             <div className="grid items-center gap-8 md:grid-cols-[1fr_1.2fr]">
               <div>
                 <FeatureIcon icon={LineChart} />
@@ -155,7 +155,7 @@ export default function FeaturesPage() {
                 </p>
               </div>
               <div
-                className="flex h-40 items-end gap-2.5 rounded-2xl border border-border bg-white/70 p-5 dark:bg-white/[0.03]"
+                className="flex h-40 items-end gap-2.5 rounded-2xl border border-border bg-surface/70 p-5 dark:bg-white/[0.03]"
                 aria-hidden="true"
               >
                 {[38, 46, 44, 58, 55, 66, 72, 70, 82, 88].map(
@@ -218,7 +218,7 @@ function FeatureCard({
 }) {
   return (
     <article
-      className={`flex flex-col rounded-[28px] border border-border bg-[#fbfbfd] p-7 transition duration-200 hover:-translate-y-1 hover:bg-white hover:shadow-[0_20px_44px_rgba(16,24,40,0.08)] dark:hover:bg-card ${className}`}
+      className={`flex flex-col rounded-[28px] border border-border bg-surface-sunken p-7 transition duration-200 hover:-translate-y-1 hover:bg-white hover:shadow-[0_20px_44px_rgba(16,24,40,0.08)] dark:hover:bg-card ${className}`}
     >
       <span className={`grid h-12 w-12 place-items-center rounded-2xl ${tone}`}>
         <Icon className="h-5 w-5" aria-hidden="true" />

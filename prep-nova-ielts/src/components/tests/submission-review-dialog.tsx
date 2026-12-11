@@ -93,7 +93,7 @@ export function SubmissionReviewDialog({
         aria-describedby="submission-review-description"
         aria-busy={submitting}
         tabIndex={-1}
-        className="safe-bottom w-full max-w-lg rounded-t-2xl border border-border bg-white p-5 shadow-[0_24px_64px_rgba(16,24,40,0.24)] sm:rounded-2xl sm:p-6"
+        className="safe-bottom w-full max-w-lg rounded-t-2xl border border-border bg-surface p-5 shadow-[0_24px_64px_rgba(16,24,40,0.24)] sm:rounded-2xl sm:p-6"
       >
         <h2 id="submission-review-title" className="text-xl font-semibold text-foreground">
           {title}

@@ -1139,7 +1139,7 @@ function QuestionInput({
                 className={`cursor-pointer rounded-lg border px-3.5 py-1.5 text-sm font-semibold transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring ${
                   selected
                     ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border bg-white text-foreground hover:border-primary/40 hover:bg-primary-subtle"
+                    : "border-border bg-surface text-foreground hover:border-primary/40 hover:bg-primary-subtle"
                 }`}
               >
                 <input
@@ -1185,7 +1185,7 @@ function QuestionInput({
               className={`flex cursor-pointer items-center gap-3 rounded-md border p-3 text-sm transition ${
                 selected
                   ? "border-primary bg-secondary text-secondary-foreground"
-                  : "border-border bg-white text-foreground hover:bg-muted"
+                  : "border-border bg-surface text-foreground hover:bg-muted"
               }`}
             >
               <input

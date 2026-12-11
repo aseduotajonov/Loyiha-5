@@ -2,8 +2,10 @@ import { getServerSession } from "next-auth";
 import { NextResponse, type NextRequest } from "next/server";
 import { authOptions } from "@/lib/auth";
 import {
-  FULL_MOCK_COOKIE,
   FULL_MOCK_COOKIE_MAX_AGE,
+  fullMockCookieName,
+  fullMockOverviewHref,
+  parseFullMockScope,
   sealFullMockPlan,
   startFullMock,
 } from "@/lib/full-mock-plan";
@@ -27,10 +29,14 @@ export async function POST(request: NextRequest) {
 
   const form = await request.formData().catch(() => null);
   const action = form?.get("action");
-  const response = seeOther("/full-mock");
+  const typeField = form?.get("type");
+  // "listening" / "reading" build a one-section mock; anything else the full paper.
+  const scope = parseFullMockScope(typeof typeField === "string" ? typeField : null);
+  const cookieName = fullMockCookieName(scope);
+  const response = seeOther(fullMockOverviewHref(scope));
 
   if (action === "reset") {
-    response.cookies.delete(FULL_MOCK_COOKIE);
+    response.cookies.delete(cookieName);
     return response;
   }
 
@@ -38,11 +44,12 @@ export async function POST(request: NextRequest) {
   const { plan } = await startFullMock(
     session.user.id,
     access.entitlements.fullMockEveryDays,
+    scope,
   );
   // Locked until the next mock unlocks: the page explains when.
   if (!plan) return response;
 
-  response.cookies.set(FULL_MOCK_COOKIE, sealFullMockPlan(plan, session.user.id), {
+  response.cookies.set(cookieName, sealFullMockPlan(plan, session.user.id), {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",

@@ -53,7 +53,7 @@ export default async function BlogArticlePage({
   );
 
   return (
-    <div className="bg-white px-5 py-12 dark:bg-background sm:px-6 lg:px-8 lg:py-16">
+    <div className="bg-surface px-5 py-12 dark:bg-background sm:px-6 lg:px-8 lg:py-16">
       <div className="mx-auto grid max-w-[1100px] gap-10">
         <article className="mx-auto w-full max-w-4xl overflow-hidden rounded-3xl border border-border bg-card">
           {article.coverImageUrl ? (

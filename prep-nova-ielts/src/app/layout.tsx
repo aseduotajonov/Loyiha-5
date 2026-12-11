@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { Manrope } from "next/font/google";
 import Script from "next/script";
+import { Suspense } from "react";
 import { AppChrome } from "@/components/layout/app-chrome";
+import { motionInitScript } from "@/components/motion/reveal";
+import { RouteProgress } from "@/components/motion/route-progress";
 import { themeInitScript } from "@/components/theme/theme";
 import "./globals.css";
 
@@ -60,6 +63,8 @@ export default function RootLayout({
       <head>
         {/* Sets the light/dark class before first paint to avoid a flash. */}
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        {/* Opts into scroll reveals before first paint when motion is allowed. */}
+        <script dangerouslySetInnerHTML={{ __html: motionInitScript }} />
       </head>
       <body className="flex min-h-full flex-col bg-background font-sans text-foreground antialiased">
         <a
@@ -68,6 +73,9 @@ export default function RootLayout({
         >
           Skip to main content
         </a>
+        <Suspense fallback={null}>
+          <RouteProgress />
+        </Suspense>
         <AppChrome>{children}</AppChrome>
         {process.env.ENABLE_VERCEL_ANALYTICS === "true" ? (
           // Cookieless Vercel Web Analytics; enable it in the Vercel project first.

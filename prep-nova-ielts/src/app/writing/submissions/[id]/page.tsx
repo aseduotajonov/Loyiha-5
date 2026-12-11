@@ -335,7 +335,7 @@ function WritingFeedback({
             <p className="mt-5 text-xs font-semibold uppercase tracking-[0.14em] text-white/55">
               Estimated {taskName} band
             </p>
-            <p className="mt-1 bg-gradient-to-r from-white to-[#c7d2fe] bg-clip-text text-7xl font-bold tracking-tight text-transparent">
+            <p className="mt-1 bg-gradient-to-r from-surface to-[#c7d2fe] bg-clip-text text-7xl font-bold tracking-tight text-transparent">
               {formatBand(taskBand?.band ?? criteria.estimatedBand)}
             </p>
             {taskBand ? (
@@ -356,11 +356,17 @@ function WritingFeedback({
                 className="rounded-2xl border border-white/12 bg-white/[0.07] p-4"
               >
                 <div className="flex items-start justify-between gap-3">
-                  <dt className="text-sm font-semibold leading-snug text-white/85">
+                  <dt className="min-w-0 text-sm font-semibold leading-snug text-white/85">
                     {item.label}
                   </dt>
-                  <dd className="text-2xl font-bold tracking-tight text-white">
-                    {formatBand(item.score)}
+                  <dd
+                    className={
+                      item.score == null
+                        ? "shrink-0 whitespace-nowrap pt-0.5 text-sm font-semibold text-white/60"
+                        : "shrink-0 whitespace-nowrap text-2xl font-bold tabular-nums tracking-tight text-white"
+                    }
+                  >
+                    {item.score == null ? "Not scored" : formatBand(item.score)}
                   </dd>
                 </div>
                 <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/10">
@@ -429,7 +435,7 @@ function WritingFeedback({
         </div>
         <Link
           href={actionUrl}
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-white px-5 text-sm font-bold text-[#0d1530] transition hover:bg-[#eef2ff] dark:bg-white dark:text-[#0d1530]"
+          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-surface px-5 text-sm font-bold text-foreground transition hover:bg-[#eef2ff] dark:bg-white dark:text-[#0d1530]"
         >
           {actionLabel}
           <ArrowRight className="h-4 w-4" aria-hidden="true" />

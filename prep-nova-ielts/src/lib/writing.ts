@@ -628,6 +628,8 @@ async function evaluateWritingSubmission(input: {
   });
 
   // A reply that scores nothing is useless to the learner, so ask once more before giving up.
+  // A reply that skips the task criterion (TA / TR) is kept, but asked for once more too.
+  let partial: WritingEvaluationResult | null = null;
   for (let attempt = 1; attempt <= 2; attempt += 1) {
     try {
       const response = await chatCompletion(
@@ -658,7 +660,9 @@ async function evaluateWritingSubmission(input: {
                   input.taskType === WritingTaskType.TASK_1 ? "taskResponse" : "taskAchievement"
                 } to null. Every other score must be a number.`,
                 attempt > 1
-                  ? "Your previous reply left the scores empty. Score every applicable criterion now, even if the response is very weak or off-topic."
+                  ? `Your previous reply left some scores empty. Score every applicable criterion now, including ${
+                      input.taskType === WritingTaskType.TASK_1 ? "taskAchievement" : "taskResponse"
+                    }, even if the response is very weak or off-topic.`
                   : "",
               ]
                 .filter(Boolean)
@@ -709,6 +713,16 @@ async function evaluateWritingSubmission(input: {
         });
       }
 
+      const taskCriterion =
+        input.taskType === WritingTaskType.TASK_1
+          ? evaluation.taskAchievement
+          : evaluation.taskResponse;
+      if (taskCriterion === null && attempt < 2) {
+        logWritingProviderFallback("provider_output_partial", { taskType: input.taskType, model, attempt });
+        partial = { evaluation, provider: config.provider, model };
+        continue;
+      }
+
       return { evaluation, provider: config.provider, model };
     } catch {
       logWritingProviderFallback("provider_request_or_parse_failed", {
@@ -719,7 +733,7 @@ async function evaluateWritingSubmission(input: {
     }
   }
 
-  return mockResult();
+  return partial ?? mockResult();
 }
 
 const WRITING_EXAMINER_INSTRUCTIONS = [

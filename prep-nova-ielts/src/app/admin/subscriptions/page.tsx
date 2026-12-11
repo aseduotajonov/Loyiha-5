@@ -48,7 +48,7 @@ export default async function AdminSubscriptionsPage({
         action={
           <Button
             asChild
-            className="bg-white text-[#0d1530] hover:bg-[#eef2ff]"
+            className="bg-surface text-foreground hover:bg-[#eef2ff]"
           >
             <Link href="/admin/users">
               <Users className="h-4 w-4" aria-hidden="true" />

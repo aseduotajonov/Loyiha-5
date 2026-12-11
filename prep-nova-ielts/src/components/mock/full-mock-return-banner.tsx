@@ -8,7 +8,10 @@ import {
   getOpenDiagnosticRun,
 } from "@/lib/diagnostic-plan";
 import {
-  FULL_MOCK_COOKIE,
+  FULL_MOCK_SCOPES,
+  fullMockCookieName,
+  fullMockOverviewHref,
+  fullMockScopeLabel,
   openFullMockPlan,
   getFullMockProgress,
 } from "@/lib/full-mock-plan";
@@ -28,18 +31,25 @@ export async function FullMockReturnBanner({
   /** Test id for Listening/Reading, writing task id for Writing. */
   itemId: string;
 }) {
-  const plan = openFullMockPlan(
-    (await cookies()).get(FULL_MOCK_COOKIE)?.value,
-    userId,
-  );
-  if (plan?.steps.some((step) => step.id === itemId)) {
+  const store = await cookies();
+  for (const scope of FULL_MOCK_SCOPES) {
+    const plan = openFullMockPlan(
+      store.get(fullMockCookieName(scope))?.value,
+      userId,
+    );
+    if (!plan?.steps.some((step) => step.id === itemId)) continue;
     const progress = await getFullMockProgress(userId, plan);
+    const kind = fullMockScopeLabel(scope).toLowerCase();
     return (
       <ReturnBanner
-        kind="full mock"
-        overviewHref="/full-mock"
-        finishedText="Every section is finished. See your overall band."
-        finishedLabel="See full mock result"
+        kind={kind}
+        overviewHref={fullMockOverviewHref(scope)}
+        finishedText={
+          scope === "FULL"
+            ? "Every section is finished. See your overall band."
+            : "Every part is finished. See your band."
+        }
+        finishedLabel={`See ${kind} result`}
         stages={progress.stages}
         next={progress.nextStage}
       />

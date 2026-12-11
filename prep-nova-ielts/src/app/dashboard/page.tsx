@@ -311,7 +311,7 @@ function RecommendedAction({ data }: { data: DashboardData }) {
         <Link
           href={getSafeInternalPath(item.targetRoute, "/tests")}
           prefetch={false}
-          className="mt-6 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-white px-3 text-sm font-bold text-[#0d1530] transition hover:bg-white/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#0d1530] dark:bg-white dark:text-[#0d1530]"
+          className="mt-6 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-surface px-3 text-sm font-bold text-foreground transition hover:bg-white/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#0d1530] dark:bg-white dark:text-[#0d1530]"
         >
           {item.actionLabel}
           <PrepNovaIcon name="arrow-right" className="h-4 w-4" />

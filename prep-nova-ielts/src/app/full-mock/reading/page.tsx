@@ -6,6 +6,10 @@ import {
   getFullMockReading,
   readFullMockPlan,
 } from "@/lib/full-mock-session";
+import {
+  fullMockOverviewHref,
+  parseFullMockScope,
+} from "@/lib/full-mock-plan";
 import { requireAuth } from "@/lib/rbac";
 
 export const metadata: Metadata = { title: "Full mock · Reading" };
@@ -13,13 +17,21 @@ export const metadata: Metadata = { title: "Full mock · Reading" };
 export const dynamic = "force-dynamic";
 
 /** The full mock's Reading section: all three passages as one test. */
-export default async function FullMockReadingPage() {
+export default async function FullMockReadingPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ type?: string }>;
+}) {
   const session = await requireAuth("/full-mock");
-  const plan = await readFullMockPlan(session.user.id);
-  if (!plan) redirect("/full-mock");
+  // ?type=reading: the Reading mock on its own; otherwise the full mock's section.
+  const scope =
+    parseFullMockScope((await searchParams).type) === "READING" ? "READING" : "FULL";
+  const overview = fullMockOverviewHref(scope);
+  const plan = await readFullMockPlan(session.user.id, scope);
+  if (!plan) redirect(overview);
 
   const reading = await getFullMockReading(session.user.id, plan);
-  if (!reading.passages.length) redirect("/full-mock");
+  if (!reading.passages.length) redirect(overview);
 
   return (
     <ReadingTestRunner
@@ -28,10 +40,10 @@ export default async function FullMockReadingPage() {
         save: "/api/full-mock/attempts",
         submit: "/api/full-mock/attempts/submit",
       }}
-      exitHref="/full-mock"
+      exitHref={overview}
       test={{
-        id: "full-mock-reading",
-        title: "Full mock · Reading",
+        id: scope === "FULL" ? "full-mock-reading" : "reading-mock",
+        title: scope === "FULL" ? "Full mock · Reading" : "Reading mock",
         durationMinutes: FULL_MOCK_MINUTES.READING,
         passages: reading.passages,
       }}

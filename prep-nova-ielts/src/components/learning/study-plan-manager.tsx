@@ -88,6 +88,12 @@ export function StudyPlanManager({
 }) {
   const router = useRouter();
   const [plan, setPlan] = useState(initialPlan);
+  // router.refresh() after generating sends a new plan from the server; adopt it.
+  const [syncedInitialPlan, setSyncedInitialPlan] = useState(initialPlan);
+  if (initialPlan !== syncedInitialPlan) {
+    setSyncedInitialPlan(initialPlan);
+    setPlan(initialPlan);
+  }
   const [view, setView] = useState<"TODAY" | "WEEK" | "ALL">("TODAY");
   const [message, setMessage] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -324,7 +330,7 @@ export function StudyPlanManager({
                 {nextTask.actionUrl ? (
                   <Link
                     href={nextTask.actionUrl}
-                    className="mt-7 inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-5 text-sm font-bold text-[#0d1530] transition hover:bg-[#eef2ff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 dark:bg-white dark:text-[#0d1530]"
+                    className="mt-7 inline-flex min-h-11 items-center gap-2 rounded-xl bg-surface px-5 text-sm font-bold text-foreground transition hover:bg-[#eef2ff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 dark:bg-white dark:text-[#0d1530]"
                   >
                     Start focused session
                     <PrepNovaIcon name="arrow-right" className="h-4 w-4" />

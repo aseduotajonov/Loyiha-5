@@ -44,7 +44,7 @@ export function LegalDocument({
           ))}
         </ol>
         {operatorName || effectiveDate ? (
-          <dl className="mt-8 grid gap-3 rounded-2xl border border-border bg-white p-4 text-sm">
+          <dl className="mt-8 grid gap-3 rounded-2xl border border-border bg-surface p-4 text-sm">
             {operatorName ? (
               <div>
                 <dt className="text-xs text-muted-foreground">Service operator</dt>

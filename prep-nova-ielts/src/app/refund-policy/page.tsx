@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 export default function RefundPolicyPage() {
   const { supportEmail } = getPublicSiteConfiguration();
   return (
-    <div className="bg-white dark:bg-background">
+    <div className="bg-surface dark:bg-background">
       <PageHeader
         align="left"
         eyebrow="Legal"

@@ -520,7 +520,7 @@ export function GroupRenderer({
                               <img
                                 src={cell.image}
                                 alt="Table illustration"
-                                className="max-h-48 max-w-full bg-white"
+                                className="max-h-48 max-w-full bg-surface"
                               />
                             </button>
                           )}
@@ -543,7 +543,7 @@ export function GroupRenderer({
               <img
                 src={layout.image}
                 alt="Question map or diagram"
-                className="block h-auto w-full bg-white"
+                className="block h-auto w-full bg-surface"
               />
             ) : (
               <div className="aspect-[4/3] bg-[var(--cd-soft)] p-4">
@@ -797,7 +797,7 @@ export function GroupRenderer({
                 <img
                   src={sideImage}
                   alt="Question map or diagram"
-                  className="mx-auto block max-h-[60vh] w-auto max-w-full bg-white @3xl:max-h-[75vh]"
+                  className="mx-auto block max-h-[60vh] w-auto max-w-full bg-surface @3xl:max-h-[75vh]"
                 />
               </button>
               <figcaption className="mt-1.5 text-center text-xs text-[color:var(--cd-muted)]">
@@ -823,13 +823,13 @@ export function GroupRenderer({
               <img
                 src={zoomed}
                 alt="Enlarged map or diagram"
-                className="max-h-full max-w-full rounded bg-white object-contain"
+                className="max-h-full max-w-full rounded bg-surface object-contain"
               />
               <button
                 type="button"
                 autoFocus
                 onClick={() => setZoomed(null)}
-                className="absolute right-4 top-4 bg-white px-3 py-1.5 text-sm font-semibold text-slate-900 shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                className="absolute right-4 top-4 bg-surface px-3 py-1.5 text-sm font-semibold text-foreground shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
               >
                 Close ✕
               </button>

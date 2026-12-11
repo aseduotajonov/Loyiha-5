@@ -1298,7 +1298,7 @@ function QuestionInput({
               className={`flex cursor-pointer items-center gap-3 rounded-md border p-3 text-sm transition ${
                 selected
                   ? "border-primary bg-secondary text-secondary-foreground"
-                  : "border-border bg-white text-foreground hover:bg-muted"
+                  : "border-border bg-surface text-foreground hover:bg-muted"
               }`}
             >
               <input

@@ -479,7 +479,7 @@ export function AnnotationLayer({
           ref={menuRef}
           role="menu"
           aria-label="Text options"
-          className="fixed z-[60] min-w-36 rounded-md border border-border bg-white p-1 shadow-lg"
+          className="fixed z-[60] min-w-36 rounded-md border border-border bg-surface p-1 shadow-lg"
           style={place(menu.x, menu.y, 150, 130)}
           onMouseDown={(event) => event.preventDefault()}
           onKeyDown={(event) => {
@@ -555,7 +555,7 @@ export function AnnotationLayer({
           ref={editorRef}
           role="dialog"
           aria-label="Notes"
-          className="fixed z-[60] w-72 rounded-lg border border-border bg-white shadow-xl"
+          className="fixed z-[60] w-72 rounded-lg border border-border bg-surface shadow-xl"
           style={place(editor.x, editor.y + 12, 288, 190)}
         >
           <div className="flex items-center justify-between border-b border-border px-3 py-2">

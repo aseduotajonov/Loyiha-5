@@ -2,6 +2,7 @@ import type { Session } from "next-auth";
 import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { LogoutButton } from "@/components/auth/logout-button";
 
 type AdminTopbarProps = {
   session: Session;
@@ -30,18 +31,21 @@ export function AdminTopbar({ session }: AdminTopbarProps) {
             Search
           </Button>
         </form>
-        <div className="flex items-center gap-3 rounded-full border border-border bg-card py-1.5 pl-1.5 pr-4">
-          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-primary to-[#8b5cf6] text-sm font-bold text-white">
-            {initial}
+        <div className="flex items-center gap-2">
+          <div className="flex items-center gap-3 rounded-full border border-border bg-card py-1.5 pl-1.5 pr-4">
+            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-primary to-[#8b5cf6] text-sm font-bold text-white">
+              {initial}
+            </div>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold text-foreground">
+                {name}
+              </p>
+              <p className="truncate text-xs text-muted-foreground">
+                {session.user.email}
+              </p>
+            </div>
           </div>
-          <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-foreground">
-              {name}
-            </p>
-            <p className="truncate text-xs text-muted-foreground">
-              {session.user.email}
-            </p>
-          </div>
+          <LogoutButton />
         </div>
       </div>
     </header>

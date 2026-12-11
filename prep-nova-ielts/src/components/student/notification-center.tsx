@@ -70,7 +70,7 @@ export function NotificationCenter({ initialItems }: { initialItems: Notificatio
             type="button"
             disabled={busy}
             onClick={() => void markAllRead()}
-            className="relative inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-5 text-sm font-bold text-[#0d1530] hover:bg-[#eef2ff] disabled:opacity-60 dark:bg-white dark:text-[#0d1530]"
+            className="relative inline-flex min-h-11 items-center gap-2 rounded-xl bg-surface px-5 text-sm font-bold text-foreground hover:bg-[#eef2ff] disabled:opacity-60 dark:bg-white dark:text-[#0d1530]"
           >
             <CheckCheck className="h-4 w-4" aria-hidden="true" />
             {busy ? "Updating..." : "Mark all read"}

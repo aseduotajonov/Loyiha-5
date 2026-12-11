@@ -34,7 +34,7 @@ export const metadata: Metadata = { title: "Diagnostic test" };
 export const dynamic = "force-dynamic";
 
 const ctaClass =
-  "inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-5 text-sm font-bold text-[#0d1530] hover:bg-[#eef2ff] dark:bg-white dark:text-[#0d1530]";
+  "inline-flex min-h-11 items-center gap-2 rounded-xl bg-surface px-5 text-sm font-bold text-foreground hover:bg-[#eef2ff] dark:bg-white dark:text-[#0d1530]";
 
 export default async function DiagnosticPage() {
   const session = await requireAuth("/tests/diagnostic");

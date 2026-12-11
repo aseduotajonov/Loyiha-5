@@ -22,7 +22,7 @@ Texnik tafsilotlar [DEPLOYMENT.md](DEPLOYMENT.md) faylida (ingliz tilida).
 
 Barcha o'zgarishlarni commit qilib, `git push` qiling. Vercel kodni GitHub'dan oladi.
 
-## 2. Baza (Neon yoki Supabase)
+## 2. Baza (Neon yoki Supabase) Set up my agent to work with Neon by following the instructions at https://neon.com/prompts/agent-setup.md
 
 1. Yangi PostgreSQL loyiha oching (UTF8 kodlash avtomatik bo'ladi).
 2. Ikki manzil oling:

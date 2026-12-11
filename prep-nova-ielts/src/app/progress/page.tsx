@@ -7,8 +7,14 @@ import {
   PrepNovaSkillIcon,
 } from "@/components/prepnova/prepnova-assets";
 import { StudentShell } from "@/components/student/student-shell";
-import { getDashboardData } from "@/lib/dashboard";
+import {
+  getDashboardData,
+  isFullMockPart,
+  type DashboardFullMock,
+} from "@/lib/dashboard";
 import { formatBand, formatDate } from "@/lib/format";
+import { estimateListeningBand } from "@/lib/listening";
+import { estimateReadingBand } from "@/lib/reading";
 import { requirePlanEntitlement } from "@/lib/rbac";
 import { normalizeSpeakingEvaluation } from "@/lib/speaking";
 import { getStudentProgress } from "@/lib/student-dashboard";
@@ -30,7 +36,7 @@ type Tab = (typeof tabs)[number];
 export default async function ProgressPage({
   searchParams,
 }: {
-  searchParams: Promise<{ skill?: string; attempt?: string }>;
+  searchParams: Promise<{ skill?: string; attempt?: string; mock?: string }>;
 }) {
   const { session, access } = await requirePlanEntitlement("progressTracking");
   const params = await searchParams;
@@ -41,39 +47,105 @@ export default async function ProgressPage({
     getStudentProgress(session.user.id),
     getDashboardData(session.user.id, access),
   ]);
-  const scoredAttempts = data.attempts.filter((attempt) => attempt.result);
-  const selected =
-    scoredAttempts.find((attempt) => attempt.id === params.attempt) ??
-    scoredAttempts[0] ??
+  // A full mock's parts are listed as the one mock they belong to.
+  const scoredAttempts = data.attempts.filter(
+    (attempt) =>
+      attempt.result &&
+      !isFullMockPart(
+        dashboard.fullMockRuns,
+        "test",
+        attempt.testId,
+        attempt.completedAt ?? attempt.startedAt,
+      ),
+  );
+  const mocks = dashboard.fullMocks.filter(
+    (mock) =>
+      mock.band != null ||
+      mock.bands.listening != null ||
+      mock.bands.reading != null ||
+      mock.bands.writing != null,
+  );
+  const entries: HistoryEntry[] = [
+    ...scoredAttempts.map((attempt) => ({
+      kind: "attempt" as const,
+      id: attempt.id,
+      date: attempt.completedAt ?? attempt.startedAt,
+      attempt,
+    })),
+    ...mocks.map((mock) => ({
+      kind: "mock" as const,
+      id: mock.id,
+      date: new Date(mock.date),
+      mock,
+    })),
+  ].sort((left, right) => right.date.getTime() - left.date.getTime());
+  const selectedEntry =
+    (params.mock
+      ? entries.find((entry) => entry.kind === "mock" && entry.id === params.mock)
+      : params.attempt
+        ? entries.find(
+            (entry) => entry.kind === "attempt" && entry.id === params.attempt,
+          )
+        : null) ??
+    entries[0] ??
     null;
-  const attempts = (
+  const selected =
+    selectedEntry?.kind === "attempt" ? selectedEntry.attempt : null;
+  const selectedMock = selectedEntry?.kind === "mock" ? selectedEntry.mock : null;
+  const visibleEntries = (
     tab === "overview"
-      ? scoredAttempts
-      : scoredAttempts.filter((attempt) => attemptMatchesSkill(attempt, tab))
+      ? entries
+      : entries.filter((entry) =>
+          entry.kind === "mock"
+            ? mockScoreForTab(entry.mock, tab) != null
+            : attemptMatchesSkill(entry.attempt, tab),
+        )
   ).slice(0, 30);
   const criterionRows = selected ? buildCriterionRows(selected) : [];
-  const selectedReviewHref = selected ? reviewHref(selected) : null;
-  const showSpeaking =
-    SPEAKING_ENABLED || selected?.result?.speakingScore != null;
+  const selectedReviewHref = selectedMock
+    ? selectedMock.detailRoute
+    : selected
+      ? reviewHref(selected)
+      : null;
+  const hero = selectedMock
+    ? {
+        title: selectedMock.title,
+        date: new Date(selectedMock.date),
+        ringLabel:
+          selectedMock.scope === "FULL"
+            ? "Overall"
+            : selectedMock.scope === "LISTENING"
+              ? "Listening"
+              : "Reading",
+        overall: selectedMock.band,
+        listening: selectedMock.bands.listening,
+        reading: selectedMock.bands.reading,
+        writing: selectedMock.bands.writing,
+        speaking: null,
+      }
+    : selected?.result
+      ? attemptHero(selected)
+      : null;
+  const showSpeaking = SPEAKING_ENABLED || hero?.speaking != null;
 
   return (
     <StudentShell
       title="Results"
       description="Your latest score, how it is growing, and every saved attempt."
     >
-      {selected?.result ? (
+      {hero ? (
         <>
           <section className="pn-learner-hero rounded-[28px] p-6 sm:p-8">
             <div className="grid gap-6 lg:grid-cols-[auto_minmax(0,1fr)] lg:items-center">
-              <OverallBandRing value={selected.result.bandScore} />
+              <OverallBandRing value={hero.overall} label={hero.ringLabel} />
               <div className="min-w-0">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div className="min-w-0">
                     <h2 className="text-2xl font-bold tracking-tight text-white">
-                      {selected.test.title}
+                      {hero.title}
                     </h2>
                     <p className="mt-1 text-xs text-white/60">
-                      {formatDate(selected.completedAt ?? selected.startedAt)}
+                      {formatDate(hero.date)}
                       {dashboard.user.targetBand != null
                         ? ` · Target band ${formatBand(dashboard.user.targetBand)}`
                         : ""}
@@ -83,9 +155,9 @@ export default async function ProgressPage({
                     <Link
                       href={selectedReviewHref}
                       prefetch={false}
-                      className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-4 text-xs font-bold text-[#0d1530] transition hover:bg-[#eef2ff] dark:bg-white dark:text-[#0d1530]"
+                      className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-surface px-4 text-xs font-bold text-foreground transition hover:bg-[#eef2ff] dark:bg-white dark:text-[#0d1530]"
                     >
-                      Review answers
+                      {selectedMock ? "Sections & review" : "Review answers"}
                       <PrepNovaIcon name="arrow-right" className="h-4 w-4" />
                     </Link>
                   ) : null}
@@ -97,20 +169,20 @@ export default async function ProgressPage({
                 >
                   <SelectedSkillSummary
                     name="listening"
-                    value={selected.result.listeningScore}
+                    value={hero.listening}
                   />
                   <SelectedSkillSummary
                     name="reading"
-                    value={selected.result.readingScore}
+                    value={hero.reading}
                   />
                   <SelectedSkillSummary
                     name="writing"
-                    value={selected.result.writingScore}
+                    value={hero.writing}
                   />
                   {showSpeaking ? (
                     <SelectedSkillSummary
                       name="speaking"
-                      value={selected.result.speakingScore}
+                      value={hero.speaking}
                     />
                   ) : null}
                 </div>
@@ -178,7 +250,7 @@ export default async function ProgressPage({
           <Link
             href="/tests"
             prefetch={false}
-            className="mt-8 inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-5 text-sm font-bold text-[#0d1530] transition hover:bg-[#eef2ff] dark:bg-white dark:text-[#0d1530]"
+            className="mt-8 inline-flex min-h-11 items-center gap-2 rounded-xl bg-surface px-5 text-sm font-bold text-foreground transition hover:bg-[#eef2ff] dark:bg-white dark:text-[#0d1530]"
           >
             Browse tests
             <PrepNovaIcon name="arrow-right" className="h-4 w-4" />
@@ -186,7 +258,7 @@ export default async function ProgressPage({
         </section>
       )}
 
-      {scoredAttempts.length ? (
+      {entries.length ? (
         <section
           className="glass-panel rounded-3xl border p-5 sm:p-6"
           aria-labelledby="result-history-title"
@@ -212,7 +284,7 @@ export default async function ProgressPage({
                       key={item}
                       prefetch={false}
                       scroll={false}
-                      href={historyHref(item, selected?.id)}
+                      href={historyHref(item, selectedEntry)}
                       aria-current={tab === item ? "page" : undefined}
                       className={`inline-flex min-h-9 shrink-0 items-center rounded-full border px-3.5 text-xs font-bold capitalize transition ${
                         tab === item
@@ -235,14 +307,25 @@ export default async function ProgressPage({
               ) : null}
             </div>
           </div>
-          {attempts.length ? (
+          {visibleEntries.length ? (
             <ul className="mt-4 grid gap-1.5">
-              {attempts.map((attempt) => {
-                const isSelected = attempt.id === selected?.id;
-                const href = reviewHref(attempt);
+              {visibleEntries.map((entry) => {
+                const isSelected =
+                  entry.kind === selectedEntry?.kind &&
+                  entry.id === selectedEntry.id;
+                const href =
+                  entry.kind === "mock"
+                    ? entry.mock.detailRoute
+                    : reviewHref(entry.attempt);
+                const band =
+                  entry.kind === "mock"
+                    ? mockScoreForTab(entry.mock, tab)
+                    : (scoreForTab(entry.attempt.result, tab) ??
+                      partialSkillBand(entry.attempt)?.band ??
+                      null);
                 return (
                   <li
-                    key={attempt.id}
+                    key={`${entry.kind}-${entry.id}`}
                     className={`flex items-center gap-3 rounded-2xl border px-4 py-2.5 transition ${
                       isSelected
                         ? "border-primary/30 bg-primary/5"
@@ -252,21 +335,31 @@ export default async function ProgressPage({
                     <Link
                       href={`/progress?${new URLSearchParams({
                         ...(tab === "overview" ? {} : { skill: tab }),
-                        attempt: attempt.id,
+                        [entry.kind]: entry.id,
                       }).toString()}`}
                       prefetch={false}
                       aria-current={isSelected ? "true" : undefined}
                       className="min-w-0 flex-1"
                     >
-                      <span className="block truncate text-sm font-semibold">
-                        {attempt.test.title}
+                      <span className="flex items-center gap-2">
+                        <span className="truncate text-sm font-semibold">
+                          {entry.kind === "mock"
+                            ? entry.mock.title
+                            : entry.attempt.test.title}
+                        </span>
+                        {entry.kind === "mock" ? (
+                          <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] text-primary">
+                            {mockStatusLabel(entry.mock)}
+                          </span>
+                        ) : null}
                       </span>
                       <span className="block text-xs text-muted-foreground">
-                        {formatDate(attempt.completedAt ?? attempt.startedAt)}
+                        {formatDate(entry.date)}
+                        {entry.kind === "mock" ? ` · ${mockScoreLine(entry.mock)}` : ""}
                       </span>
                     </Link>
                     <span className="w-12 text-right text-lg font-bold tabular-nums">
-                      {formatBand(scoreForTab(attempt.result, tab))}
+                      {formatBand(band)}
                     </span>
                     {href ? (
                       <Link
@@ -274,7 +367,7 @@ export default async function ProgressPage({
                         prefetch={false}
                         className="inline-flex min-h-9 items-center rounded-lg bg-primary-subtle px-3 text-xs font-bold text-primary transition hover:brightness-95"
                       >
-                        Review
+                        {entry.kind === "mock" ? "Details" : "Review"}
                       </Link>
                     ) : (
                       <span className="w-[66px]" aria-hidden="true" />
@@ -294,15 +387,21 @@ export default async function ProgressPage({
   );
 }
 
-function historyHref(item: Tab, attemptId?: string) {
+function historyHref(item: Tab, entry: HistoryEntry | null) {
   const query = new URLSearchParams();
   if (item !== "overview") query.set("skill", item);
-  if (attemptId) query.set("attempt", attemptId);
+  if (entry) query.set(entry.kind, entry.id);
   const value = query.toString();
   return value ? `/progress?${value}` : "/progress";
 }
 
-function OverallBandRing({ value }: { value: number | null }) {
+function OverallBandRing({
+  value,
+  label,
+}: {
+  value: number | null;
+  label: string;
+}) {
   const progress = value == null ? 0 : Math.min(Math.max(value / 9, 0), 1);
   const radius = 54;
   const circumference = 2 * Math.PI * radius;
@@ -311,8 +410,8 @@ function OverallBandRing({ value }: { value: number | null }) {
       className="relative grid h-36 w-36 place-items-center"
       aria-label={
         value == null
-          ? "Overall band not set"
-          : `Overall band ${value.toFixed(1)} out of 9`
+          ? `${label} band not set`
+          : `${label} band ${value.toFixed(1)} out of 9`
       }
     >
       <svg viewBox="0 0 128 128" className="absolute inset-0 h-full w-full">
@@ -345,7 +444,7 @@ function OverallBandRing({ value }: { value: number | null }) {
       </svg>
       <div className="relative text-center">
         <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-white/55">
-          Overall
+          {label}
         </p>
         <p className="mt-0.5 text-4xl font-bold tracking-tight text-white">
           {formatBand(value)}
@@ -365,7 +464,7 @@ function SelectedSkillSummary({
   return (
     <div className="rounded-2xl border border-white/12 bg-white/[0.07] p-3.5">
       <div className="flex items-center justify-between gap-2">
-        <span className="grid h-9 w-9 place-items-center rounded-xl bg-white">
+        <span className="grid h-9 w-9 place-items-center rounded-xl bg-surface">
           <PrepNovaSkillIcon name={name} className="h-7 w-7" />
         </span>
         {value == null ? (
@@ -389,6 +488,86 @@ type Attempt = Awaited<
   ReturnType<typeof getStudentProgress>
 >["attempts"][number];
 type BreakdownRow = { group: string; label: string; value: number | null };
+type HistoryEntry =
+  | { kind: "attempt"; id: string; date: Date; attempt: Attempt }
+  | { kind: "mock"; id: string; date: Date; mock: DashboardFullMock };
+
+function mockScoreForTab(mock: DashboardFullMock, tab: Tab) {
+  if (tab === "listening") return mock.bands.listening;
+  if (tab === "reading") return mock.bands.reading;
+  if (tab === "writing") return mock.bands.writing;
+  if (tab === "speaking") return null;
+  return mock.band;
+}
+
+function mockStatusLabel(mock: DashboardFullMock) {
+  if (mock.status === "completed") return "Mock";
+  if (mock.status === "awaiting_evaluation") return "Writing pending";
+  if (mock.status === "in_progress") return "In progress";
+  return "Not finished";
+}
+
+/** "L 6.5 · R 7.0 · W 6.0" for the mock's finished sections. */
+function mockScoreLine(mock: DashboardFullMock) {
+  if (mock.scope !== "FULL") {
+    const raw = mock.scope === "LISTENING" ? mock.raw.listening : mock.raw.reading;
+    return raw ? `${raw.correct}/${raw.total} correct` : "Not finished";
+  }
+  return [
+    ["L", mock.bands.listening],
+    ["R", mock.bands.reading],
+    ["W", mock.bands.writing],
+  ]
+    .map(([label, band]) =>
+      `${label} ${band != null ? formatBand(band as number) : "—"}`,
+    )
+    .join(" · ");
+}
+
+function attemptHero(attempt: Attempt) {
+  const result = attempt.result!;
+  const base = {
+    title: attempt.test.title,
+    date: attempt.completedAt ?? attempt.startedAt,
+    ringLabel: "Overall",
+    overall: result.bandScore,
+    listening: result.listeningScore,
+    reading: result.readingScore,
+    writing: result.writingScore,
+    speaking: result.speakingScore,
+  };
+  const partial = partialSkillBand(attempt);
+  if (!partial) return base;
+  // A single Listening/Reading part has no official band; show the same
+  // indicative 40-question estimate the result page and dashboard use.
+  return {
+    ...base,
+    ringLabel: partial.skill === "LISTENING" ? "Listening" : "Reading",
+    overall: partial.band,
+    listening: partial.skill === "LISTENING" ? partial.band : base.listening,
+    reading: partial.skill === "READING" ? partial.band : base.reading,
+  };
+}
+
+function partialSkillBand(attempt: Attempt) {
+  const raw = attempt.result?.totalScore;
+  const sections = attempt.test.sections;
+  if (attempt.result?.bandScore != null || raw == null || sections.length !== 1) {
+    return null;
+  }
+  const [section] = sections;
+  if (section.skill !== "LISTENING" && section.skill !== "READING") return null;
+  const total = section._count.questions;
+  if (total <= 0 || total >= 40) return null;
+  const scaled = Math.round((Math.min(raw, total) / total) * 40);
+  return {
+    skill: section.skill,
+    band:
+      section.skill === "LISTENING"
+        ? estimateListeningBand(scaled)
+        : estimateReadingBand(scaled),
+  };
+}
 
 function attemptMatchesSkill(attempt: Attempt, tab: Exclude<Tab, "overview">) {
   const enumName = tab.toUpperCase();

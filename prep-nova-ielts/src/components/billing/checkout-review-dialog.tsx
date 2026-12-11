@@ -87,7 +87,7 @@ export function CheckoutReviewDialog({
         aria-modal="true"
         aria-labelledby="checkout-review-title"
         aria-describedby="checkout-review-description"
-        className="safe-bottom max-h-[92svh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-border bg-white p-5 shadow-2xl sm:rounded-2xl sm:p-6"
+        className="safe-bottom max-h-[92svh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-border bg-surface p-5 shadow-2xl sm:rounded-2xl sm:p-6"
       >
         <div className="flex h-11 w-11 items-center justify-center rounded-md bg-primary-subtle text-primary">
           <LockKeyhole className="h-5 w-5" aria-hidden="true" />

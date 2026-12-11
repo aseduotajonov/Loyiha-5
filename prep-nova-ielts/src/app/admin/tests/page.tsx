@@ -53,7 +53,7 @@ export default function AdminTestsPage() {
         action={
           <Link
             href="/admin/tests/import-ielts"
-            className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl bg-white px-5 text-sm font-bold text-[#0d1530] transition hover:bg-[#eef2ff]"
+            className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl bg-surface px-5 text-sm font-bold text-foreground transition hover:bg-[#eef2ff]"
           >
             <FileUp className="h-4 w-4" aria-hidden="true" />
             Import IELTS PDF

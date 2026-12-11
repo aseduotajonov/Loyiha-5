@@ -21,7 +21,7 @@ export function StudentPreview({ document }: { document: AuthorDocument }) {
   };
   return (
     <div>
-      <p className="mb-3 text-sm text-slate-600">
+      <p className="mb-3 text-sm text-muted-foreground">
         Student preview. Answers stay in memory; no attempt is created.
       </p>
       <Button variant="outline" size="sm" onClick={() => setMobile(!mobile)}>
@@ -30,7 +30,7 @@ export function StudentPreview({ document }: { document: AuthorDocument }) {
       <div className="max-w-full overflow-auto">
         <iframe
           title="Student preview viewport"
-          className="mt-3 h-[850px] max-w-full rounded border bg-white"
+          className="mt-3 h-[850px] max-w-full rounded border bg-surface"
           style={{ width: mobile ? 390 : "100%" }}
           srcDoc={
             '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><div id="preview-root"></div></body></html>'

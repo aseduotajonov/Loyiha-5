@@ -23,6 +23,71 @@ import { computeWritingOverallBand } from "@/lib/writing-evaluation";
 export const FULL_MOCK_COOKIE = "pn_full_mock";
 export const FULL_MOCK_COOKIE_MAX_AGE = 60 * 60 * 24 * 30;
 
+/**
+ * What a mock covers: the full paper (Listening, Reading, Writing), or one
+ * section on its own (all four Listening parts, or all three Reading passages,
+ * as one timed test). A run's scope is read from its steps, so it needs no
+ * column of its own.
+ */
+export type FullMockScope = "FULL" | "LISTENING" | "READING";
+
+export const FULL_MOCK_SCOPES: FullMockScope[] = ["FULL", "LISTENING", "READING"];
+
+const scopeCookies: Record<FullMockScope, string> = {
+  FULL: FULL_MOCK_COOKIE,
+  LISTENING: "pn_listening_mock",
+  READING: "pn_reading_mock",
+};
+
+export function fullMockCookieName(scope: FullMockScope) {
+  return scopeCookies[scope];
+}
+
+/** `?type=` value of a scope on the mock pages ("listening", "reading"). */
+export function parseFullMockScope(value: string | null | undefined): FullMockScope {
+  if (value === "listening") return "LISTENING";
+  if (value === "reading") return "READING";
+  return "FULL";
+}
+
+export function fullMockScopeQuery(scope: FullMockScope) {
+  return scope === "FULL" ? "" : `?type=${scope.toLowerCase()}`;
+}
+
+export function fullMockOverviewHref(scope: FullMockScope) {
+  return `/full-mock${fullMockScopeQuery(scope)}`;
+}
+
+export function fullMockScopeLabel(scope: FullMockScope) {
+  if (scope === "LISTENING") return "Listening mock";
+  if (scope === "READING") return "Reading mock";
+  return "Full mock";
+}
+
+export function planScope(steps: { key: string }[]): FullMockScope {
+  if (steps.length && steps.every((step) => step.key.startsWith("L"))) {
+    return "LISTENING";
+  }
+  if (steps.length && steps.every((step) => step.key.startsWith("R"))) {
+    return "READING";
+  }
+  return "FULL";
+}
+
+/** The band a mock is reported by: overall for a full mock, else its section's. */
+export function fullMockHeadlineBand(
+  scope: FullMockScope,
+  bands: { listening: number | null; reading: number | null; overall: number | null },
+) {
+  if (scope === "LISTENING") return bands.listening;
+  if (scope === "READING") return bands.reading;
+  return bands.overall;
+}
+
+function slotInScope(slot: SlotDefinition, scope: FullMockScope) {
+  return scope === "FULL" || slot.skill === scope;
+}
+
 export type FullMockSlotKey =
   "L1" | "L2" | "L3" | "L4" | "R1" | "R2" | "R3" | "W1" | "W2";
 
@@ -120,15 +185,20 @@ export function chooseCandidate(candidates: Candidate[], random = Math.random) {
 
 export async function createFullMockPlan(
   userId: string,
+  scope: FullMockScope = "FULL",
+  /** Items another open mock already uses; avoided while others are left. */
+  avoid: Set<string> = new Set(),
 ): Promise<FullMockPlan> {
   const steps: FullMockPlan["steps"] = [];
 
   for (const slot of FULL_MOCK_SLOTS) {
-    const candidates =
+    if (!slotInScope(slot, scope)) continue;
+    const all =
       slot.skill === "WRITING"
         ? await writingCandidates(userId, slot.taskType!)
         : await testCandidates(userId, slot.skill, slot.tag!);
-    const picked = chooseCandidate(candidates);
+    const free = all.filter((candidate) => !avoid.has(candidate.id));
+    const picked = chooseCandidate(free.length ? free : all);
     if (picked) steps.push({ key: slot.key, id: picked.id });
   }
 
@@ -332,6 +402,10 @@ export type FullMockStepState = {
   correct: number | null;
   total: number | null;
   band: number | null;
+  /** When the step was finished, if it was. */
+  finishedAt: Date | null;
+  /** The finished attempt (Listening/Reading) or submission (Writing). */
+  attemptId: string | null;
 };
 
 /**
@@ -355,6 +429,9 @@ export type FullMockStage = {
 
 export type FullMockProgress = {
   plan: FullMockPlan;
+  scope: FullMockScope;
+  /** Every section finished and its result band known. */
+  complete: boolean;
   steps: FullMockStepState[];
   stages: FullMockStage[];
   completed: number;
@@ -403,6 +480,8 @@ export async function getFullMockProgress(
         id: true,
         testId: true,
         status: true,
+        completedAt: true,
+        updatedAt: true,
         answers: { where: { isCorrect: true }, select: { id: true } },
       },
       orderBy: { updatedAt: "desc" },
@@ -417,6 +496,8 @@ export async function getFullMockProgress(
         id: true,
         writingTaskId: true,
         status: true,
+        submittedAt: true,
+        updatedAt: true,
         aiEvaluation: { select: { overallBand: true } },
       },
       orderBy: { updatedAt: "desc" },
@@ -450,6 +531,8 @@ export async function getFullMockProgress(
         correct: null,
         total: null,
         band: finished?.aiEvaluation?.overallBand ?? null,
+        finishedAt: finished ? finished.submittedAt : null,
+        attemptId: finished?.id ?? null,
       });
       continue;
     }
@@ -482,6 +565,8 @@ export async function getFullMockProgress(
       correct: finished ? finished.answers.length : null,
       total,
       band: null,
+      finishedAt: finished ? (finished.completedAt ?? finished.updatedAt) : null,
+      attemptId: finished?.id ?? null,
     });
   }
 
@@ -530,10 +615,16 @@ export async function getFullMockProgress(
         )
       : null;
 
-  const stages = buildStages(steps, { listening, reading, writing });
+  const scope = planScope(plan.steps);
+  const stages = buildStages(steps, { listening, reading, writing }, scope);
+  const complete =
+    allDone &&
+    fullMockHeadlineBand(scope, { listening, reading, overall }) != null;
 
   return {
     plan,
+    scope,
+    complete,
     steps,
     stages,
     completed: steps.filter((step) => step.status === "done").length,
@@ -551,6 +642,7 @@ function buildStages(
     reading: number | null;
     writing: number | null;
   },
+  scope: FullMockScope,
 ): FullMockStage[] {
   const stages: FullMockStage[] = [];
   for (const skill of ["LISTENING", "READING"] as const) {
@@ -565,8 +657,9 @@ function buildStages(
       skill,
       label: skill === "LISTENING" ? "Listening" : "Reading",
       title: `${parts.length} ${unit.toLowerCase()}s · ${questions} questions in one test`,
-      href:
-        skill === "LISTENING" ? "/full-mock/listening" : "/full-mock/reading",
+      href: `${
+        skill === "LISTENING" ? "/full-mock/listening" : "/full-mock/reading"
+      }${fullMockScopeQuery(scope)}`,
       status: done ? "done" : begun ? "in-progress" : "not-started",
       correct: done
         ? parts.reduce((sum, step) => sum + (step.correct ?? 0), 0)
@@ -652,22 +745,13 @@ export type FullMockAvailability = {
 export async function getFullMockAvailability(
   userId: string,
   everyDays: number | null,
+  scope: FullMockScope = "FULL",
 ): Promise<
   FullMockAvailability & {
     latest: { id: string; updatedAt: Date; steps: unknown } | null;
   }
 > {
-  const latest = await prisma.fullMockRun.findFirst({
-    where: { userId },
-    orderBy: { createdAt: "desc" },
-    select: {
-      id: true,
-      createdAt: true,
-      updatedAt: true,
-      steps: true,
-      completedAt: true,
-    },
-  });
+  const latest = (await latestRunsByScope(userId))[scope];
   if (!everyDays || !latest) {
     return { canStartNew: true, canRepick: true, nextAt: null, latest };
   }
@@ -682,18 +766,60 @@ export async function getFullMockAvailability(
     return { canStartNew: false, canRepick: false, nextAt, latest };
   }
 
+  const untouched = await isUntouched(userId, latest);
+  return { canStartNew: false, canRepick: untouched, nextAt, latest };
+}
+
+type LatestRun = {
+  id: string;
+  createdAt: Date;
+  updatedAt: Date;
+  steps: unknown;
+  completedAt: Date | null;
+};
+
+/** The newest run of each scope (each kind of mock has its own cooldown). */
+async function latestRunsByScope(userId: string) {
+  const runs = await prisma.fullMockRun.findMany({
+    where: { userId },
+    orderBy: { createdAt: "desc" },
+    take: 60,
+    select: {
+      id: true,
+      createdAt: true,
+      updatedAt: true,
+      steps: true,
+      completedAt: true,
+    },
+  });
+  const latest: Record<FullMockScope, LatestRun | null> = {
+    FULL: null,
+    LISTENING: null,
+    READING: null,
+  };
+  for (const run of runs) {
+    const scope = planScope(runSteps(run.steps));
+    latest[scope] ??= run;
+  }
+  return latest;
+}
+
+function runSteps(steps: unknown) {
+  return (Array.isArray(steps) ? steps : []) as FullMockPlan["steps"];
+}
+
+async function isUntouched(userId: string, run: LatestRun) {
   const plan = decodeFullMockPlan(
     encodeFullMockPlan({
-      createdAt: latest.updatedAt.getTime(),
-      steps: latest.steps as FullMockPlan["steps"],
+      createdAt: run.updatedAt.getTime(),
+      steps: runSteps(run.steps),
     }),
   );
-  const untouched = plan
+  return plan
     ? (await getFullMockProgress(userId, plan)).stages.every(
         (stage) => stage.status === "not-started",
       )
     : true;
-  return { canStartNew: false, canRepick: untouched, nextAt, latest };
 }
 
 /**
@@ -701,8 +827,12 @@ export async function getFullMockAvailability(
  * otherwise a re-pick of the current untouched run. Returns null when the
  * learner has to wait for the next mock.
  */
-export async function startFullMock(userId: string, everyDays: number | null) {
-  const availability = await getFullMockAvailability(userId, everyDays);
+export async function startFullMock(
+  userId: string,
+  everyDays: number | null,
+  scope: FullMockScope = "FULL",
+) {
+  const availability = await getFullMockAvailability(userId, everyDays, scope);
   if (
     !availability.canStartNew &&
     !(availability.canRepick && availability.latest)
@@ -710,7 +840,20 @@ export async function startFullMock(userId: string, everyDays: number | null) {
     return { plan: null, nextAt: availability.nextAt };
   }
 
-  const plan = await createFullMockPlan(userId);
+  // Keep clear of the tests other unfinished mocks are using, so two mocks
+  // never share (and overwrite) the same attempt.
+  const latest = await latestRunsByScope(userId);
+  const avoid = new Set(
+    FULL_MOCK_SCOPES.filter((other) => other !== scope).flatMap((other) => {
+      const run = latest[other];
+      return run && !run.completedAt
+        ? runSteps(run.steps).map((step) => step.id)
+        : [];
+    }),
+  );
+
+  const plan = await createFullMockPlan(userId, scope, avoid);
+  if (!plan.steps.length) return { plan: null, nextAt: null };
   if (availability.canStartNew) {
     await prisma.fullMockRun.create({ data: { userId, steps: plan.steps } });
   } else {
@@ -734,55 +877,151 @@ export type FullMockHistoryItem = {
   overall: number | null;
 };
 
-/**
- * The learner's finished mocks, newest first. A mock's bands are worked out
- * once, when every section is finished and scored, and then kept on its run.
- */
-export async function getFullMockHistory(
-  userId: string,
-): Promise<FullMockHistoryItem[]> {
-  const runs = await prisma.fullMockRun.findMany({
-    where: { userId },
-    orderBy: { createdAt: "asc" },
-  });
+export type FullMockRunSummary = {
+  id: string;
+  scope: FullMockScope;
+  /** Position among finished mocks ("Mock #3"); null until it is finished. */
+  number: number | null;
+  /** The run's window: its parts are the work on its tests inside it. */
+  since: Date;
+  until: Date | null;
+  completedAt: Date | null;
+  testIds: string[];
+  taskIds: string[];
+  bands: FullMockProgress["bands"];
+  /** Section-level progress; null for older finished runs when not asked for. */
+  progress: FullMockProgress | null;
+};
 
-  const history: FullMockHistoryItem[] = [];
-  for (const [index, run] of runs.entries()) {
-    let snapshot = run;
-    if (!run.completedAt) {
+/**
+ * Every full mock of the learner, oldest first. A mock's bands are worked out
+ * once, when every section is finished and scored, and then kept on its run.
+ * Progress (sections, parts, review links) is read for unfinished runs and for
+ * the newest `progressFor` runs (all of them when left out).
+ */
+export async function listFullMockRuns(
+  userId: string,
+  options: { progressFor?: number; scope?: FullMockScope } = {},
+): Promise<FullMockRunSummary[]> {
+  const runs = (
+    await prisma.fullMockRun.findMany({
+      where: { userId },
+      orderBy: { createdAt: "asc" },
+    })
+  )
+    .map((run) => ({ ...run, scope: planScope(runSteps(run.steps)) }))
+    .filter((run) => !options.scope || run.scope === options.scope);
+  const detailFrom =
+    options.progressFor == null
+      ? 0
+      : Math.max(runs.length - options.progressFor, 0);
+
+  const items = await Promise.all(
+    runs.map(async (run, index) => {
+      // An unfinished run starts at its last re-pick; a finished one's
+      // updatedAt moved with its result snapshot, so use its creation.
+      const since = run.completedAt ? run.createdAt : run.updatedAt;
+      // A mock's work ends where the next mock of the same kind begins.
+      const until =
+        runs.slice(index + 1).find((later) => later.scope === run.scope)
+          ?.createdAt ?? null;
       const plan = decodeFullMockPlan(
         encodeFullMockPlan({
-          createdAt: run.updatedAt.getTime(),
-          steps: run.steps as FullMockPlan["steps"],
+          createdAt: since.getTime(),
+          steps: (Array.isArray(run.steps)
+            ? run.steps
+            : []) as FullMockPlan["steps"],
         }),
       );
-      if (!plan?.steps.length) continue;
-      const progress = await getFullMockProgress(
-        userId,
-        plan,
-        runs[index + 1]?.createdAt,
-      );
-      if (progress.bands.overall == null) continue;
-      snapshot = await prisma.fullMockRun.update({
-        where: { id: run.id },
-        data: {
-          listeningBand: progress.bands.listening,
-          readingBand: progress.bands.reading,
-          writingBand: progress.bands.writing,
-          overallBand: progress.bands.overall,
-          completedAt: new Date(),
-        },
-      });
-    }
-    history.push({
-      id: snapshot.id,
-      number: history.length + 1,
-      completedAt: snapshot.completedAt!,
-      listening: snapshot.listeningBand,
-      reading: snapshot.readingBand,
-      writing: snapshot.writingBand,
-      overall: snapshot.overallBand,
+      if (!plan?.steps.length) return null;
+
+      const progress =
+        !run.completedAt || index >= detailFrom
+          ? await getFullMockProgress(userId, plan, until ?? undefined)
+          : null;
+      let snapshot = run;
+      if (!run.completedAt && progress?.complete) {
+        snapshot = {
+          ...(await prisma.fullMockRun.update({
+            where: { id: run.id },
+            data: {
+              listeningBand: progress.bands.listening,
+              readingBand: progress.bands.reading,
+              writingBand: progress.bands.writing,
+              overallBand: progress.bands.overall,
+              completedAt: new Date(),
+            },
+          })),
+          scope: run.scope,
+        };
+      }
+      const bands = snapshot.completedAt
+        ? {
+            listening: snapshot.listeningBand,
+            reading: snapshot.readingBand,
+            writing: snapshot.writingBand,
+            overall: snapshot.overallBand,
+          }
+        : (progress?.bands ?? {
+            listening: null,
+            reading: null,
+            writing: null,
+            overall: null,
+          });
+      // The kept snapshot is what Past mocks shows; keep the detail in step.
+      if (progress) progress.bands = bands;
+      const ids = (writing: boolean) =>
+        plan.steps
+          .filter((step) => step.key.startsWith("W") === writing)
+          .map((step) => step.id);
+      return {
+        id: run.id,
+        scope: run.scope,
+        number: null,
+        since,
+        until,
+        completedAt: snapshot.completedAt,
+        testIds: ids(false),
+        taskIds: ids(true),
+        bands,
+        progress,
+      } satisfies FullMockRunSummary;
+    }),
+  );
+
+  // Each kind of mock is numbered on its own: Listening mock #2, Full mock #5.
+  const summaries: FullMockRunSummary[] = [];
+  const finished: Record<FullMockScope, number> = {
+    FULL: 0,
+    LISTENING: 0,
+    READING: 0,
+  };
+  for (const item of items) {
+    if (!item) continue;
+    summaries.push({
+      ...item,
+      number: item.completedAt ? ++finished[item.scope] : null,
     });
   }
-  return history.reverse();
+  return summaries;
+}
+
+/** The learner's finished mocks of one kind, newest first. */
+export async function getFullMockHistory(
+  userId: string,
+  scope: FullMockScope = "FULL",
+): Promise<FullMockHistoryItem[]> {
+  const runs = await listFullMockRuns(userId, { progressFor: 0, scope });
+  return runs
+    .filter((run) => run.completedAt && run.number != null)
+    .map((run) => ({
+      id: run.id,
+      number: run.number!,
+      completedAt: run.completedAt!,
+      listening: run.bands.listening,
+      reading: run.bands.reading,
+      writing: run.bands.writing,
+      overall: run.bands.overall,
+    }))
+    .reverse();
 }

@@ -5,17 +5,28 @@ import {
   PrepNovaIcon,
   PrepNovaSkillIcon,
 } from "@/components/prepnova/prepnova-assets";
+import {
+  BandSummary,
+  DoneRow,
+} from "@/components/mock/full-mock-sections";
 import { StudentShell } from "@/components/student/student-shell";
 import { formatBand } from "@/lib/format";
 import {
-  FULL_MOCK_COOKIE,
+  FULL_MOCK_SCOPES,
+  fullMockCookieName,
+  fullMockHeadlineBand,
+  fullMockOverviewHref,
+  fullMockScopeLabel,
   openFullMockPlan,
+  parseFullMockScope,
+  planScope,
   getFullMockAvailability,
   getFullMockHistory,
   getFullMockProgress,
   type FullMockAvailability,
   type FullMockHistoryItem,
   type FullMockProgress,
+  type FullMockScope,
   type FullMockStage,
 } from "@/lib/full-mock-plan";
 import { requireAuth } from "@/lib/rbac";
@@ -25,22 +36,73 @@ export const metadata: Metadata = { title: "Full mock" };
 
 export const dynamic = "force-dynamic";
 
-// Listening 4 × 10 min, Reading 3 × 20 min, Writing 60 min for both tasks.
-const MOCK_MINUTES = 160;
+const scopeCopy: Record<
+  FullMockScope,
+  {
+    tab: string;
+    minutes: number;
+    size: string;
+    heading: string;
+    intro: string;
+    build: string;
+    description: string;
+  }
+> = {
+  FULL: {
+    tab: "Full mock",
+    // Listening 4 × 10 min, Reading 3 × 20 min, Writing 60 min for both tasks.
+    minutes: 160,
+    size: "4 sections",
+    heading: "A new mock,",
+    intro:
+      "We pick four Listening parts, three Reading passages and both Writing tasks at random, skipping anything you have already done.",
+    build: "Build my full mock",
+    description:
+      "A complete Listening, Reading and Writing mock, put together from tests you haven't done yet.",
+  },
+  LISTENING: {
+    tab: "Listening mock",
+    minutes: 40,
+    size: "4 parts · 40 questions",
+    heading: "A full Listening test,",
+    intro:
+      "Parts 1 to 4, picked from recordings you haven't done yet, run as one 40-question test on one clock, just like the real Listening paper.",
+    build: "Build my Listening mock",
+    description:
+      "The whole Listening paper on its own: four parts, 40 questions, one band.",
+  },
+  READING: {
+    tab: "Reading mock",
+    minutes: 60,
+    size: "3 passages · 40 questions",
+    heading: "A full Reading test,",
+    intro:
+      "Passages 1 to 3, picked from texts you haven't read yet, run as one 60-minute, 40-question test, just like the real Reading paper.",
+    build: "Build my Reading mock",
+    description:
+      "The whole Reading paper on its own: three passages, 40 questions, one band.",
+  },
+};
 
 const ctaClass =
-  "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-white px-6 text-sm font-bold text-[#0d1530] transition hover:bg-[#eef2ff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 dark:bg-white dark:text-[#0d1530]";
+  "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-surface px-6 text-sm font-bold text-foreground transition hover:bg-[#eef2ff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 dark:bg-white dark:text-[#0d1530]";
 
-export default async function FullMockIndexPage() {
+export default async function FullMockIndexPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ type?: string }>;
+}) {
   const session = await requireAuth("/full-mock");
+  const scope = parseFullMockScope((await searchParams).type);
   const [cookieStore, access] = await Promise.all([
     cookies(),
     getSubscriptionAccess(session.user.id),
   ]);
-  const plan = openFullMockPlan(
-    cookieStore.get(FULL_MOCK_COOKIE)?.value,
+  const opened = openFullMockPlan(
+    cookieStore.get(fullMockCookieName(scope))?.value,
     session.user.id,
   );
+  const plan = opened && planScope(opened.steps) === scope ? opened : null;
   const [progress, availability, history] = await Promise.all([
     plan && plan.steps.length
       ? getFullMockProgress(session.user.id, plan)
@@ -48,57 +110,103 @@ export default async function FullMockIndexPage() {
     getFullMockAvailability(
       session.user.id,
       access.entitlements.fullMockEveryDays,
+      scope,
     ),
-    getFullMockHistory(session.user.id),
+    getFullMockHistory(session.user.id, scope),
   ]);
 
   return (
-    <StudentShell
-      title="Full Mock"
-      description="A complete Listening, Reading and Writing mock, put together from tests you haven't done yet."
-    >
+    <StudentShell title="Full Mock" description={scopeCopy[scope].description}>
+      <ScopeTabs current={scope} />
       {progress && progress.steps.length ? (
         <ActiveMock progress={progress} availability={availability} />
       ) : (
-        <StartMock availability={availability} />
+        <StartMock availability={availability} scope={scope} />
       )}
-      <MockHistory history={history} />
+      <MockHistory history={history} scope={scope} />
     </StudentShell>
   );
 }
 
-function StartMock({ availability }: { availability: FullMockAvailability }) {
+/** Full mock, or the Listening / Reading paper on its own. */
+function ScopeTabs({ current }: { current: FullMockScope }) {
+  return (
+    <nav className="flex gap-1.5 overflow-x-auto" aria-label="Mock type">
+      {FULL_MOCK_SCOPES.map((scope) => (
+        <Link
+          key={scope}
+          href={fullMockOverviewHref(scope)}
+          aria-current={scope === current ? "page" : undefined}
+          className={`inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-bold transition ${
+            scope === current
+              ? "border-primary/30 bg-primary/10 text-primary"
+              : "border-border bg-card text-muted-foreground hover:border-primary/30 hover:text-foreground"
+          }`}
+        >
+          {scope === "FULL" ? (
+            <PrepNovaIcon name="full-mock" className="h-4 w-4" />
+          ) : (
+            <PrepNovaSkillIcon
+              name={scope === "LISTENING" ? "listening" : "reading"}
+              className="h-5 w-5"
+            />
+          )}
+          {scopeCopy[scope].tab}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+function StartFields({ scope }: { scope: FullMockScope }) {
+  return (
+    <>
+      <input type="hidden" name="action" value="start" />
+      <input type="hidden" name="type" value={scope.toLowerCase()} />
+    </>
+  );
+}
+
+function StartMock({
+  availability,
+  scope,
+}: {
+  availability: FullMockAvailability;
+  scope: FullMockScope;
+}) {
+  const copy = scopeCopy[scope];
   return (
     <section className="pn-learner-hero rounded-[28px] p-6 sm:p-10 lg:p-12">
       <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-semibold text-white/85">
         <PrepNovaIcon name="full-mock" className="h-3.5 w-3.5" />
-        Full mock
+        {fullMockScopeLabel(scope)}
       </p>
       <h2 className="mt-5 max-w-2xl text-3xl font-bold leading-[1.1] tracking-tight text-white sm:text-4xl">
-        A new mock,{" "}
+        {copy.heading}{" "}
         <span className="bg-gradient-to-r from-[#a5b4fc] to-[#c4b5fd] bg-clip-text text-transparent">
           every time
         </span>
       </h2>
       <p className="mt-4 max-w-xl text-sm leading-7 text-white/70 sm:text-base">
-        We pick four Listening parts, three Reading passages and both Writing
-        tasks at random, skipping anything you have already done.
+        {copy.intro}
       </p>
       <div className="mt-5 flex flex-wrap gap-2 text-xs font-semibold text-white/80">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5">
           <PrepNovaIcon name="timer" className="h-3.5 w-3.5" />
-          About {MOCK_MINUTES} minutes
+          {scope === "FULL" ? "About " : ""}
+          {copy.minutes} minutes
         </span>
         <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5">
-          <PrepNovaIcon name="all-tests" className="h-3.5 w-3.5" />4 sections
+          <PrepNovaIcon name="all-tests" className="h-3.5 w-3.5" />
+          {copy.size}
         </span>
       </div>
       <div className="mt-8">
         {availability.canStartNew || availability.canRepick ? (
           <form action="/api/full-mock/plan" method="post">
-            <input type="hidden" name="action" value="start" />
+            <StartFields scope={scope} />
             <button type="submit" className={ctaClass}>
-              Build my full mock
+              {copy.build}
               <PrepNovaIcon name="arrow-right" className="h-4 w-4" />
             </button>
           </form>
@@ -117,6 +225,9 @@ function ActiveMock({
   progress: FullMockProgress;
   availability: FullMockAvailability;
 }) {
+  const scope = progress.scope;
+  const label = fullMockScopeLabel(scope);
+  const headline = fullMockHeadlineBand(scope, progress.bands);
   const total = progress.stages.length;
   const completed = progress.stages.filter(
     (stage) => stage.status === "done",
@@ -134,16 +245,16 @@ function ActiveMock({
           <div className="min-w-0">
             <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-semibold text-white/85">
               <PrepNovaIcon name="full-mock" className="h-3.5 w-3.5" />
-              {finished ? "Full mock complete" : "Your full mock"}
+              {finished ? `${label} complete` : `Your ${label.toLowerCase()}`}
             </span>
             <h2 className="mt-5 text-3xl font-bold leading-[1.1] tracking-tight text-white sm:text-4xl">
               {finished ? (
                 <>
-                  Overall band{" "}
+                  {scope === "FULL"
+                    ? "Overall band"
+                    : `${scope === "LISTENING" ? "Listening" : "Reading"} band`}{" "}
                   <span className="bg-gradient-to-r from-[#a5b4fc] to-[#c4b5fd] bg-clip-text text-transparent">
-                    {progress.bands.overall != null
-                      ? formatBand(progress.bands.overall)
-                      : "pending"}
+                    {headline != null ? formatBand(headline) : "pending"}
                   </span>
                 </>
               ) : (
@@ -157,8 +268,12 @@ function ActiveMock({
             </h2>
             <p className="mt-3 max-w-2xl text-sm leading-6 text-white/70">
               {finished
-                ? progress.bands.overall != null
-                  ? "Every section is finished."
+                ? headline != null
+                  ? scope === "FULL"
+                    ? "Every section is finished."
+                    : `${progress.raw[scope === "LISTENING" ? "listening" : "reading"]?.correct ?? 0} of ${
+                        progress.raw[scope === "LISTENING" ? "listening" : "reading"]?.total ?? 40
+                      } correct.`
                   : "The overall band appears once both Writing tasks are scored."
                 : `Next: ${next.label}`}
             </p>
@@ -168,10 +283,10 @@ function ActiveMock({
               aria-valuenow={percent}
               aria-valuemin={0}
               aria-valuemax={100}
-              aria-label="Full mock progress"
+              aria-label={`${label} progress`}
             >
               <div
-                className="h-full rounded-full bg-white"
+                className="h-full rounded-full bg-surface"
                 style={{ width: `${percent}%` }}
               />
             </div>
@@ -185,7 +300,7 @@ function ActiveMock({
               </Link>
             ) : availability.canStartNew ? (
               <form action="/api/full-mock/plan" method="post">
-                <input type="hidden" name="action" value="start" />
+                <StartFields scope={scope} />
                 <button type="submit" className={ctaClass}>
                   Build a new mock
                   <PrepNovaIcon name="refresh" className="h-4 w-4" />
@@ -206,11 +321,11 @@ function ActiveMock({
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 id="mock-steps-title" className="text-lg font-bold">
-            Your mock
+            Your {label.toLowerCase()}
           </h2>
           {!finished && availability.canRepick ? (
             <form action="/api/full-mock/plan" method="post">
-              <input type="hidden" name="action" value="start" />
+              <StartFields scope={scope} />
               <button
                 type="submit"
                 className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-border px-4 text-xs font-semibold text-muted-foreground transition hover:border-primary/40 hover:text-primary"
@@ -251,106 +366,23 @@ function ActiveMock({
   );
 }
 
-function BandSummary({ progress }: { progress: FullMockProgress }) {
-  const { bands, raw } = progress;
-  const task1 =
-    progress.steps.find((step) => step.key === "W1")?.band ?? null;
-  const task2 =
-    progress.steps.find((step) => step.key === "W2")?.band ?? null;
-  if (
-    bands.listening == null &&
-    bands.reading == null &&
-    task1 == null &&
-    task2 == null
-  ) {
-    return null;
-  }
-
-  const writingMean =
-    task1 != null && task2 != null ? (task1 + task2 * 2) / 3 : null;
-  const rows = [
-    {
-      label: "Listening",
-      band: bands.listening,
-      detail: raw.listening
-        ? `${raw.listening.correct}/${raw.listening.total} correct`
-        : "Not finished yet",
-    },
-    {
-      label: "Reading",
-      band: bands.reading,
-      detail: raw.reading
-        ? `${raw.reading.correct}/${raw.reading.total} correct`
-        : "Not finished yet",
-    },
-    {
-      label: "Writing",
-      band: bands.writing,
-      detail:
-        writingMean != null
-          ? `(Task 1 ${task1!.toFixed(1)} + 2 × Task 2 ${task2!.toFixed(1)}) ÷ 3 = ${
-              Math.round(writingMean * 100) / 100
-            }`
-          : `Task 1 ${task1 != null ? task1.toFixed(1) : "—"} · Task 2 ${
-              task2 != null ? task2.toFixed(1) : "—"
-            } · Task 2 counts double`,
-    },
-  ];
-  const available = rows
-    .map((row) => row.band)
-    .filter((band): band is number => band != null);
-
-  return (
-    <section
-      className="glass-panel rounded-3xl border p-5 sm:p-6"
-      aria-labelledby="mock-bands-title"
-    >
-      <h2 id="mock-bands-title" className="text-lg font-bold">
-        Band breakdown
-      </h2>
-      <dl className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {rows.map((row) => (
-          <div
-            key={row.label}
-            className="rounded-2xl border border-border bg-card p-4"
-          >
-            <dt className="text-sm font-semibold text-muted-foreground">
-              {row.label}
-            </dt>
-            <dd className="mt-1 text-3xl font-bold tracking-tight">
-              {row.band != null ? formatBand(row.band) : "—"}
-            </dd>
-            <p className="mt-2 font-mono text-[11px] leading-5 text-muted-foreground">
-              {row.detail}
-            </p>
-          </div>
-        ))}
-        <div className="rounded-2xl border border-primary/30 bg-primary/5 p-4">
-          <dt className="text-sm font-semibold text-primary">Overall</dt>
-          <dd className="mt-1 text-3xl font-bold tracking-tight text-primary">
-            {bands.overall != null ? formatBand(bands.overall) : "—"}
-          </dd>
-          <p className="mt-2 font-mono text-[11px] leading-5 text-muted-foreground">
-            {available.length === 3
-              ? `(${available.map((band) => band.toFixed(1)).join(" + ")}) ÷ 3 = ${
-                  Math.round(
-                    (available.reduce((sum, band) => sum + band, 0) / 3) * 100,
-                  ) / 100
-                }`
-              : "Mean of Listening, Reading and Writing"}
-          </p>
-        </div>
-      </dl>
-      <p className="mt-3 text-xs leading-5 text-muted-foreground">
-        Bands are rounded the IELTS way: .25 goes up to .5 and .75 up to the
-        next whole band. Speaking is not part of this mock yet.
-      </p>
-    </section>
-  );
-}
-
-function MockHistory({ history }: { history: FullMockHistoryItem[] }) {
+function MockHistory({
+  history,
+  scope,
+}: {
+  history: FullMockHistoryItem[];
+  scope: FullMockScope;
+}) {
   if (!history.length) return null;
+  const columns = (
+    [
+      ["Listening", "listening"],
+      ["Reading", "reading"],
+      ["Writing", "writing"],
+    ] as const
+  ).filter(
+    ([label]) => scope === "FULL" || label.toUpperCase() === scope,
+  );
   const date = new Intl.DateTimeFormat("en-GB", {
     day: "numeric",
     month: "short",
@@ -366,33 +398,72 @@ function MockHistory({ history }: { history: FullMockHistoryItem[] }) {
       aria-labelledby="mock-history-title"
     >
       <h2 id="mock-history-title" className="text-lg font-bold">
-        Past mocks
+        Past {scope === "FULL" ? "mocks" : `${fullMockScopeLabel(scope).toLowerCase()}s`}
       </h2>
+      <p className="mt-1 text-xs text-muted-foreground">
+        Open a mock to see its section scores and review every part.
+      </p>
       <div className="mt-4 overflow-x-auto">
         <table className="w-full min-w-[420px] text-sm">
           <thead>
             <tr className="text-left text-xs font-semibold text-muted-foreground">
               <th className="pb-2 font-semibold">Mock</th>
-              <th className="pb-2 text-center font-semibold">Listening</th>
-              <th className="pb-2 text-center font-semibold">Reading</th>
-              <th className="pb-2 text-center font-semibold">Writing</th>
-              <th className="pb-2 text-right font-semibold">Overall</th>
+              {columns.map(([label]) => (
+                <th
+                  key={label}
+                  className={`pb-2 font-semibold ${scope === "FULL" ? "text-center" : "text-right"}`}
+                >
+                  {label}
+                </th>
+              ))}
+              {scope === "FULL" ? (
+                <th className="pb-2 text-right font-semibold">Overall</th>
+              ) : null}
+              <th className="pb-2">
+                <span className="sr-only">Details</span>
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border/60">
             {history.map((item) => (
-              <tr key={item.id}>
+              <tr key={item.id} className="transition hover:bg-muted/40">
                 <td className="py-2.5">
-                  <span className="font-bold">Mock #{item.number}</span>
+                  <Link
+                    href={`/full-mock/history/${item.id}`}
+                    className="font-bold hover:text-primary"
+                  >
+                    {scope === "FULL" ? "Mock" : fullMockScopeLabel(scope)} #
+                    {item.number}
+                  </Link>
                   <span className="ml-2 text-xs text-muted-foreground">
                     {date.format(item.completedAt)}
                   </span>
                 </td>
-                <td className="py-2.5 text-center">{band(item.listening)}</td>
-                <td className="py-2.5 text-center">{band(item.reading)}</td>
-                <td className="py-2.5 text-center">{band(item.writing)}</td>
-                <td className="py-2.5 text-right font-bold text-primary">
-                  {band(item.overall)}
+                {columns.map(([label, key]) => (
+                  <td
+                    key={label}
+                    className={
+                      scope === "FULL"
+                        ? "py-2.5 text-center"
+                        : "py-2.5 text-right font-bold text-primary"
+                    }
+                  >
+                    {band(item[key])}
+                  </td>
+                ))}
+                {scope === "FULL" ? (
+                  <td className="py-2.5 text-right font-bold text-primary">
+                    {band(item.overall)}
+                  </td>
+                ) : null}
+                <td className="py-2.5 pl-3 text-right">
+                  <Link
+                    href={`/full-mock/history/${item.id}`}
+                    className="inline-flex min-h-8 items-center gap-1 rounded-lg bg-primary-subtle px-3 text-xs font-bold text-primary transition hover:brightness-95"
+                  >
+                    Details
+                    <PrepNovaIcon name="arrow-right" className="h-3.5 w-3.5" />
+                  </Link>
                 </td>
               </tr>
             ))}
@@ -429,41 +500,6 @@ function NextMockNotice({ nextAt }: { nextAt: Date | null }) {
         No wait with Premium
       </Link>
     </div>
-  );
-}
-
-function DoneRow({ stage }: { stage: FullMockStage }) {
-  const icon = stage.skill.toLowerCase() as "listening" | "reading" | "writing";
-  const score = [
-    stage.band != null ? `Band ${formatBand(stage.band)}` : null,
-    stage.correct != null && stage.total
-      ? `${stage.correct}/${stage.total}`
-      : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
-
-  return (
-    <li className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-2.5 first:pt-0 last:pb-0">
-      <PrepNovaSkillIcon name={icon} className="h-8 w-8 shrink-0" />
-      <span className="min-w-0 flex-1 text-sm font-bold">{stage.label}</span>
-      <span className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">
-        {score || "Submitted"}
-      </span>
-      {stage.reviews.length ? (
-        <span className="flex flex-wrap gap-1.5">
-          {stage.reviews.map((review) => (
-            <Link
-              key={review.href}
-              href={review.href}
-              className="inline-flex min-h-8 items-center rounded-lg border border-border bg-card px-2.5 text-xs font-semibold transition hover:border-primary/40 hover:text-primary"
-            >
-              {stage.reviews.length > 1 ? review.label : "Review"}
-            </Link>
-          ))}
-        </span>
-      ) : null}
-    </li>
   );
 }
 

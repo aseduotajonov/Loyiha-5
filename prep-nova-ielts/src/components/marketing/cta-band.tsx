@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Reveal } from "@/components/motion/reveal";
 
 type CtaBandProps = {
   title?: string;
@@ -18,7 +19,10 @@ export function CtaBand({
 }: CtaBandProps) {
   return (
     <section className="px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
-      <div className="pn-learner-hero pn-tone-violet mx-auto max-w-[1200px] rounded-[32px] px-6 py-14 text-center sm:px-10 lg:py-16">
+      <Reveal
+        variant="scale"
+        className="pn-learner-hero pn-tone-violet mx-auto max-w-[1200px] rounded-[32px] px-6 py-14 text-center sm:px-10 lg:py-16"
+      >
         <div className="relative mx-auto max-w-2xl">
           <h2 className="text-balance text-3xl font-bold tracking-[-0.04em] sm:text-[2.6rem] sm:leading-[1.1]">
             {title}
@@ -38,7 +42,7 @@ export function CtaBand({
             </Link>
           </Button>
         </div>
-      </div>
+      </Reveal>
     </section>
   );
 }

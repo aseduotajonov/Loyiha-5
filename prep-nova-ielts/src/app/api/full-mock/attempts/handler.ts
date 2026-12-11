@@ -11,8 +11,21 @@ import { ListeningAttemptError } from "@/lib/listening";
 import { ReadingAttemptError } from "@/lib/reading";
 import { listeningAttemptSaveSchema } from "@/lib/validations/listening";
 
+/** The runner's test id says which mock and which section it is. */
+const runnerTests = {
+  "full-mock-listening": { scope: "FULL", skill: "LISTENING" },
+  "full-mock-reading": { scope: "FULL", skill: "READING" },
+  "listening-mock": { scope: "LISTENING", skill: "LISTENING" },
+  "reading-mock": { scope: "READING", skill: "READING" },
+} as const;
+
 const requestSchema = listeningAttemptSaveSchema.extend({
-  testId: z.enum(["full-mock-listening", "full-mock-reading"]),
+  testId: z.enum([
+    "full-mock-listening",
+    "full-mock-reading",
+    "listening-mock",
+    "reading-mock",
+  ]),
 });
 
 /**
@@ -30,16 +43,16 @@ export async function handleFullMockAttempt(request: Request, submit: boolean) {
     return NextResponse.json({ error: "Invalid answers." }, { status: 400 });
   }
 
-  const plan = await readFullMockPlan(session.user.id);
+  const { scope, skill } = runnerTests[parsed.data.testId];
+  const plan = await readFullMockPlan(session.user.id, scope);
   if (!plan) {
     return NextResponse.json(
-      { error: "This full mock has ended. Build a new one from the Full Mock page." },
+      { error: "This mock has ended. Build a new one from the Full Mock page." },
       { status: 409 },
     );
   }
 
   try {
-    const skill = parsed.data.testId === "full-mock-listening" ? "LISTENING" : "READING";
     const saved = await saveFullMockAnswers({
       userId: session.user.id,
       plan,

@@ -24,7 +24,7 @@ import { OptionsEditor } from "./options-editor";
 import { StudentPreview } from "./student-preview";
 
 const field =
-  "w-full rounded-md border border-input bg-white px-3 py-2 text-sm";
+  "w-full rounded-md border border-input bg-surface px-3 py-2 text-sm";
 export function AuthoringEditor({
   initial,
   testId: initialTestId,
@@ -207,7 +207,7 @@ export function AuthoringEditor({
   }
   return (
     <div className="space-y-4">
-      <div className="sticky top-0 z-20 flex flex-wrap items-center gap-2 rounded-xl border bg-white/95 p-3 shadow-sm">
+      <div className="sticky top-0 z-20 flex flex-wrap items-center gap-2 rounded-xl border bg-surface/95 p-3 shadow-sm">
         <Button variant="outline" size="sm" onClick={history.undo}>
           Undo
         </Button>
@@ -217,7 +217,7 @@ export function AuthoringEditor({
         <Button variant="outline" size="sm" onClick={history.restore}>
           Restore browser recovery
         </Button>
-        <span className="text-xs text-slate-500">
+        <span className="text-xs text-muted-foreground">
           {history.saved ? "Recovery saved on this browser" : "Unsaved changes"}
         </span>
         <Button variant="outline" onClick={() => setPreview(!preview)}>
@@ -241,12 +241,12 @@ export function AuthoringEditor({
         </Button>
       </div>
       {message && (
-        <p role="status" className="rounded border bg-slate-50 p-3 text-sm">
+        <p role="status" className="rounded border bg-surface-sunken p-3 text-sm">
           {message}
         </p>
       )}
       {doc.importJobId && (
-        <div className="grid grid-cols-2 gap-2 rounded-xl border bg-white p-3 text-sm sm:grid-cols-4 xl:grid-cols-8">
+        <div className="grid grid-cols-2 gap-2 rounded-xl border bg-surface p-3 text-sm sm:grid-cols-4 xl:grid-cols-8">
           {[
             [
               doc.module === "listening" ? "Sections" : "Passages",
@@ -289,7 +289,7 @@ export function AuthoringEditor({
               allGroups.filter((item) => item.confidence === "low").length,
             ],
           ].map(([label, value]) => (
-            <div key={label} className="rounded bg-slate-50 p-2">
+            <div key={label} className="rounded bg-surface-sunken p-2">
               <strong className="block text-lg">{value}</strong>
               {label}
             </div>
@@ -354,7 +354,7 @@ export function AuthoringEditor({
             </div>
           )}
           <div className="min-w-0 space-y-4">
-            <div className="grid gap-3 rounded-xl border bg-white p-4 sm:grid-cols-2">
+            <div className="grid gap-3 rounded-xl border bg-surface p-4 sm:grid-cols-2">
               <label>
                 Title
                 <input
@@ -436,7 +436,7 @@ export function AuthoringEditor({
                 </label>
               )}
             </div>
-            <details className="rounded border bg-white p-3">
+            <details className="rounded border bg-surface p-3">
               <summary>Advanced metadata</summary>
               <label className="block">
                 General instructions
@@ -469,7 +469,7 @@ export function AuthoringEditor({
               <details
                 open
                 key={s.id}
-                className="rounded-xl border bg-white p-4"
+                className="rounded-xl border bg-surface p-4"
                 draggable
                 onDragStart={(e) =>
                   e.dataTransfer.setData("section", String(si))
@@ -905,7 +905,7 @@ export function AuthoringEditor({
                               <div
                                 id={`question-${q.id}`}
                                 key={q.id}
-                                className="space-y-2 rounded border bg-slate-50 p-3"
+                                className="space-y-2 rounded border bg-surface-sunken p-3"
                                 onFocus={() => setSource(q.source)}
                                 draggable
                                 onDragStart={(e) => {
@@ -958,7 +958,7 @@ export function AuthoringEditor({
                                   </label>
                                 </div>
                                 {q.confidenceScore !== undefined && (
-                                  <p className="text-xs text-slate-500">
+                                  <p className="text-xs text-muted-foreground">
                                     Detection confidence:{" "}
                                     {Math.round(q.confidenceScore * 100)}%
                                   </p>
@@ -1212,7 +1212,7 @@ export function AuthoringEditor({
               </Button>
             </div>
             {doc.blocks.length > 0 && (
-              <details open className="rounded border bg-white p-3">
+              <details open className="rounded border bg-surface p-3">
                 <summary>
                   Extracted source blocks · {doc.blocks.length} · merge, split
                   or recover text
@@ -1386,7 +1386,7 @@ export function AuthoringEditor({
               </details>
             )}
             {doc.importJobId && (
-              <label className="flex items-start gap-2 rounded border bg-white p-3 text-sm">
+              <label className="flex items-start gap-2 rounded border bg-surface p-3 text-sm">
                 <input
                   type="checkbox"
                   checked={doc.reviewed}

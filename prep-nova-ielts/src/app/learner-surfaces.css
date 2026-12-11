@@ -319,3 +319,16 @@ html:not(.dark) .learner-app .pn-admin :is(input, select, textarea):not([type="c
 html:not(.dark) .learner-app .pn-admin :is(input, select, textarea):not([type="checkbox"], [type="radio"]):hover:not(:disabled) {
   border-color: var(--border-strong);
 }
+
+/* Phones: drop the remaining backdrop blurs. The canvas behind them is a flat
+   tint, so the blur adds nothing visible but costs GPU time on every scroll. */
+@media (max-width: 767px) {
+  .learner-app:not(.pn-force-light) :is(.floating-control, .surface-lifted, .artwork-tile) {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  html:not(.dark) .learner-app:not(.pn-force-light) .floating-control {
+    background: #ffffff;
+  }
+}
