@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { TestType } from "@prisma/client";
 import { notFound } from "next/navigation";
 import { MockTestRunner } from "@/components/mock/mock-test-runner";
@@ -8,6 +9,8 @@ import {
 import { toFullSkillsPracticeLabel } from "@/lib/mock-labels";
 import { getMockTestForRunner } from "@/lib/mock-tests";
 import { requirePlanEntitlement } from "@/lib/rbac";
+
+export const metadata: Metadata = { title: "Full mock test" };
 
 export const dynamic = "force-dynamic";
 

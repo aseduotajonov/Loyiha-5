@@ -62,6 +62,7 @@ export function Footer() {
               links={[
                 ["Features", "/features"],
                 ["Help & FAQ", "/faq"],
+                ["Blog", "/blog"],
                 ["Contact", "/contact"],
                 ["About", "/about"],
               ]}

@@ -257,6 +257,7 @@ export function resolveEntitlements(
       value.speakingAiMonthly,
       fallback.speakingAiMonthly,
     ),
+    askAiDaily: numericLimit(value.askAiDaily, fallback.askAiDaily),
     basicDashboard: booleanValue(value.basicDashboard, fallback.basicDashboard),
     progressTracking: booleanValue(
       value.progressTracking,

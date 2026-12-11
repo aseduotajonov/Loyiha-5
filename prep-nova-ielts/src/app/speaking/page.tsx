@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import {
   LearnerPracticeLibrary,
@@ -8,6 +9,8 @@ import { PrepNovaSkillIcon } from "@/components/prepnova/prepnova-assets";
 import { SPEAKING_ENABLED, speakingDisclaimer } from "@/constants/speaking";
 import { filterLearnerLibrary, getLearnerLibrary } from "@/lib/learner-library";
 import { requireAuth } from "@/lib/rbac";
+
+export const metadata: Metadata = { title: "Speaking" };
 
 export const dynamic = "force-dynamic";
 

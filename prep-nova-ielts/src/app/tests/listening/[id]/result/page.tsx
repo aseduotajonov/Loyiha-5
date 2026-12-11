@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { FullMockReturnBanner } from "@/components/mock/full-mock-return-banner";
 import { ResultSummaryView } from "@/components/results/result-summary-view";
@@ -5,6 +6,8 @@ import { listeningQuestionTypeLabels } from "@/constants/listening";
 import { buildAttemptAnalysis } from "@/lib/attempt-analysis";
 import { getLatestListeningResult } from "@/lib/listening";
 import { requireAuth } from "@/lib/rbac";
+
+export const metadata: Metadata = { title: "Listening result" };
 
 export const dynamic = "force-dynamic";
 

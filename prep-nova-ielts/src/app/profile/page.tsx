@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import {
   PrepNovaIcon,
@@ -12,6 +13,8 @@ import {
 import { StudentShell } from "@/components/student/student-shell";
 import { requireAuth } from "@/lib/rbac";
 import { getStudentProfile } from "@/lib/student-dashboard";
+
+export const metadata: Metadata = { title: "Profile" };
 
 export const dynamic = "force-dynamic";
 

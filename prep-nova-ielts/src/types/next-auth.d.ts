@@ -24,5 +24,6 @@ declare module "next-auth/jwt" {
     role?: UserRole;
     status?: UserStatus;
     onboardingCompleted?: boolean;
+    sessionVersion?: number;
   }
 }

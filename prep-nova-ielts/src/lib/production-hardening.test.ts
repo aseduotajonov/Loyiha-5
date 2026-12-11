@@ -17,6 +17,26 @@ test("client IP comes from the first forwarded address", () => {
   assert.equal(getClientIp(undefined), "unknown");
 });
 
+test("platform-set IP headers win over a spoofable x-forwarded-for", () => {
+  assert.equal(
+    getClientIp(
+      new Headers({ "x-forwarded-for": "6.6.6.6", "x-real-ip": "5.6.7.8" }),
+    ),
+    "5.6.7.8",
+  );
+  process.env.TRUSTED_IP_HEADER = "cf-connecting-ip";
+  try {
+    assert.equal(
+      getClientIp(
+        new Headers({ "x-real-ip": "5.6.7.8", "cf-connecting-ip": "9.9.9.9" }),
+      ),
+      "9.9.9.9",
+    );
+  } finally {
+    delete process.env.TRUSTED_IP_HEADER;
+  }
+});
+
 test("captcha is skipped when Turnstile is not configured", async () => {
   delete process.env.TURNSTILE_SECRET_KEY;
   delete process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;

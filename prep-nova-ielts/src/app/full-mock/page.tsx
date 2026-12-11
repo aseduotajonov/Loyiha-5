@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import {
@@ -8,7 +9,7 @@ import { StudentShell } from "@/components/student/student-shell";
 import { formatBand } from "@/lib/format";
 import {
   FULL_MOCK_COOKIE,
-  decodeFullMockPlan,
+  openFullMockPlan,
   getFullMockAvailability,
   getFullMockHistory,
   getFullMockProgress,
@@ -19,6 +20,8 @@ import {
 } from "@/lib/full-mock-plan";
 import { requireAuth } from "@/lib/rbac";
 import { getSubscriptionAccess } from "@/lib/subscription";
+
+export const metadata: Metadata = { title: "Full mock" };
 
 export const dynamic = "force-dynamic";
 
@@ -34,7 +37,10 @@ export default async function FullMockIndexPage() {
     cookies(),
     getSubscriptionAccess(session.user.id),
   ]);
-  const plan = decodeFullMockPlan(cookieStore.get(FULL_MOCK_COOKIE)?.value);
+  const plan = openFullMockPlan(
+    cookieStore.get(FULL_MOCK_COOKIE)?.value,
+    session.user.id,
+  );
   const [progress, availability, history] = await Promise.all([
     plan && plan.steps.length
       ? getFullMockProgress(session.user.id, plan)

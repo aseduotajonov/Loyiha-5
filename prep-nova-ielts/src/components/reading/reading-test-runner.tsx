@@ -45,6 +45,7 @@ import {
 } from "@/components/ielts/group-renderer";
 import type { Group } from "@/lib/ielts/model";
 import { isUnsupportedRichMediaQuestionType } from "@/lib/question-capabilities";
+import { getQuestionNumber, isAnswered } from "@/lib/test-runner-utils";
 
 type ReadingRunnerProps = {
   preview?: boolean;
@@ -1322,23 +1323,12 @@ function renderPassageText(
   });
 }
 
-function isAnswered(
-  answer:
-    { value?: string | null; selectedOptionId?: string | null } | undefined,
-) {
-  return Boolean(answer?.selectedOptionId || answer?.value?.trim());
-}
-
 function getInputPlaceholder(questionType: string) {
   if (questionType.includes("MATCHING"))
     return "Enter letter, paragraph, or feature";
   if (questionType.includes("COMPLETION")) return "Complete the gap";
   if (questionType.includes("LABELLING")) return "Enter the label";
   return "Type your answer";
-}
-
-function getQuestionNumber(questions: { id: string }[], questionId: string) {
-  return questions.findIndex((question) => question.id === questionId) + 1;
 }
 
 function renderPromptWithBlank(prompt: string) {

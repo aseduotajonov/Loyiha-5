@@ -1,7 +1,10 @@
+import type { Metadata } from "next";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { ImportWorkflow } from "@/components/ielts/import-workflow";
 import { requireRole } from "@/lib/rbac";
 import { prisma } from "@/lib/prisma";
+
+export const metadata: Metadata = { title: "Admin · Import IELTS test" };
 export const dynamic = "force-dynamic";
 export default async function ImportPage() {
   const session = await requireRole(["ADMIN"]);

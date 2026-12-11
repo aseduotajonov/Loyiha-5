@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import {
   ArticleCardLink,
@@ -8,6 +9,8 @@ import { PrepNovaIcon } from "@/components/prepnova/prepnova-assets";
 import { StudentShell } from "@/components/student/student-shell";
 import { getPublishedArticles } from "@/lib/articles";
 import { requireAuth } from "@/lib/rbac";
+
+export const metadata: Metadata = { title: "Articles" };
 
 export const dynamic = "force-dynamic";
 

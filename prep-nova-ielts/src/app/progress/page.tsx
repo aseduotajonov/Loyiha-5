@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { SPEAKING_ENABLED } from "@/constants/speaking";
 import { ResultsGrowthChart } from "@/components/student/results-growth-chart";
@@ -12,6 +13,8 @@ import { requirePlanEntitlement } from "@/lib/rbac";
 import { normalizeSpeakingEvaluation } from "@/lib/speaking";
 import { getStudentProgress } from "@/lib/student-dashboard";
 import { normalizeWritingEvaluation } from "@/lib/writing-evaluation";
+
+export const metadata: Metadata = { title: "Progress" };
 
 export const dynamic = "force-dynamic";
 

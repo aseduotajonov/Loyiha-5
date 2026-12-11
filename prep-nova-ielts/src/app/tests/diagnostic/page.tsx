@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { SPEAKING_ENABLED } from "@/constants/speaking";
 import type { ReactNode } from "react";
 import Link from "next/link";
@@ -5,6 +6,8 @@ import { ArrowRight, CheckCircle2, Clock3, Gauge, Layers, Lock, Target } from "l
 import { StudentShell } from "@/components/student/student-shell";
 import { requireAuth } from "@/lib/rbac";
 import { getPublishedDiagnostics } from "@/lib/mock-tests";
+
+export const metadata: Metadata = { title: "Diagnostic test" };
 
 export const dynamic = "force-dynamic";
 

@@ -119,6 +119,29 @@ export function limitUser(userId: string, bucket: keyof typeof userBuckets) {
   ]);
 }
 
+/**
+ * Daily Ask AI allowance from the learner's plan. Returns a 429 response with a
+ * plan-specific message once the day's messages are used up.
+ */
+export async function limitAskAiDaily(userId: string, dailyLimit: number) {
+  const result = await consumeRateLimit(`ask-ai-day:user:${userId}`, {
+    limit: Math.max(0, dailyLimit),
+    windowSeconds: 24 * 60 * 60,
+  });
+  if (result.allowed) return null;
+  const hours = Math.max(1, Math.ceil(result.retryAfterSeconds / 3600));
+  return NextResponse.json(
+    {
+      error: `You have used today's ${dailyLimit} Ask AI messages. They renew in about ${hours} hour${hours === 1 ? "" : "s"}; upgrading your plan raises the limit.`,
+      code: "ASK_AI_DAILY_LIMIT",
+    },
+    {
+      status: 429,
+      headers: { "Retry-After": String(result.retryAfterSeconds) },
+    },
+  );
+}
+
 export function tooManyRequests(retryAfterSeconds: number) {
   const minutes = Math.max(1, Math.ceil(retryAfterSeconds / 60));
   return NextResponse.json(
@@ -140,11 +163,17 @@ export function getClientIp(headers: HeaderSource) {
     return Array.isArray(value) ? value[0] : value;
   };
 
-  const forwarded = read("x-forwarded-for")?.split(",")[0]?.trim();
+  // A header named by the operator (e.g. "cf-connecting-ip" behind Cloudflare)
+  // wins. Otherwise headers the platform writes itself come first: Vercel sets
+  // x-vercel-forwarded-for and x-real-ip, while a client can put anything in
+  // the first entry of x-forwarded-for, so that is only the last resort.
+  const trusted = process.env.TRUSTED_IP_HEADER?.trim().toLowerCase();
+  const pick = (name: string) => read(name)?.split(",")[0]?.trim();
   return (
-    forwarded ||
-    read("x-real-ip")?.trim() ||
-    read("cf-connecting-ip")?.trim() ||
+    (trusted ? pick(trusted) : undefined) ||
+    pick("x-vercel-forwarded-for") ||
+    pick("x-real-ip") ||
+    pick("x-forwarded-for") ||
     "unknown"
   );
 }

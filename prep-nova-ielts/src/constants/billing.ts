@@ -9,6 +9,8 @@ export type PlanEntitlements = {
   /** Days between two bank-built full mocks; null = no wait. */
   fullMockEveryDays: number | null;
   speakingAiMonthly: number;
+  /** Ask AI chat messages per rolling day. */
+  askAiDaily: number;
   basicDashboard: boolean;
   progressTracking: boolean;
   mistakeNotebook: boolean;
@@ -53,6 +55,7 @@ export const planCatalog: Record<
       "1 full mock every 3 days",
       "2 Writing AI checks every 3 days",
       "3 Speaking practices per month",
+      "15 Ask AI messages per day",
       "Basic dashboard",
     ],
     entitlements: {
@@ -62,6 +65,7 @@ export const planCatalog: Record<
       writingAiPerWindow: 2,
       fullMockEveryDays: 3,
       speakingAiMonthly: 3,
+      askAiDaily: 15,
       basicDashboard: true,
       progressTracking: false,
       mistakeNotebook: false,
@@ -85,6 +89,7 @@ export const planCatalog: Record<
       "1 full mock every 3 days",
       "2 Writing AI checks every 3 days (20 per month)",
       "20 Speaking practices per month",
+      "60 Ask AI messages per day",
       "Progress tracking",
       "Mistake and vocabulary notebooks",
     ],
@@ -95,6 +100,7 @@ export const planCatalog: Record<
       writingAiPerWindow: 2,
       fullMockEveryDays: 3,
       speakingAiMonthly: 20,
+      askAiDaily: 60,
       basicDashboard: true,
       progressTracking: true,
       mistakeNotebook: true,
@@ -116,6 +122,7 @@ export const planCatalog: Record<
       "All practice and multi-skill simulations",
       "100 Writing AI checks per month",
       "100 Speaking practices per month",
+      "200 Ask AI messages per day",
       "Advanced analytics",
       "Personal study plan",
       "Downloadable progress reports",
@@ -127,6 +134,7 @@ export const planCatalog: Record<
       writingAiPerWindow: null,
       fullMockEveryDays: null,
       speakingAiMonthly: 100,
+      askAiDaily: 200,
       basicDashboard: true,
       progressTracking: true,
       mistakeNotebook: true,

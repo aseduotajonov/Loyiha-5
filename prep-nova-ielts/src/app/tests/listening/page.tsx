@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import {
   LearnerPracticeLibrary,
   LibrarySummaryCards,
@@ -5,6 +6,8 @@ import {
 import { StudentShell } from "@/components/student/student-shell";
 import { filterLearnerLibrary, getLearnerLibrary } from "@/lib/learner-library";
 import { requireAuth } from "@/lib/rbac";
+
+export const metadata: Metadata = { title: "Listening tests" };
 
 export const dynamic = "force-dynamic";
 

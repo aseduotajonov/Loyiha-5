@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { SPEAKING_ENABLED } from "@/constants/speaking";
 import type { ReactNode } from "react";
 import Link from "next/link";
@@ -33,6 +34,8 @@ import { getStudentProfile } from "@/lib/student-dashboard";
 import { getBillingOverview, getPracticeUsage } from "@/lib/subscription";
 import { formatUzs, getCheckoutProviders, getPlanPriceUzs } from "@/lib/local-payments";
 import { getWritingAiUsage } from "@/lib/writing";
+
+export const metadata: Metadata = { title: "Billing" };
 
 export const dynamic = "force-dynamic";
 

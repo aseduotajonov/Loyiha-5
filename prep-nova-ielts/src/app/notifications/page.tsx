@@ -1,7 +1,10 @@
+import type { Metadata } from "next";
 import { NotificationCenter } from "@/components/student/notification-center";
 import { StudentShell } from "@/components/student/student-shell";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/rbac";
+
+export const metadata: Metadata = { title: "Notifications" };
 
 export const dynamic = "force-dynamic";
 

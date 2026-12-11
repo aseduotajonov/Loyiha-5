@@ -2,7 +2,7 @@ import { AttemptStatus, SkillType } from "@prisma/client";
 import { cookies } from "next/headers";
 import {
   FULL_MOCK_COOKIE,
-  decodeFullMockPlan,
+  openFullMockPlan,
   getFullMockProgress,
   type FullMockPlan,
 } from "@/lib/full-mock-plan";
@@ -47,9 +47,11 @@ type RunnerQuestion = {
   options: { id: string; text: string; order: number }[];
 };
 
-export async function readFullMockPlan(): Promise<FullMockPlan | null> {
+export async function readFullMockPlan(
+  userId: string,
+): Promise<FullMockPlan | null> {
   const store = await cookies();
-  return decodeFullMockPlan(store.get(FULL_MOCK_COOKIE)?.value);
+  return openFullMockPlan(store.get(FULL_MOCK_COOKIE)?.value, userId);
 }
 
 /**

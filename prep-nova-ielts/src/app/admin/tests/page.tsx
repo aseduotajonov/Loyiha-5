@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -8,6 +9,8 @@ import {
   PenLine,
 } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
+
+export const metadata: Metadata = { title: "Admin · Tests" };
 
 const destinations = [
   {

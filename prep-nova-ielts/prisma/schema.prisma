@@ -14,6 +14,8 @@ model User {
   image               String?
   stripeCustomerId    String?              @unique
   passwordHash        String?
+  /// Bumped when the password changes; JWTs carrying an older value are signed out.
+  sessionVersion      Int                  @default(0)
   role                UserRole             @default(STUDENT)
   status              UserStatus           @default(ACTIVE)
   profile             Profile?
@@ -333,6 +335,7 @@ model Attempt {
   updatedAt            DateTime             @updatedAt
 
   @@index([userId, updatedAt])
+  @@index([userId, testId, status])
 }
 
 model AttemptAnswer {
@@ -506,6 +509,8 @@ model AIEvaluation {
   user                 User                @relation(fields: [userId], references: [id], onDelete: Cascade)
   writingSubmission    WritingSubmission?  @relation(fields: [writingSubmissionId], references: [id], onDelete: Cascade)
   speakingSubmission   SpeakingSubmission? @relation(fields: [speakingSubmissionId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
 }
 
 model StudyPlan {
@@ -695,6 +700,8 @@ model Notification {
   readAt    DateTime?
   user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   createdAt DateTime         @default(now())
+
+  @@index([userId, createdAt])
 }
 
 enum UserRole {

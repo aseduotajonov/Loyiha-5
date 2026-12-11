@@ -4,7 +4,8 @@ import { chatCompletion, getAiConfig, readChatCompletionStream } from "@/lib/ai-
 import { askAiRequestSchema, buildAskAiInstructions, trimAskAiHistory } from "@/lib/ask-ai";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { limitUser } from "@/lib/rate-limit";
+import { limitAskAiDaily, limitUser } from "@/lib/rate-limit";
+import { getSubscriptionAccess } from "@/lib/subscription";
 
 export async function POST(request: Request) {
   const session = await getServerSession(authOptions);
@@ -27,6 +28,12 @@ export async function POST(request: Request) {
 
   const limited = await limitUser(session.user.id, "ai");
   if (limited) return limited;
+  const access = await getSubscriptionAccess(session.user.id);
+  const overDaily = await limitAskAiDaily(
+    session.user.id,
+    access.entitlements.askAiDaily,
+  );
+  if (overDaily) return overDaily;
 
   const user = await prisma.user.findUnique({
     where: { id: session.user.id },

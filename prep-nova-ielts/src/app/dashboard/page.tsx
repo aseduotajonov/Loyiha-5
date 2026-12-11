@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PrepNovaIcon } from "@/components/prepnova/prepnova-assets";
@@ -11,6 +12,8 @@ import {
 } from "@/lib/dashboard";
 import { requireAuth } from "@/lib/rbac";
 import { getSafeInternalPath } from "@/lib/safe-redirect";
+
+export const metadata: Metadata = { title: "Dashboard" };
 
 export const dynamic = "force-dynamic";
 type DashboardData = Awaited<ReturnType<typeof getDashboardData>>;

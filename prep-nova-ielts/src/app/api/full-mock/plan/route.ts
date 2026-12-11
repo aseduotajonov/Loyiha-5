@@ -4,7 +4,7 @@ import { authOptions } from "@/lib/auth";
 import {
   FULL_MOCK_COOKIE,
   FULL_MOCK_COOKIE_MAX_AGE,
-  encodeFullMockPlan,
+  sealFullMockPlan,
   startFullMock,
 } from "@/lib/full-mock-plan";
 import { hasTrustedRequestOrigin } from "@/lib/request-origin";
@@ -42,7 +42,7 @@ export async function POST(request: NextRequest) {
   // Locked until the next mock unlocks: the page explains when.
   if (!plan) return response;
 
-  response.cookies.set(FULL_MOCK_COOKIE, encodeFullMockPlan(plan), {
+  response.cookies.set(FULL_MOCK_COOKIE, sealFullMockPlan(plan, session.user.id), {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",

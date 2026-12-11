@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -22,6 +23,8 @@ import {
 } from "@/lib/writing";
 import { requireAuth } from "@/lib/rbac";
 import { computeWritingTaskBand } from "@/lib/writing-evaluation";
+
+export const metadata: Metadata = { title: "Writing feedback" };
 
 export const dynamic = "force-dynamic";
 

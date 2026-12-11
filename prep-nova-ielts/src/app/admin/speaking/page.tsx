@@ -1,6 +1,9 @@
+import type { Metadata } from "next";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { AdminSpeakingManager } from "@/components/speaking/admin-speaking-manager";
 import { getAdminSpeakingQuestions } from "@/lib/speaking";
+
+export const metadata: Metadata = { title: "Admin · Speaking" };
 
 export const dynamic = "force-dynamic";
 

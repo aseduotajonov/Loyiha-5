@@ -1,6 +1,9 @@
+import type { Metadata } from "next";
 import { WritingWorkspace } from "@/components/writing/writing-workspace";
 import { getWritingWorkspaceData } from "@/lib/writing";
 import { requireAuth } from "@/lib/rbac";
+
+export const metadata: Metadata = { title: "Writing Task 1" };
 
 export const dynamic = "force-dynamic";
 export default async function WritingTask1Page() {

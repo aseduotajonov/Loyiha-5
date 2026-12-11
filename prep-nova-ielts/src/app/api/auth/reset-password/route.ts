@@ -46,7 +46,11 @@ export async function POST(request: Request) {
     await prisma.$transaction([
       prisma.user.update({
         where: { email: parsed.data.email },
-        data: { passwordHash: await hashPassword(parsed.data.password) },
+        data: {
+          passwordHash: await hashPassword(parsed.data.password),
+          // Signs out every device that was logged in with the old password.
+          sessionVersion: { increment: 1 },
+        },
       }),
       prisma.verificationToken.delete({
         where: {

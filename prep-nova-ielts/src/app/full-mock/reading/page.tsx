@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { ReadingTestRunner } from "@/components/reading/reading-test-runner";
 import {
@@ -7,12 +8,14 @@ import {
 } from "@/lib/full-mock-session";
 import { requireAuth } from "@/lib/rbac";
 
+export const metadata: Metadata = { title: "Full mock · Reading" };
+
 export const dynamic = "force-dynamic";
 
 /** The full mock's Reading section: all three passages as one test. */
 export default async function FullMockReadingPage() {
   const session = await requireAuth("/full-mock");
-  const plan = await readFullMockPlan();
+  const plan = await readFullMockPlan(session.user.id);
   if (!plan) redirect("/full-mock");
 
   const reading = await getFullMockReading(session.user.id, plan);

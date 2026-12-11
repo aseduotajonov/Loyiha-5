@@ -65,10 +65,17 @@ export function ArticleCover({
   );
 }
 
-export function ArticleCardLink({ article }: { article: ArticleCard }) {
+export function ArticleCardLink({
+  article,
+  basePath = "/articles",
+}: {
+  article: ArticleCard;
+  /** "/blog" for the public copy of an article, "/articles" inside the app. */
+  basePath?: "/articles" | "/blog";
+}) {
   return (
     <Link
-      href={`/articles/${article.slug}`}
+      href={`${basePath}/${article.slug}`}
       className="glass-card-interactive group flex flex-col overflow-hidden rounded-3xl border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <ArticleCover article={article} className="aspect-[16/9]" />

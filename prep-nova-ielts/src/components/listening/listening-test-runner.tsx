@@ -37,6 +37,7 @@ import {
 } from "@/components/ielts/group-renderer";
 import type { Group } from "@/lib/ielts/model";
 import { isUnsupportedRichMediaQuestionType } from "@/lib/question-capabilities";
+import { getQuestionNumber, isAnswered } from "@/lib/test-runner-utils";
 
 type ListeningRunnerProps = {
   preview?: boolean;
@@ -1348,21 +1349,10 @@ function QuestionInput({
   );
 }
 
-function isAnswered(
-  answer:
-    { value?: string | null; selectedOptionId?: string | null } | undefined,
-) {
-  return Boolean(answer?.selectedOptionId || answer?.value?.trim());
-}
-
 function getInputPlaceholder(questionType: string) {
   if (questionType.includes("LABELLING")) return "Enter the label";
   if (questionType.includes("COMPLETION")) return "Complete the gap";
   return "Type your answer";
-}
-
-function getQuestionNumber(questions: { id: string }[], questionId: string) {
-  return questions.findIndex((question) => question.id === questionId) + 1;
 }
 
 function getGroupInstruction(questionType: string) {

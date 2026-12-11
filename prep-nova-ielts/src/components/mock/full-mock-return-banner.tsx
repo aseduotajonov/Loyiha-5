@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { PrepNovaIcon } from "@/components/prepnova/prepnova-assets";
 import {
   FULL_MOCK_COOKIE,
-  decodeFullMockPlan,
+  openFullMockPlan,
   getFullMockProgress,
 } from "@/lib/full-mock-plan";
 
@@ -19,7 +19,10 @@ export async function FullMockReturnBanner({
   /** Test id for Listening/Reading, writing task id for Writing. */
   itemId: string;
 }) {
-  const plan = decodeFullMockPlan((await cookies()).get(FULL_MOCK_COOKIE)?.value);
+  const plan = openFullMockPlan(
+    (await cookies()).get(FULL_MOCK_COOKIE)?.value,
+    userId,
+  );
   if (!plan?.steps.some((step) => step.id === itemId)) return null;
 
   const progress = await getFullMockProgress(userId, plan);

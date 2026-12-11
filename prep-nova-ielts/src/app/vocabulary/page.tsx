@@ -1,7 +1,10 @@
+import type { Metadata } from "next";
 import { VocabularyNotebook } from "@/components/learning/vocabulary-notebook";
 import { StudentShell } from "@/components/student/student-shell";
 import { requirePlanEntitlement } from "@/lib/rbac";
 import { getVocabularyNotebook } from "@/lib/vocabulary";
+
+export const metadata: Metadata = { title: "Vocabulary notebook" };
 
 export const dynamic = "force-dynamic";
 

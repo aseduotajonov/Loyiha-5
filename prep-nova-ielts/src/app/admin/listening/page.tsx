@@ -1,8 +1,11 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { AdminListeningManager } from "@/components/listening/admin-listening-manager";
 import { getAdminListeningTests } from "@/lib/listening";
 import { requireRole } from "@/lib/rbac";
+
+export const metadata: Metadata = { title: "Admin · Listening" };
 export const dynamic = "force-dynamic";
 export default async function AdminListeningPage({
   searchParams,

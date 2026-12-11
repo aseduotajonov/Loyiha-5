@@ -1,8 +1,11 @@
+import type { Metadata } from "next";
 import { SPEAKING_ENABLED } from "@/constants/speaking";
 import { MistakeNotebook } from "@/components/learning/mistake-notebook";
 import { StudentShell } from "@/components/student/student-shell";
 import { getLearningMistakes } from "@/lib/mistakes";
 import { requirePlanEntitlement } from "@/lib/rbac";
+
+export const metadata: Metadata = { title: "Mistake notebook" };
 
 export const dynamic = "force-dynamic";
 

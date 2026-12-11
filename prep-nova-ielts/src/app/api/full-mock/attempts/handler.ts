@@ -30,7 +30,7 @@ export async function handleFullMockAttempt(request: Request, submit: boolean) {
     return NextResponse.json({ error: "Invalid answers." }, { status: 400 });
   }
 
-  const plan = await readFullMockPlan();
+  const plan = await readFullMockPlan(session.user.id);
   if (!plan) {
     return NextResponse.json(
       { error: "This full mock has ended. Build a new one from the Full Mock page." },

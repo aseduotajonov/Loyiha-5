@@ -6,6 +6,8 @@ import {
   TestType,
   WritingTaskType,
 } from "@prisma/client";
+import { createHmac, timingSafeEqual } from "node:crypto";
+import { getAuthSecret } from "@/lib/auth-secret";
 import { estimateListeningBand } from "@/lib/listening";
 import { prisma } from "@/lib/prisma";
 import { estimateReadingBand } from "@/lib/reading";
@@ -250,6 +252,46 @@ async function writingCandidates(
 
 export function encodeFullMockPlan(plan: FullMockPlan) {
   return Buffer.from(JSON.stringify(plan)).toString("base64url");
+}
+
+function planSignature(payload: string, userId: string) {
+  const secret = getAuthSecret();
+  if (!secret) {
+    throw new Error("NEXTAUTH_SECRET is required to sign full mock plans.");
+  }
+  return createHmac("sha256", secret)
+    .update(`full-mock:${userId}:${payload}`)
+    .digest("base64url");
+}
+
+/**
+ * Cookie value for a plan: the encoded plan plus an HMAC bound to the learner,
+ * so the plan cannot be edited (other tests, skipped cooldown) or reused by a
+ * different account on the same browser.
+ */
+export function sealFullMockPlan(plan: FullMockPlan, userId: string) {
+  const payload = encodeFullMockPlan(plan);
+  return `${payload}.${planSignature(payload, userId)}`;
+}
+
+/** Reads a sealed plan cookie; anything unsigned, edited or someone else's is null. */
+export function openFullMockPlan(
+  value: string | undefined | null,
+  userId: string,
+): FullMockPlan | null {
+  if (!value) return null;
+  const dot = value.lastIndexOf(".");
+  if (dot <= 0) return null;
+  const payload = value.slice(0, dot);
+  const received = Buffer.from(value.slice(dot + 1));
+  const expected = Buffer.from(planSignature(payload, userId));
+  if (
+    received.length !== expected.length ||
+    !timingSafeEqual(received, expected)
+  ) {
+    return null;
+  }
+  return decodeFullMockPlan(payload);
 }
 
 export function decodeFullMockPlan(

@@ -117,7 +117,11 @@ export const authOptions = {
         // unconfirmed account was never proven, so it is discarded to prevent takeover.
         await prisma.user.update({
           where: { id: user.id },
-          data: { emailVerified: new Date(), passwordHash: null },
+          data: {
+            emailVerified: new Date(),
+            passwordHash: null,
+            sessionVersion: { increment: 1 },
+          },
         });
       }
     },
@@ -139,6 +143,7 @@ export const authOptions = {
           select: {
             role: true,
             status: true,
+            sessionVersion: true,
             profile: {
               select: {
                 onboardingCompleted: true,
@@ -147,7 +152,13 @@ export const authOptions = {
           },
         });
 
-        if (dbUser?.status === "ACTIVE") {
+        // A fresh sign-in records the account's current session version; an
+        // older token (from before a password change) no longer matches.
+        if (user && dbUser) token.sessionVersion = dbUser.sessionVersion;
+        const sessionCurrent =
+          (token.sessionVersion ?? 0) === dbUser?.sessionVersion;
+
+        if (dbUser?.status === "ACTIVE" && sessionCurrent) {
           token.role = dbUser.role;
           token.status = dbUser.status;
           token.onboardingCompleted = Boolean(

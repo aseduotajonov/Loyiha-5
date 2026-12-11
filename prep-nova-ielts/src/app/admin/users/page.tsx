@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Search, Users } from "lucide-react";
 import { UserRole } from "@prisma/client";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
@@ -9,6 +10,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { getAdminUsers } from "@/lib/admin";
+
+export const metadata: Metadata = { title: "Admin · Users" };
 
 export const dynamic = "force-dynamic";
 type AdminUsersPageProps = {

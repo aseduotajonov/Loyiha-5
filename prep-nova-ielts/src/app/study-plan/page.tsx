@@ -1,9 +1,12 @@
+import type { Metadata } from "next";
 import { StudyPlanManager } from "@/components/learning/study-plan-manager";
 import { StudentShell } from "@/components/student/student-shell";
 import { requireAuth } from "@/lib/rbac";
 import { getStudentVocabulary } from "@/lib/student-dashboard";
 import { getActiveLearningPlan, getStudyPlanPreview } from "@/lib/study-plan";
 import { getSubscriptionAccess } from "@/lib/subscription";
+
+export const metadata: Metadata = { title: "Study plan" };
 
 export const dynamic = "force-dynamic";
 

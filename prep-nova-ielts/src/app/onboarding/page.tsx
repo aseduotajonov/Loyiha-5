@@ -1,8 +1,11 @@
+import type { Metadata } from "next";
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 import { OnboardingForm } from "@/components/auth/onboarding-form";
 import { authOptions } from "@/lib/auth";
 import { getSafePostAuthPath } from "@/lib/safe-redirect";
+
+export const metadata: Metadata = { title: "Get started" };
 
 export const dynamic = "force-dynamic";
 type OnboardingPageProps = {

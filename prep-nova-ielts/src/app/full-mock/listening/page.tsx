@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { ListeningTestRunner } from "@/components/listening/listening-test-runner";
 import {
@@ -7,12 +8,14 @@ import {
 } from "@/lib/full-mock-session";
 import { requireAuth } from "@/lib/rbac";
 
+export const metadata: Metadata = { title: "Full mock · Listening" };
+
 export const dynamic = "force-dynamic";
 
 /** The full mock's Listening section: all four parts as one 40-question test. */
 export default async function FullMockListeningPage() {
   const session = await requireAuth("/full-mock");
-  const plan = await readFullMockPlan();
+  const plan = await readFullMockPlan(session.user.id);
   if (!plan) redirect("/full-mock");
 
   const listening = await getFullMockListening(session.user.id, plan);
