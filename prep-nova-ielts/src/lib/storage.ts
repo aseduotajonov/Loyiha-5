@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { r2PublicUrl, r2PutObject, readR2Config } from "@/lib/r2";
 
 type UploadFolder = "articles" | "listening" | "speaking" | "writing";
 
@@ -25,7 +26,15 @@ export async function storeUpload(
   );
   const objectPath = `${folder}/${randomUUID()}${extension}`;
   const bytes = Buffer.from(await file.arrayBuffer());
-  const provider = process.env.STORAGE_PROVIDER?.toLowerCase() || "local";
+  const provider = getStorageProvider();
+
+  if (provider === "r2") {
+    return uploadToR2(
+      bytes,
+      objectPath,
+      file.type || "application/octet-stream",
+    );
+  }
 
   if (provider === "supabase") {
     return uploadToSupabase(
@@ -46,7 +55,7 @@ export async function storeUpload(
     process.env.ALLOW_LOCAL_STORAGE !== "true"
   ) {
     throw new StorageConfigurationError(
-      "Durable storage is required in production. Configure STORAGE_PROVIDER=supabase.",
+      "Durable storage is required in production. Configure STORAGE_PROVIDER=r2 or STORAGE_PROVIDER=supabase.",
     );
   }
 
@@ -59,6 +68,22 @@ export async function storeUpload(
   await mkdir(path.dirname(target), { recursive: true });
   await writeFile(target, bytes);
   return `/uploads/${objectPath}`;
+}
+
+/** The configured upload storage: "local", "supabase" or "r2". */
+export function getStorageProvider() {
+  return process.env.STORAGE_PROVIDER?.trim().toLowerCase() || "local";
+}
+
+/** R2 settings for uploads, or a configuration error naming what is missing. */
+export function requireR2Config() {
+  const config = readR2Config();
+  if (!config) {
+    throw new StorageConfigurationError(
+      "Cloudflare R2 storage requires R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and R2_PUBLIC_URL.",
+    );
+  }
+  return config;
 }
 
 export function getSafeUploadExtension(
@@ -77,6 +102,18 @@ export function getSafeUploadExtension(
     );
   }
   return safeFallback;
+}
+
+async function uploadToR2(
+  bytes: Buffer,
+  objectPath: string,
+  contentType: string,
+) {
+  const config = requireR2Config();
+  await r2PutObject(config, objectPath, bytes, contentType, {
+    cacheControl: "public, max-age=31536000, immutable",
+  });
+  return r2PublicUrl(config, objectPath);
 }
 
 async function uploadToSupabase(

@@ -1,14 +1,18 @@
 /**
  * Moves local content to production.
  *
- *   npx tsx scripts/migrate-to-production.ts upload-files [--dry-run] [--folders=listening,writing,reading,articles]
- *     Uploads public/uploads/** to Supabase Storage, keeping the same object paths.
- *     Needs SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_STORAGE_BUCKET.
+ *   npx tsx scripts/migrate-to-production.ts upload-files [--dry-run] [--folders=listening,writing,reading,articles] [--storage=r2|supabase]
+ *     Uploads public/uploads/** to Cloudflare R2 or Supabase Storage, keeping the same
+ *     object paths. Files that are already there are skipped.
+ *     R2 needs R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_PUBLIC_URL
+ *     (and R2_BUCKET if the bucket is not called prepnova-uploads).
+ *     Supabase needs SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_STORAGE_BUCKET.
+ *     Without --storage, R2 is used when its settings are present.
  *
- *   npx tsx scripts/migrate-to-production.ts copy-content [--dry-run] [--published-only]
+ *   npx tsx scripts/migrate-to-production.ts copy-content [--dry-run] [--published-only] [--storage=r2|supabase]
  *     Copies tests (sections, passages, audio, writing/speaking tasks, questions, options)
  *     and articles from SOURCE_DATABASE_URL (local) to TARGET_DATABASE_URL (production).
- *     Every "/uploads/..." link is rewritten to the Supabase public URL.
+ *     Every "/uploads/..." link is rewritten to the storage's public URL.
  *     Learner data (users, attempts, submissions, payments) is never copied.
  *
  * Run upload-files first, then copy-content. Both commands are safe to re-run.
@@ -17,6 +21,7 @@ import "dotenv/config";
 import { readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { Client } from "pg";
+import { r2ObjectExists, r2PutObject, readR2Config } from "../src/lib/r2";
 
 const args = process.argv.slice(2);
 const command = args[0];
@@ -27,7 +32,75 @@ const folders = foldersArg
   ? foldersArg.slice("--folders=".length).split(",").filter(Boolean)
   : ["listening", "writing", "reading", "articles"];
 
+const storageArg = args.find((arg) => arg.startsWith("--storage="));
+const storage = storageArg
+  ? storageArg.slice("--storage=".length)
+  : readR2Config()
+    ? "r2"
+    : "supabase";
+if (storage !== "r2" && storage !== "supabase") {
+  throw new Error("--storage must be r2 or supabase.");
+}
+
 const uploadsRoot = path.join(process.cwd(), "public", "uploads");
+
+function r2() {
+  const config = readR2Config();
+  if (!config)
+    throw new Error(
+      "Set R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and R2_PUBLIC_URL.",
+    );
+  return config;
+}
+
+/** Public URL that "/uploads/..." links are rewritten to. */
+function storagePublicBase() {
+  return storage === "r2" ? r2().publicUrl : supabase().publicBase;
+}
+
+type UploadResult = "uploaded" | "existing";
+
+function createUploader(): (
+  objectPath: string,
+  body: Buffer,
+  type: string,
+) => Promise<UploadResult> {
+  if (storage === "r2") {
+    const config = r2();
+    return async (objectPath, body, type) => {
+      if (await r2ObjectExists(config, objectPath)) return "existing";
+      await r2PutObject(config, objectPath, body, type, {
+        cacheControl: "public, max-age=31536000, immutable",
+        timeoutMs: 300_000,
+      });
+      return "uploaded";
+    };
+  }
+
+  const { baseUrl, key, bucket } = supabase();
+  return async (objectPath, body, type) => {
+    const encoded = objectPath.split("/").map(encodeURIComponent).join("/");
+    const response = await fetch(
+      `${baseUrl}/storage/v1/object/${bucket}/${encoded}`,
+      {
+        method: "POST",
+        headers: {
+          apikey: key,
+          Authorization: `Bearer ${key}`,
+          "Content-Type": type,
+          "x-upsert": "false",
+          "cache-control": "max-age=31536000",
+        },
+        body: new Uint8Array(body),
+        signal: AbortSignal.timeout(300_000),
+      },
+    );
+    if (response.ok) return "uploaded";
+    const text = await response.text();
+    if (/already exists|Duplicate/i.test(text)) return "existing";
+    throw new Error(`${response.status} ${text.slice(0, 120)}`);
+  };
+}
 
 function supabase() {
   const baseUrl = process.env.SUPABASE_URL?.replace(/\/$/, "");
@@ -69,7 +142,7 @@ async function walk(dir: string): Promise<string[]> {
 }
 
 async function uploadFiles() {
-  const { baseUrl, key, bucket } = supabase();
+  const upload = createUploader();
   const files = (
     await Promise.all(
       folders.map((folder) => walk(path.join(uploadsRoot, folder))),
@@ -78,7 +151,7 @@ async function uploadFiles() {
   let totalBytes = 0;
   for (const file of files) totalBytes += (await stat(file)).size;
   console.log(
-    `${files.length} files, ${(totalBytes / 1024 / 1024).toFixed(1)} MB in ${folders.join(", ")}.`,
+    `${files.length} files, ${(totalBytes / 1024 / 1024).toFixed(1)} MB in ${folders.join(", ")} -> ${storage}.`,
   );
   if (dryRun) return;
 
@@ -94,36 +167,13 @@ async function uploadFiles() {
         .relative(uploadsRoot, file)
         .split(path.sep)
         .join("/");
-      const encoded = objectPath.split("/").map(encodeURIComponent).join("/");
       const type =
         contentTypes[path.extname(file).toLowerCase()] ??
         "application/octet-stream";
       try {
-        const body = await readFile(file);
-        const response = await fetch(
-          `${baseUrl}/storage/v1/object/${bucket}/${encoded}`,
-          {
-            method: "POST",
-            headers: {
-              apikey: key,
-              Authorization: `Bearer ${key}`,
-              "Content-Type": type,
-              "x-upsert": "false",
-              "cache-control": "max-age=31536000",
-            },
-            body,
-            signal: AbortSignal.timeout(300_000),
-          },
-        );
-        if (response.ok) uploaded += 1;
-        else {
-          const text = await response.text();
-          if (/already exists|Duplicate/i.test(text)) skipped += 1;
-          else
-            failed.push(
-              `${objectPath}: ${response.status} ${text.slice(0, 120)}`,
-            );
-        }
+        const result = await upload(objectPath, await readFile(file), type);
+        if (result === "uploaded") uploaded += 1;
+        else skipped += 1;
       } catch (error) {
         failed.push(
           `${objectPath}: ${error instanceof Error ? error.message : error}`,
@@ -174,7 +224,7 @@ async function copyContent() {
   }
   if (sourceUrl === targetUrl)
     throw new Error("Source and target databases are the same.");
-  const { publicBase } = supabase();
+  const publicBase = storagePublicBase();
 
   const source = new Client({ connectionString: sourceUrl });
   const target = new Client({ connectionString: targetUrl });

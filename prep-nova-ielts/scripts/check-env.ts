@@ -27,12 +27,20 @@ if (production) {
   requireHttps("NEXTAUTH_URL");
   requireHttps("NEXT_PUBLIC_APP_URL");
 
-  if (process.env.STORAGE_PROVIDER !== "supabase") {
-    errors.push("Production requires STORAGE_PROVIDER=supabase.");
+  const storageProvider = process.env.STORAGE_PROVIDER?.trim().toLowerCase();
+  if (storageProvider === "r2") {
+    requireValue("R2_ACCOUNT_ID");
+    requireValue("R2_ACCESS_KEY_ID");
+    requireValue("R2_SECRET_ACCESS_KEY");
+    requireValue("R2_PUBLIC_URL");
+    validateUrl("R2_PUBLIC_URL", ["https:"]);
+  } else if (storageProvider === "supabase") {
+    requireValue("SUPABASE_URL");
+    requireValue("SUPABASE_SERVICE_ROLE_KEY");
+    requireValue("SUPABASE_STORAGE_BUCKET");
+  } else {
+    errors.push("Production requires STORAGE_PROVIDER=r2 or supabase.");
   }
-  requireValue("SUPABASE_URL");
-  requireValue("SUPABASE_SERVICE_ROLE_KEY");
-  requireValue("SUPABASE_STORAGE_BUCKET");
 
   if (process.env.ALLOW_LOCAL_STORAGE === "true") {
     errors.push("ALLOW_LOCAL_STORAGE must not be true in production.");

@@ -1,11 +1,21 @@
 import { randomUUID } from "node:crypto";
 import { MAX_PDF_BYTES } from "@/lib/ielts/pdf-upload";
-import { StorageConfigurationError } from "@/lib/storage";
+import {
+  r2DeleteObject,
+  r2GetObject,
+  r2PresignPut,
+  r2PublicUrl,
+} from "@/lib/r2";
+import {
+  getStorageProvider,
+  requireR2Config,
+  StorageConfigurationError,
+} from "@/lib/storage";
 
 /**
  * Direct-to-storage uploads. Serverless functions reject request bodies above ~4.5 MB,
  * so large admin files (listening audio, IELTS PDFs) are sent by the browser straight
- * to Supabase Storage with a short-lived signed URL issued here.
+ * to Cloudflare R2 or Supabase Storage with a short-lived signed URL issued here.
  */
 export type DirectUploadKind = "listening-audio" | "image" | "pdf";
 
@@ -49,9 +59,8 @@ const kindRules: Record<DirectUploadKind, KindRule> = {
 };
 
 export function isDirectUploadEnabled() {
-  return (
-    (process.env.STORAGE_PROVIDER?.toLowerCase() || "local") === "supabase"
-  );
+  const provider = getStorageProvider();
+  return provider === "supabase" || provider === "r2";
 }
 
 function supabaseConfig() {
@@ -97,8 +106,18 @@ export async function createSignedUpload(
   const validation = validateDirectUpload(kind, contentType, size);
   if (!validation.ok) throw new DirectUploadError(validation.error);
 
-  const { baseUrl, serviceRoleKey, bucket } = supabaseConfig();
   const objectPath = `${validation.folder}/${randomUUID()}${validation.extension}`;
+
+  if (getStorageProvider() === "r2") {
+    const config = requireR2Config();
+    return {
+      uploadUrl: r2PresignPut(config, objectPath),
+      publicUrl: r2PublicUrl(config, objectPath),
+      path: objectPath,
+    };
+  }
+
+  const { baseUrl, serviceRoleKey, bucket } = supabaseConfig();
   const response = await fetch(
     `${baseUrl}/storage/v1/object/upload/sign/${encodeURIComponent(bucket)}/${encodePath(objectPath)}`,
     {
@@ -137,17 +156,10 @@ export async function downloadStagedObject(
   objectPath: string,
   maxBytes: number,
 ) {
-  const { baseUrl, serviceRoleKey, bucket } = supabaseConfig();
-  const response = await fetch(
-    `${baseUrl}/storage/v1/object/${encodeURIComponent(bucket)}/${encodePath(objectPath)}`,
-    {
-      headers: {
-        apikey: serviceRoleKey,
-        Authorization: `Bearer ${serviceRoleKey}`,
-      },
-      signal: AbortSignal.timeout(60_000),
-    },
-  );
+  const response =
+    getStorageProvider() === "r2"
+      ? await r2GetObject(requireR2Config(), objectPath)
+      : await downloadFromSupabase(objectPath);
   if (!response.ok)
     throw new DirectUploadError(
       "The uploaded file was not found. Upload it again.",
@@ -161,9 +173,28 @@ export async function downloadStagedObject(
   return bytes;
 }
 
+function downloadFromSupabase(objectPath: string) {
+  const { baseUrl, serviceRoleKey, bucket } = supabaseConfig();
+  return fetch(
+    `${baseUrl}/storage/v1/object/${encodeURIComponent(bucket)}/${encodePath(objectPath)}`,
+    {
+      headers: {
+        apikey: serviceRoleKey,
+        Authorization: `Bearer ${serviceRoleKey}`,
+      },
+      signal: AbortSignal.timeout(60_000),
+    },
+  );
+}
+
 export async function deleteStagedObjects(paths: string[]) {
   if (!paths.length) return;
   try {
+    if (getStorageProvider() === "r2") {
+      const config = requireR2Config();
+      await Promise.all(paths.map((path) => r2DeleteObject(config, path)));
+      return;
+    }
     const { baseUrl, serviceRoleKey, bucket } = supabaseConfig();
     await fetch(`${baseUrl}/storage/v1/object/${encodeURIComponent(bucket)}`, {
       method: "DELETE",

@@ -4,6 +4,7 @@ import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { r2GetObject, r2KeyFromPublicUrl, readR2Config } from "@/lib/r2";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -34,6 +35,10 @@ export async function GET(request: Request, context: RouteContext) {
   try {
     if (submission.audioUrl.startsWith("/uploads/speaking/")) {
       return serveLocalRecording(request, submission.audioUrl);
+    }
+    const r2 = readR2Config();
+    if (r2 && submission.audioUrl.startsWith(`${r2.publicUrl}/`)) {
+      return await serveR2Recording(request, submission.audioUrl);
     }
     return await serveSupabaseRecording(request, submission.audioUrl);
   } catch (error) {
@@ -80,6 +85,32 @@ async function serveLocalRecording(request: Request, audioUrl: string) {
 
   headers.set("Content-Length", String(file.byteLength));
   return new Response(toArrayBuffer(file), { headers });
+}
+
+async function serveR2Recording(request: Request, audioUrl: string) {
+  const config = readR2Config();
+  const key = config && r2KeyFromPublicUrl(config, audioUrl, "speaking/");
+  if (!config || !key) {
+    return NextResponse.json({ error: "Recording not found." }, { status: 404 });
+  }
+
+  const response = await r2GetObject(config, key, {
+    range: request.headers.get("range"),
+    timeoutMs: 30_000,
+  });
+  if (response.status === 404) {
+    return NextResponse.json({ error: "Recording not found." }, { status: 404 });
+  }
+  if (!response.ok || !response.body) {
+    throw new Error(`storage_http_${response.status}`);
+  }
+
+  const headers = privateAudioHeaders(key.split("/").at(-1) ?? "speaking-answer.webm");
+  for (const name of ["accept-ranges", "content-length", "content-range"]) {
+    const value = response.headers.get(name);
+    if (value) headers.set(name, value);
+  }
+  return new Response(response.body, { status: response.status, headers });
 }
 
 async function serveSupabaseRecording(request: Request, audioUrl: string) {
