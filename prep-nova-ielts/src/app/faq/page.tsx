@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function FaqPage() {
   return (
-    <div className="bg-white dark:bg-background">
+    <div className="bg-surface dark:bg-background">
       <PageHeader
         eyebrow="FAQ"
         title="Questions,"
@@ -55,7 +55,7 @@ export default function FaqPage() {
               </p>
               <Link
                 href="/contact"
-                className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold text-[#0d1530] transition hover:bg-white/90"
+                className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-xl bg-surface px-4 text-sm font-semibold text-foreground transition hover:bg-white/90"
               >
                 Contact support
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />

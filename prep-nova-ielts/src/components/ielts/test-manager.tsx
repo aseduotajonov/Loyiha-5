@@ -2,6 +2,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { AdminStatusPill } from "@/components/admin/admin-status-pill";
 import { Button } from "@/components/ui/button";
 import { blankDocument, type AuthorDocument } from "@/lib/ielts/model";
 import { fromLegacy, type LegacyTest } from "@/lib/ielts/legacy";
@@ -58,7 +59,14 @@ export function TestManager({
   }>();
   return (
     <div className="space-y-5">
-      {notice && <p role="status">{notice}</p>}
+      {notice && (
+        <p
+          role="status"
+          className="rounded-2xl border border-primary/20 bg-primary/5 px-4 py-3 text-sm text-foreground"
+        >
+          {notice}
+        </p>
+      )}
       <div className="flex flex-wrap gap-3">
         <Button
           onClick={() =>
@@ -74,13 +82,13 @@ export function TestManager({
           <Link href="/admin/tests/import-ielts">Import IELTS PDF</Link>
         </Button>
       </div>
-      <div className="overflow-auto rounded-xl border bg-white">
+      <div className="surface-card overflow-auto rounded-3xl border border-border">
         <table className="w-full min-w-[520px] text-left text-sm">
-          <thead className="bg-slate-50">
+          <thead className="bg-muted/50 text-xs uppercase tracking-wide text-muted-foreground">
             <tr>
               {["Test", "Status", "Questions", "Attempts", "Action"].map(
                 (label) => (
-                  <th key={label} className="p-3">
+                  <th key={label} className="px-4 py-3 font-semibold">
                     {label}
                   </th>
                 ),
@@ -89,74 +97,83 @@ export function TestManager({
           </thead>
           <tbody>
             {tests.map((test) => (
-              <tr key={test.id} className="border-t">
+              <tr
+                key={test.id}
+                className="border-t border-border/70 transition hover:bg-muted/30"
+              >
                 <td className="p-3 font-medium">{test.title}</td>
                 <td className="p-3">
                   {test.status === "DRAFT" &&
-                  (test.authoring as { ready?: boolean } | null)?.ready
-                    ? "READY (draft)"
-                    : test.status}
+                  (test.authoring as { ready?: boolean } | null)?.ready ? (
+                    <span className="inline-flex items-center rounded-full bg-sky-500/10 px-2.5 py-1 text-xs font-semibold text-sky-700 dark:text-sky-300">
+                      Ready (draft)
+                    </span>
+                  ) : (
+                    <AdminStatusPill value={test.status} />
+                  )}
                 </td>
                 <td className="p-3">
                   {test.sections.reduce((n, s) => n + s.questions.length, 0)}
                 </td>
                 <td className="p-3">{test._count?.attempts ?? 0}</td>
                 <td className="p-3">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() =>
-                      setEditing({
-                        document: fromLegacy(test, module),
-                        testId: test.id,
-                        updatedAt: test.updatedAt
-                          ? new Date(test.updatedAt).toISOString()
-                          : undefined,
-                        key: test.id,
-                      })
-                    }
-                  >
-                    Edit / preview
-                  </Button>
-                  {test.status === "PUBLISHED" && (
+                  <div className="flex flex-nowrap gap-2 [&_button]:whitespace-nowrap">
                     <Button
                       size="sm"
                       variant="outline"
-                      onClick={() => void changeStatus(test, "DRAFT")}
+                      onClick={() =>
+                        setEditing({
+                          document: fromLegacy(test, module),
+                          testId: test.id,
+                          updatedAt: test.updatedAt
+                            ? new Date(test.updatedAt).toISOString()
+                            : undefined,
+                          key: test.id,
+                        })
+                      }
                     >
-                      Unpublish
+                      Edit / preview
                     </Button>
-                  )}
-                  {test.status !== "ARCHIVED" && (
+                    {test.status === "PUBLISHED" && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => void changeStatus(test, "DRAFT")}
+                      >
+                        Unpublish
+                      </Button>
+                    )}
+                    {test.status !== "ARCHIVED" && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => void changeStatus(test, "ARCHIVED")}
+                      >
+                        Archive
+                      </Button>
+                    )}
                     <Button
                       size="sm"
                       variant="outline"
-                      onClick={() => void changeStatus(test, "ARCHIVED")}
+                      onClick={() => void changeStatus(test, "DELETE")}
                     >
-                      Archive
+                      Delete
                     </Button>
-                  )}
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => void changeStatus(test, "DELETE")}
-                  >
-                    Delete
-                  </Button>
+                  </div>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
         {!tests.length && (
-          <p className="p-8 text-center text-slate-500">
+          <p className="p-8 text-center text-muted-foreground">
             No tests yet. Create a test or import a PDF.
           </p>
         )}
       </div>
       {editing && (
         <div className="space-y-3">
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-muted-foreground">
             Tests with attempts are saved as a new revision to preserve previous
             submissions and results.
           </p>

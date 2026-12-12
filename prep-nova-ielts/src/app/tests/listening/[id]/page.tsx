@@ -1,8 +1,11 @@
+import type { Metadata } from "next";
 import { studentGroups, studentScoring } from "@/lib/ielts/student";
 import { notFound } from "next/navigation";
 import { ListeningTestRunner } from "@/components/listening/listening-test-runner";
 import { getListeningTestForAttempt } from "@/lib/listening";
 import { requireAuth } from "@/lib/rbac";
+
+export const metadata: Metadata = { title: "Listening test" };
 
 export const dynamic = "force-dynamic";
 type ListeningAttemptPageProps = {

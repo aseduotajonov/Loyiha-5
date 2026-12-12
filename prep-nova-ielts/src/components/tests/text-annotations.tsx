@@ -210,6 +210,19 @@ function repaint() {
   CSS.highlights.set("prepnova-note", new Highlight(...noted));
 }
 
+function sameRanges(a: Range[], b: Range[]) {
+  return (
+    a.length === b.length &&
+    a.every(
+      (range, index) =>
+        range.startContainer === b[index].startContainer &&
+        range.startOffset === b[index].startOffset &&
+        range.endContainer === b[index].endContainer &&
+        range.endOffset === b[index].endOffset,
+    )
+  );
+}
+
 function resolve(container: HTMLElement, items: TextAnnotation[]) {
   const nodes = textNodes(container);
   const text = joined(nodes);
@@ -258,15 +271,25 @@ export function AnnotationLayer({
   useLayoutEffect(() => {
     const container = containerRef.current;
     if (!container || !annotationsSupported()) return;
-    const placed = resolve(container, items);
-    layers.set(layerId, {
+    // This runs on every render (the exam timer ticks each second), so skip
+    // the text walk and the page-wide highlight repaint when nothing moved.
+    const placed = items.length ? resolve(container, items) : [];
+    const next = {
       plain: placed
         .filter((p) => p.item.note === undefined)
         .map((p) => p.range),
       noted: placed
         .filter((p) => p.item.note !== undefined)
         .map((p) => p.range),
-    });
+    };
+    const previous = layers.get(layerId);
+    if (
+      previous &&
+      sameRanges(previous.plain, next.plain) &&
+      sameRanges(previous.noted, next.noted)
+    )
+      return;
+    layers.set(layerId, next);
     repaint();
   });
 
@@ -456,7 +479,7 @@ export function AnnotationLayer({
           ref={menuRef}
           role="menu"
           aria-label="Text options"
-          className="fixed z-[60] min-w-36 rounded-md border border-border bg-white p-1 shadow-lg"
+          className="fixed z-[60] min-w-36 rounded-md border border-border bg-surface p-1 shadow-lg"
           style={place(menu.x, menu.y, 150, 130)}
           onMouseDown={(event) => event.preventDefault()}
           onKeyDown={(event) => {
@@ -532,7 +555,7 @@ export function AnnotationLayer({
           ref={editorRef}
           role="dialog"
           aria-label="Notes"
-          className="fixed z-[60] w-72 rounded-lg border border-border bg-white shadow-xl"
+          className="fixed z-[60] w-72 rounded-lg border border-border bg-surface shadow-xl"
           style={place(editor.x, editor.y + 12, 288, 190)}
         >
           <div className="flex items-center justify-between border-b border-border px-3 py-2">

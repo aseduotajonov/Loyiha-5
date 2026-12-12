@@ -3,6 +3,8 @@
  * answer-analysis screens share, so the eight result/review routes map their
  * Prisma payload the same way.
  */
+import { displayTestTitle } from "@/lib/format";
+
 
 export type AnalysisSkill = "Listening" | "Reading";
 export type AnswerStatus = "CORRECT" | "INCORRECT" | "SKIPPED";
@@ -151,7 +153,7 @@ export function buildAttemptAnalysis(
   return {
     attemptId: attempt.id,
     testId: attempt.testId,
-    testTitle: attempt.test.title,
+    testTitle: displayTestTitle(attempt.test.title),
     completedAt: (attempt.completedAt ?? attempt.updatedAt)?.toISOString() ?? null,
     durationMinutes: attempt.test.durationMinutes ?? fallbackDurationMinutes,
     timeRemainingSec: attempt.timeRemainingSec,

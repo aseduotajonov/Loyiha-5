@@ -12,7 +12,7 @@ export function NumberBadge({
   const tone = {
     CORRECT: "border-success/30 bg-success-subtle text-success",
     INCORRECT: "border-destructive/30 bg-destructive/10 text-destructive",
-    SKIPPED: "border-border bg-white/70 text-muted-foreground",
+    SKIPPED: "border-border bg-surface/70 text-muted-foreground",
   }[status];
   return (
     <span

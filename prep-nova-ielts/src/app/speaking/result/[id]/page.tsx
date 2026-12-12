@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AlertCircle, ArrowLeft, CheckCircle2, Mic2, RotateCcw } from "lucide-react";
@@ -11,6 +12,8 @@ import {
   parseSpeakingCriteria,
 } from "@/lib/speaking";
 import { requireAuth } from "@/lib/rbac";
+
+export const metadata: Metadata = { title: "Speaking result" };
 
 export const dynamic = "force-dynamic";
 

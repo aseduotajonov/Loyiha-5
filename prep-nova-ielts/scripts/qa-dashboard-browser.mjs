@@ -97,7 +97,6 @@ async function recordLink(name, locator, expected) {
   await settleDashboard();
   const link = locator();
   const href = await link.getAttribute("href");
-  const target = new URL(href, baseUrl);
   const dashboardUrl = page.url();
   await Promise.all([
     page.waitForURL((url) => url.href !== dashboardUrl, { timeout: 90_000 }),

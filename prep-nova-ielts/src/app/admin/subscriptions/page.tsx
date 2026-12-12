@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import {
   CircleAlert,
@@ -14,6 +15,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { getAdminSubscriptions } from "@/lib/admin";
 import { formatDate } from "@/lib/format";
+
+export const metadata: Metadata = { title: "Admin · Subscriptions" };
 
 export const dynamic = "force-dynamic";
 
@@ -45,7 +48,7 @@ export default async function AdminSubscriptionsPage({
         action={
           <Button
             asChild
-            className="bg-white text-[#0d1530] hover:bg-[#eef2ff]"
+            className="bg-surface text-foreground hover:bg-[#eef2ff]"
           >
             <Link href="/admin/users">
               <Users className="h-4 w-4" aria-hidden="true" />

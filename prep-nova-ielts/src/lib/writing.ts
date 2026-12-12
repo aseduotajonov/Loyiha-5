@@ -8,11 +8,19 @@ import {
   TestType,
   WritingTaskType,
 } from "@prisma/client";
+import {
+  type AiProviderName,
+  chatCompletion,
+  getAiConfig,
+  readChatCompletionText,
+} from "@/lib/ai-provider";
 import { saveWritingEvaluationMistakes } from "@/lib/mistakes";
 import { prisma } from "@/lib/prisma";
 import { getSubscriptionAccess } from "@/lib/subscription";
+import { LIMIT_WINDOW_DAYS } from "@/constants/billing";
 import type { writingTaskSchema } from "@/lib/validations/writing";
 import {
+  computeWritingTaskBand,
   normalizeWritingEvaluation,
   validateGeneratedWritingEvaluation,
   validateWritingEvaluationForStorage,
@@ -41,7 +49,7 @@ export class WritingSubmissionError extends Error {
 
 type WritingEvaluationResult = {
   evaluation: WritingEvaluationJson;
-  provider: "openai" | "mock";
+  provider: AiProviderName | "mock";
   model: string;
 };
 
@@ -414,6 +422,11 @@ export async function submitWriting(input: {
     category: submission.writingTask.category ?? "Writing task",
     wordMin: submission.writingTask.wordMin ?? 0,
     content: submission.content,
+    // The model cannot see the Task 1 visual; the model answer reports its data.
+    visualReference:
+      submission.writingTask.taskType === WritingTaskType.TASK_1 && submission.writingTask.imageUrl
+        ? (submission.writingTask.modelAnswer ?? undefined)
+        : undefined,
   });
 
   const evaluation = await saveWritingEvaluation({
@@ -521,23 +534,39 @@ function findAvailableWritingTask(writingTaskId: string) {
 }
 
 export async function getWritingAiUsage(userId: string) {
-  const [access, used] = await Promise.all([
+  const windowStart = new Date(Date.now() - LIMIT_WINDOW_DAYS * 24 * 60 * 60 * 1000);
+  const where = { userId, writingSubmissionId: { not: null } };
+  const [access, used, recent] = await Promise.all([
     getSubscriptionAccess(userId),
     prisma.aIEvaluation.count({
-      where: {
-        userId,
-        writingSubmissionId: { not: null },
-        createdAt: { gte: startOfCurrentMonth() },
-      },
+      where: { ...where, createdAt: { gte: startOfCurrentMonth() } },
+    }),
+    prisma.aIEvaluation.findMany({
+      where: { ...where, createdAt: { gte: windowStart } },
+      select: { createdAt: true },
+      orderBy: { createdAt: "asc" },
     }),
   ]);
   const limit = access.entitlements.writingAiMonthly;
+  const windowLimit = access.entitlements.writingAiPerWindow;
+  const monthlyRemaining = Math.max(limit - used, 0);
+  const windowRemaining =
+    windowLimit === null ? null : Math.max(windowLimit - recent.length, 0);
+  // When the short window is full, the oldest check in it frees a slot first.
+  const nextCheckAt =
+    windowRemaining === 0 && recent[0]
+      ? new Date(recent[0].createdAt.getTime() + LIMIT_WINDOW_DAYS * 24 * 60 * 60 * 1000)
+      : null;
 
   return {
     planSlug: access.plan.slug,
     used,
     limit,
-    remaining: Math.max(limit - used, 0),
+    remaining:
+      windowRemaining === null ? monthlyRemaining : Math.min(monthlyRemaining, windowRemaining),
+    windowLimit,
+    windowDays: LIMIT_WINDOW_DAYS,
+    nextCheckAt: nextCheckAt?.toISOString() ?? null,
   };
 }
 
@@ -584,101 +613,148 @@ async function evaluateWritingSubmission(input: {
   category: string;
   wordMin: number;
   content: string;
+  visualReference?: string;
 }): Promise<WritingEvaluationResult> {
-  const model = process.env.OPENAI_MODEL ?? "gpt-4.1-mini";
-
-  if (!process.env.OPENAI_API_KEY) {
+  const config = getAiConfig();
+  if (!config) {
     return { evaluation: createMockWritingEvaluation(input), provider: "mock", model: "mock" };
   }
+  const model = config.model;
+  const words = countWords(input.content);
+  const mockResult = (): WritingEvaluationResult => ({
+    evaluation: createMockWritingEvaluation(input),
+    provider: "mock",
+    model: "mock",
+  });
 
-  try {
-    const response = await fetch("https://api.openai.com/v1/responses", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model,
-        store: false,
-        input: [
-          {
-            role: "system",
-            content:
-              "You are an IELTS Writing practice feedback assistant. Return feedback matching the supplied JSON schema. Do not claim that an estimated score is official.",
-          },
-          {
-            role: "user",
-            content: [
-              `Task type: ${input.taskType}`,
-              `Category: ${input.category}`,
-              `Minimum words: ${input.wordMin}`,
-              `Prompt: ${input.prompt}`,
-              `Essay: ${input.content}`,
-              `Set schemaVersion to ${WRITING_EVALUATION_SCHEMA_VERSION}. Use taskAchievement for Task 1 and taskResponse for Task 2; set the non-applicable score to null. Use null rather than inventing any criterion score that cannot be supported.`,
-            ].join("\n\n"),
-          },
-        ],
-        text: {
-          format: {
-            type: "json_schema",
-            name: "ielts_writing_feedback",
-            strict: true,
-            schema: writingEvaluationResponseJsonSchema,
-          },
+  // A reply that scores nothing is useless to the learner, so ask once more before giving up.
+  // A reply that skips the task criterion (TA / TR) is kept, but asked for once more too.
+  let partial: WritingEvaluationResult | null = null;
+  for (let attempt = 1; attempt <= 2; attempt += 1) {
+    try {
+      const response = await chatCompletion(
+        config,
+        {
+          maxTokens: 6000,
+          reasoning: "medium",
+          jsonSchema: { name: "ielts_writing_feedback", schema: writingEvaluationResponseJsonSchema },
+          messages: [
+            { role: "system", content: WRITING_EXAMINER_INSTRUCTIONS },
+            {
+              role: "user",
+              content: [
+                `Task type: ${input.taskType === WritingTaskType.TASK_1 ? "Task 1" : "Task 2"}`,
+                `Category: ${input.category}`,
+                `Minimum words: ${input.wordMin}`,
+                `Word count of the response: ${words}`,
+                `Prompt: ${input.prompt}`,
+                ...(input.visualReference
+                  ? [
+                      `The candidate saw a chart or diagram that you cannot see. This reference answer reports its data accurately. Use it only to check the accuracy of the figures and trends, not as the expected wording:\n${input.visualReference}`,
+                    ]
+                  : []),
+                `Response:\n${input.content}`,
+                `Set schemaVersion to ${WRITING_EVALUATION_SCHEMA_VERSION}. Score ${
+                  input.taskType === WritingTaskType.TASK_1 ? "taskAchievement" : "taskResponse"
+                } and set ${
+                  input.taskType === WritingTaskType.TASK_1 ? "taskResponse" : "taskAchievement"
+                } to null. Every other score must be a number.`,
+                attempt > 1
+                  ? `Your previous reply left some scores empty. Score every applicable criterion now, including ${
+                      input.taskType === WritingTaskType.TASK_1 ? "taskAchievement" : "taskResponse"
+                    }, even if the response is very weak or off-topic.`
+                  : "",
+              ]
+                .filter(Boolean)
+                .join("\n\n"),
+            },
+          ],
         },
-      }),
-      signal: AbortSignal.timeout(60_000),
-    });
+        AbortSignal.timeout(90_000),
+      );
 
-    if (!response.ok) {
-      logWritingProviderFallback("provider_http_error", {
+      if (!response.ok) {
+        logWritingProviderFallback("provider_http_error", {
+          taskType: input.taskType,
+          model,
+          responseStatus: response.status,
+        });
+        return mockResult();
+      }
+
+      const text = readChatCompletionText(await response.json());
+      if (!text) {
+        logWritingProviderFallback("provider_output_missing", { taskType: input.taskType, model, attempt });
+        continue;
+      }
+
+      const validated = validateGeneratedWritingEvaluation(JSON.parse(text), input.taskType);
+      if (!validated.success) {
+        logWritingProviderFallback("provider_output_invalid", {
+          taskType: input.taskType,
+          model,
+          attempt,
+          issueCodes: validated.issueCodes,
+        });
+        continue;
+      }
+
+      const evaluation = withDerivedOverallBand(validated.data, input.taskType);
+      if (evaluation.estimatedBand === null) {
+        logWritingProviderFallback("provider_output_unscored", { taskType: input.taskType, model, attempt });
+        continue;
+      }
+
+      if (validated.status !== "valid") {
+        console.warn("[writing-evaluation] Provider feedback was safely normalized.", {
+          taskType: input.taskType,
+          model,
+          normalizationStatus: validated.status,
+        });
+      }
+
+      const taskCriterion =
+        input.taskType === WritingTaskType.TASK_1
+          ? evaluation.taskAchievement
+          : evaluation.taskResponse;
+      if (taskCriterion === null && attempt < 2) {
+        logWritingProviderFallback("provider_output_partial", { taskType: input.taskType, model, attempt });
+        partial = { evaluation, provider: config.provider, model };
+        continue;
+      }
+
+      return { evaluation, provider: config.provider, model };
+    } catch {
+      logWritingProviderFallback("provider_request_or_parse_failed", {
         taskType: input.taskType,
         model,
-        responseStatus: response.status,
-      });
-      return { evaluation: createMockWritingEvaluation(input), provider: "mock", model: "mock" };
-    }
-
-    const data = (await response.json()) as {
-      output_text?: string;
-      output?: { content?: { text?: string }[] }[];
-    };
-    const text =
-      data.output_text ??
-      data.output?.flatMap((item) => item.content ?? []).find((item) => item.text)?.text;
-
-    if (!text) {
-      logWritingProviderFallback("provider_output_missing", { taskType: input.taskType, model });
-      return { evaluation: createMockWritingEvaluation(input), provider: "mock", model: "mock" };
-    }
-
-    const validated = validateGeneratedWritingEvaluation(JSON.parse(text), input.taskType);
-    if (!validated.success) {
-      logWritingProviderFallback("provider_output_invalid", {
-        taskType: input.taskType,
-        model,
-        issueCodes: validated.issueCodes,
-      });
-      return { evaluation: createMockWritingEvaluation(input), provider: "mock", model: "mock" };
-    }
-
-    if (validated.status !== "valid") {
-      console.warn("[writing-evaluation] Provider feedback was safely normalized.", {
-        taskType: input.taskType,
-        model,
-        normalizationStatus: validated.status,
+        attempt,
       });
     }
-
-    return { evaluation: validated.data, provider: "openai", model };
-  } catch {
-    logWritingProviderFallback("provider_request_or_parse_failed", {
-      taskType: input.taskType,
-      model,
-    });
-    return { evaluation: createMockWritingEvaluation(input), provider: "mock", model: "mock" };
   }
+
+  return partial ?? mockResult();
+}
+
+const WRITING_EXAMINER_INSTRUCTIONS = [
+  "You are an experienced IELTS Writing examiner giving practice feedback. Return feedback matching the supplied JSON schema.",
+  "Always give a band (0-9, in steps of 0.5) for every applicable criterion and for estimatedBand, using the public IELTS Writing band descriptors.",
+  "Never leave scores empty. A response that is off-topic, copied from the prompt or page, mostly not English prose, or far below the word minimum still gets a score: give low bands (for example 0-3) and explain why in mainProblems.",
+  "estimatedBand is the mean of the four criterion bands, rounded to the nearest 0.5 (.25 rounds up to .5, .75 rounds up to the next whole band).",
+  "Give at least two mainProblems and two improvementPlan items, concrete grammarCorrections and vocabularySuggestions quoted from the response where possible, and an improvedVersion that answers the prompt properly.",
+  "Do not claim that the estimated score is official.",
+].join(" ");
+
+/** The task band is always worked out from the four criteria, never taken on trust. */
+function withDerivedOverallBand(
+  evaluation: WritingEvaluationJson,
+  taskType: WritingTaskType,
+): WritingEvaluationJson {
+  const computed = computeWritingTaskBand(
+    evaluation,
+    taskType === WritingTaskType.TASK_1 ? "TASK_1" : "TASK_2",
+  );
+  return computed ? { ...evaluation, estimatedBand: computed.band } : evaluation;
 }
 
 function createMockWritingEvaluation(input: {

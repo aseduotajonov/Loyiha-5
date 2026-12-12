@@ -14,7 +14,6 @@ import {
   RotateCcw,
   XCircle,
 } from "lucide-react";
-import { AiExplanationButton } from "@/components/results/ai-explanation-button";
 import { NumberBadge } from "@/components/results/number-badge";
 import { StudentShell } from "@/components/student/student-shell";
 import { Button } from "@/components/ui/button";
@@ -239,7 +238,6 @@ export function ReviewView({
               row={current}
               skill={skill}
               sectionLabel={sectionLabel}
-              attemptId={analysis.attemptId}
               typeLabel={questionTypeLabels[current.question.questionType] ?? current.question.questionType}
               onSeek={(seconds) => seekRef.current?.(seconds)}
             />
@@ -273,14 +271,12 @@ function QuestionPanel({
   row,
   skill,
   sectionLabel,
-  attemptId,
   typeLabel,
   onSeek,
 }: {
   row: Row;
   skill: AnalysisSkill;
   sectionLabel: string;
-  attemptId: string;
   typeLabel: string;
   onSeek: (seconds: number) => void;
 }) {
@@ -379,13 +375,6 @@ function QuestionPanel({
             answer most likely comes from.
           </p>
         )}
-        {status !== "CORRECT" ? (
-          <AiExplanationButton
-            attemptId={attemptId}
-            questionId={question.id}
-            fallbackExplanation={explanation ?? "No stored explanation is available yet."}
-          />
-        ) : null}
       </section>
     </article>
   );
@@ -527,7 +516,7 @@ function renderRanges(text: string, ranges: EvidenceRange[]) {
         data-evidence={first ? "" : undefined}
         className={
           strong
-            ? "rounded-[3px] bg-yellow-200 px-0.5 text-foreground [box-decoration-break:clone]"
+            ? "rounded-[3px] bg-yellow-200 px-0.5 text-foreground dark:bg-yellow-400/30 [box-decoration-break:clone]"
             : "bg-warning-subtle/70 text-foreground"
         }
       >

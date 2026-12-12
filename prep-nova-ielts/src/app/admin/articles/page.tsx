@@ -1,6 +1,9 @@
+import type { Metadata } from "next";
 import { AdminArticleManager } from "@/components/admin/admin-article-manager";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { getAdminArticles } from "@/lib/articles";
+
+export const metadata: Metadata = { title: "Admin · Articles" };
 
 export const dynamic = "force-dynamic";
 

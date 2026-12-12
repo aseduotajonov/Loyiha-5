@@ -592,7 +592,7 @@ export function SpeakingPracticeWorkspace({
 
   return (
     <div className="min-h-[calc(100svh-4rem)] w-full pb-24 xl:pb-0">
-      <header className="sticky top-0 z-30 border-b border-border/70 bg-white/92 shadow-[0_8px_24px_rgba(15,35,70,0.06)] backdrop-blur-xl">
+      <header className="sticky top-0 z-30 border-b border-border/70 bg-surface/92 shadow-[0_8px_24px_rgba(15,35,70,0.06)] backdrop-blur-xl">
         <div className="mx-auto grid max-w-[1440px] gap-3 px-4 py-3 sm:px-6">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div>
@@ -658,7 +658,7 @@ export function SpeakingPracticeWorkspace({
 
       <main className="mx-auto grid max-w-[1440px] gap-5 px-4 py-5 sm:px-6 lg:grid-cols-[minmax(0,1.42fr)_minmax(18rem,0.58fr)]">
         <section
-          className="rounded-[18px] border border-speaking/20 bg-white p-4 shadow-card lg:col-start-2 lg:row-start-1"
+          className="rounded-[18px] border border-speaking/20 bg-surface p-4 shadow-card lg:col-start-2 lg:row-start-1"
           aria-labelledby="microphone-check-title"
         >
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
@@ -705,7 +705,7 @@ export function SpeakingPracticeWorkspace({
             </Button>
           </div>
         </section>
-        <section className="grid content-start gap-5 rounded-[24px] border border-speaking/20 bg-white p-5 shadow-[0_18px_44px_rgba(91,58,200,0.10)] lg:col-start-1 lg:row-span-2 lg:row-start-1 sm:p-6">
+        <section className="grid content-start gap-5 rounded-[24px] border border-speaking/20 bg-surface p-5 shadow-[0_18px_44px_rgba(91,58,200,0.10)] lg:col-start-1 lg:row-span-2 lg:row-start-1 sm:p-6">
           <Card className="border-0 bg-transparent shadow-none">
             <CardHeader className="p-0">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -714,7 +714,7 @@ export function SpeakingPracticeWorkspace({
                     className="relative grid h-16 w-16 place-items-center overflow-hidden rounded-full bg-[radial-gradient(circle_at_35%_30%,#ffffff_0_8%,#d6c8ff_24%,#8b5cf6_55%,#4326a8_100%)] shadow-[0_10px_30px_rgba(91,58,200,0.28)] ring-4 ring-speaking/10"
                     aria-hidden="true"
                   >
-                    <span className="h-7 w-7 rounded-full bg-white/45 blur-[1px]" />
+                    <span className="h-7 w-7 rounded-full bg-surface/45 blur-[1px]" />
                   </span>
                   <div>
                     <p className="text-sm font-semibold text-speaking-strong">
@@ -897,7 +897,7 @@ export function SpeakingPracticeWorkspace({
             </p>
           </aside>
           <div
-            className={`${["recording", "paused", "uploading"].includes(recordingState) ? "hidden" : "grid"} gap-2 rounded-[16px] border border-border bg-white p-4`}
+            className={`${["recording", "paused", "uploading"].includes(recordingState) ? "hidden" : "grid"} gap-2 rounded-[16px] border border-border bg-surface p-4`}
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
@@ -921,7 +921,7 @@ export function SpeakingPracticeWorkspace({
           </div>
 
           <div
-            className={`${["recording", "paused", "uploading"].includes(recordingState) ? "hidden" : "grid"} gap-3 rounded-[16px] border border-border bg-white p-4`}
+            className={`${["recording", "paused", "uploading"].includes(recordingState) ? "hidden" : "grid"} gap-3 rounded-[16px] border border-border bg-surface p-4`}
           >
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
@@ -1000,7 +1000,7 @@ export function SpeakingPracticeWorkspace({
 
           {message ? (
             <div
-              className="rounded-md border border-border bg-white px-3 py-2 text-sm text-muted-foreground"
+              className="rounded-md border border-border bg-surface px-3 py-2 text-sm text-muted-foreground"
               role="status"
               aria-live="polite"
             >
@@ -1014,7 +1014,7 @@ export function SpeakingPracticeWorkspace({
         </section>
       </main>
 
-      <div className="sticky bottom-0 z-20 border-t border-border bg-white">
+      <div className="sticky bottom-0 z-20 border-t border-border bg-surface">
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-2 px-4 py-3 sm:px-6">
           <Button
             type="button"

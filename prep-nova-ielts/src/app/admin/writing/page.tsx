@@ -1,6 +1,9 @@
+import type { Metadata } from "next";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { AdminWritingManager } from "@/components/writing/admin-writing-manager";
 import { getAdminWritingTasks } from "@/lib/writing";
+
+export const metadata: Metadata = { title: "Admin · Writing" };
 
 export const dynamic = "force-dynamic";
 export default async function AdminWritingPage() {

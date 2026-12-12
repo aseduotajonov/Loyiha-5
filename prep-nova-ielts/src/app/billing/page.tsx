@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { SPEAKING_ENABLED } from "@/constants/speaking";
 import type { ReactNode } from "react";
 import Link from "next/link";
@@ -22,7 +23,7 @@ import {
   isRecurringBillingInterval,
 } from "@/constants/billing";
 import { formatDate } from "@/lib/format";
-import { getMiniDiagnosticUsage } from "@/lib/mock-tests";
+import { getDiagnosticUsage } from "@/lib/diagnostic-plan";
 import {
   getPublicSiteConfiguration,
   isPaidCheckoutAvailable,
@@ -33,6 +34,8 @@ import { getStudentProfile } from "@/lib/student-dashboard";
 import { getBillingOverview, getPracticeUsage } from "@/lib/subscription";
 import { formatUzs, getCheckoutProviders, getPlanPriceUzs } from "@/lib/local-payments";
 import { getWritingAiUsage } from "@/lib/writing";
+
+export const metadata: Metadata = { title: "Billing" };
 
 export const dynamic = "force-dynamic";
 
@@ -62,7 +65,7 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
     getBillingOverview(session.user.id, query.session_id),
     getStudentProfile(session.user.id),
     getPracticeUsage(session.user.id),
-    getMiniDiagnosticUsage(session.user.id),
+    getDiagnosticUsage(session.user.id),
     getWritingAiUsage(session.user.id),
     getSpeakingAiUsage(session.user.id),
   ]);
@@ -160,7 +163,7 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
           </div>
           <Link
             href="/profile"
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-white px-5 text-sm font-bold text-[#0d1530] transition hover:bg-[#eef2ff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 dark:bg-white dark:text-[#0d1530]"
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-surface px-5 text-sm font-bold text-foreground transition hover:bg-[#eef2ff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 dark:bg-white dark:text-[#0d1530]"
           >
             <PrepNovaIcon name="edit" className="h-4 w-4" />
             Edit profile
@@ -363,7 +366,7 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
                   Sign-in method
                 </h2>
               </div>
-              <div className="mt-4 flex items-center justify-between gap-4 rounded-xl border border-border/70 bg-white/55 p-4">
+              <div className="mt-4 flex items-center justify-between gap-4 rounded-xl border border-border/70 bg-surface/55 p-4">
                 <div>
                   <p className="text-sm font-bold">Email and password</p>
                   <p className="mt-1 truncate text-xs text-muted-foreground">
@@ -413,7 +416,7 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
           aria-labelledby="account-closure-title"
         >
           <div className="grid gap-4 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-center">
-            <span className="grid h-11 w-11 place-items-center rounded-xl bg-white/70 text-destructive">
+            <span className="grid h-11 w-11 place-items-center rounded-xl bg-surface/70 text-destructive">
               <PrepNovaIcon name="trash" className="h-5 w-5" />
             </span>
             <div>

@@ -32,6 +32,7 @@ const articleCardSelect = {
   coverImageUrl: true,
   readingMinutes: true,
   publishedAt: true,
+  sourceUrl: true,
 } satisfies Prisma.ArticleSelect;
 
 export type AdminArticle = Prisma.ArticleGetPayload<{

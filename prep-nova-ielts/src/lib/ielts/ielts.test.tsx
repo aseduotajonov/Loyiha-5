@@ -31,7 +31,6 @@ import { validatePdfBytes, safePdfName } from "./pdf-upload";
 import { studentScoring } from "./student";
 import { duplicateGroup, renumberDocument } from "./editing";
 import { estimateGeneralReadingBand } from "./bands";
-import { groupSourceExcerpt } from "./ai-suggestion";
 import {
   importFailureMessage,
   importStorageFailureMessage,
@@ -233,28 +232,6 @@ test("detects standalone gap numbers without treating a year as a question", () 
   assert.ok((section.questions[0].confidenceScore ?? 0) > 0.5);
   assert.match(section.groups[0].layout.text, /\[\[14\]\]/);
   assert.match(section.groups[0].layout.text, /\[\[15\]\]/);
-});
-test("AI fallback receives only linked group text, never unrelated pages or the answer key", () => {
-  const doc = parseIeltsBlocks(
-    [
-      block("READING PASSAGE 1"),
-      block("Passage content that should remain outside the AI excerpt."),
-      block("Questions 1–1"),
-      block("Complete the notes below."),
-      block("1 Library ____"),
-      block("READING PASSAGE 2", 2),
-      block("Unrelated passage text.", 2),
-    ],
-    { title: "Scoped AI fixture", module: "academic" },
-    [block("1 secret answer", 1)],
-  );
-  const excerpt = groupSourceExcerpt(doc, doc.sections[0].groups[0]);
-  assert.match(excerpt, /Complete the notes below/);
-  assert.doesNotMatch(
-    excerpt,
-    /Passage content|Unrelated passage|secret answer/,
-  );
-  assert.ok(excerpt.length <= 8000);
 });
 test("selectively requests OCR only for pages without useful text", () => {
   assert.equal(needsOcr([block("12")]), true);

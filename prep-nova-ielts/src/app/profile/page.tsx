@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import {
   PrepNovaIcon,
@@ -12,6 +13,8 @@ import {
 import { StudentShell } from "@/components/student/student-shell";
 import { requireAuth } from "@/lib/rbac";
 import { getStudentProfile } from "@/lib/student-dashboard";
+
+export const metadata: Metadata = { title: "Profile" };
 
 export const dynamic = "force-dynamic";
 
@@ -234,18 +237,6 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
                   status="Available"
                   actionHref="/forgot-password"
                   actionLabel="Reset password"
-                />
-                <SecurityRow
-                  icon="shield"
-                  title="Two-step verification"
-                  description="Two-step verification is not implemented in the current authentication system."
-                  status="Not available"
-                />
-                <SecurityRow
-                  icon="devices"
-                  title="Active devices and sessions"
-                  description="Signed JWT sessions do not include reliable device names, locations, or a revocation list, so device details are not invented."
-                  status="Management unavailable"
                 />
                 <SecurityRow
                   icon="eye"

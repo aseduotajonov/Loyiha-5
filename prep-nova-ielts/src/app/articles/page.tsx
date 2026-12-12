@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import {
   ArticleCardLink,
@@ -8,6 +9,8 @@ import { PrepNovaIcon } from "@/components/prepnova/prepnova-assets";
 import { StudentShell } from "@/components/student/student-shell";
 import { getPublishedArticles } from "@/lib/articles";
 import { requireAuth } from "@/lib/rbac";
+
+export const metadata: Metadata = { title: "Articles" };
 
 export const dynamic = "force-dynamic";
 
@@ -54,7 +57,7 @@ export default async function ArticlesPage() {
             <div className="mt-8 flex flex-wrap gap-3">
               <Link
                 href="/resources"
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-5 text-sm font-bold text-[#0d1530] transition hover:bg-[#eef2ff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 dark:bg-white dark:text-[#0d1530]"
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-surface px-5 text-sm font-bold text-foreground transition hover:bg-[#eef2ff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 dark:bg-white dark:text-[#0d1530]"
               >
                 Browse free resources
                 <PrepNovaIcon name="arrow-right" className="h-4 w-4" />

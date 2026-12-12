@@ -400,3 +400,49 @@ function schemaIssueCodes(error: z.ZodError) {
 function isRecord(value: unknown): value is UnknownRecord {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
+
+/**
+ * IELTS rounding: a mean ending in .25 goes up to the half band, .75 up to the next whole band.
+ */
+export function roundIeltsBand(value: number) {
+  return Math.round(value * 2) / 2;
+}
+
+export type WritingTaskBandBreakdown = {
+  scores: { key: string; short: string; score: number }[];
+  mean: number;
+  band: number;
+};
+
+/** One task's band: the mean of its four criterion bands, rounded the IELTS way. */
+export function computeWritingTaskBand(
+  evaluation: Pick<
+    WritingEvaluationJson,
+    | "taskAchievement"
+    | "taskResponse"
+    | "coherenceAndCohesion"
+    | "lexicalResource"
+    | "grammaticalRangeAndAccuracy"
+  >,
+  taskType: WritingEvaluationTaskType,
+): WritingTaskBandBreakdown | null {
+  const first =
+    taskType === "TASK_1"
+      ? { key: "taskAchievement", short: "TA", score: evaluation.taskAchievement }
+      : { key: "taskResponse", short: "TR", score: evaluation.taskResponse };
+  const items = [
+    first,
+    { key: "coherenceAndCohesion", short: "CC", score: evaluation.coherenceAndCohesion },
+    { key: "lexicalResource", short: "LR", score: evaluation.lexicalResource },
+    { key: "grammaticalRangeAndAccuracy", short: "GRA", score: evaluation.grammaticalRangeAndAccuracy },
+  ];
+  if (items.some((item) => item.score === null)) return null;
+  const scores = items as { key: string; short: string; score: number }[];
+  const mean = scores.reduce((sum, item) => sum + item.score, 0) / scores.length;
+  return { scores, mean, band: roundIeltsBand(mean) };
+}
+
+/** Writing overall: Task 2 counts twice as much as Task 1. */
+export function computeWritingOverallBand(task1Band: number, task2Band: number) {
+  return roundIeltsBand((task1Band + task2Band * 2) / 3);
+}

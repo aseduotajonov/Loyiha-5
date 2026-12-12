@@ -34,12 +34,16 @@ export async function POST(request: Request) {
       timeSpentSec: parsed.data.timeSpentSec,
     });
 
+    // Always show the feedback first; inside a full mock, the result page
+    // offers the way back to the next section.
+    const resultUrl = `/writing/submissions/${result.submission.id}`;
+
     return NextResponse.json({
       submissionId: result.submission.id,
       evaluationId: result.evaluation?.id ?? null,
       limitReached: result.limitReached,
       usage: result.usage,
-      resultUrl: `/writing/submissions/${result.submission.id}`,
+      resultUrl,
     });
   } catch (error) {
     if (error instanceof WritingSubmissionError) {

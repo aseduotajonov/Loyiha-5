@@ -18,7 +18,7 @@ export default function PrivacyPage() {
     getPublicSiteConfiguration();
 
   return (
-    <div className="bg-white dark:bg-background">
+    <div className="bg-surface dark:bg-background">
       <PageHeader
         align="left"
         eyebrow="Privacy"

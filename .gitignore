@@ -4,3 +4,8 @@
 
 # Local handoff material (not part of the app)
 .handoff-staging/
+
+# Stray root-level npm install (the app lives in prep-nova-ielts/)
+/node_modules/
+/package.json
+/package-lock.json

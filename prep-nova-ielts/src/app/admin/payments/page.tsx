@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { CircleAlert, Clock3, CreditCard, Search } from "lucide-react";
 import { PaymentStatus } from "@prisma/client";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
@@ -7,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatCurrencyFromCents, formatDate } from "@/lib/format";
 import { getAdminPayments } from "@/lib/admin";
+
+export const metadata: Metadata = { title: "Admin · Payments" };
 
 export const dynamic = "force-dynamic";
 

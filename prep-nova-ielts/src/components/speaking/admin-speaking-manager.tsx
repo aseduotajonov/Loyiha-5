@@ -2,6 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { Edit3, MessageSquareText, Plus, Save, Trash2 } from "lucide-react";
+import { AdminStatusPill } from "@/components/admin/admin-status-pill";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -247,15 +248,15 @@ export function AdminSpeakingManager({
 
           <div className="overflow-x-auto">
             <table className="w-full min-w-[880px] text-sm">
-              <thead className="border-b border-border bg-muted text-left text-muted-foreground">
+              <thead className="border-b border-border bg-muted/50 text-left text-xs uppercase tracking-wide text-muted-foreground">
                 <tr>
-                  <th className="px-3 py-2 font-medium">Question</th>
-                  <th className="px-3 py-2 font-medium">Part</th>
-                  <th className="px-3 py-2 font-medium">Topic</th>
-                  <th className="px-3 py-2 font-medium">Difficulty</th>
-                  <th className="px-3 py-2 font-medium">Status</th>
-                  <th className="px-3 py-2 font-medium">Answers</th>
-                  <th className="px-3 py-2 font-medium">Actions</th>
+                  <th className="px-3 py-3 font-semibold">Question</th>
+                  <th className="px-3 py-3 font-semibold">Part</th>
+                  <th className="px-3 py-3 font-semibold">Topic</th>
+                  <th className="px-3 py-3 font-semibold">Difficulty</th>
+                  <th className="px-3 py-3 font-semibold">Status</th>
+                  <th className="px-3 py-3 font-semibold">Answers</th>
+                  <th className="px-3 py-3 font-semibold">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -267,13 +268,15 @@ export function AdminSpeakingManager({
                         {question.prompt}
                       </p>
                     </td>
-                    <td className="px-3 py-3">{speakingPartLabels[question.part]}</td>
+                    <td className="whitespace-nowrap px-3 py-3">{speakingPartLabels[question.part]}</td>
                     <td className="px-3 py-3">{question.topic || "General"}</td>
                     <td className="px-3 py-3">{speakingDifficultyLabels[question.difficulty]}</td>
-                    <td className="px-3 py-3">{question.status}</td>
+                    <td className="px-3 py-3">
+                      <AdminStatusPill value={question.status} />
+                    </td>
                     <td className="px-3 py-3">{question.submissionCount}</td>
                     <td className="px-3 py-3">
-                      <div className="flex flex-wrap gap-2">
+                      <div className="flex flex-nowrap gap-2">
                         <Button
                           type="button"
                           size="sm"

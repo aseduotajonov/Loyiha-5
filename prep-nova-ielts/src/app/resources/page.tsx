@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import {
   PrepNovaIcon,
@@ -11,6 +12,8 @@ import {
 } from "@/constants/resources";
 import { SPEAKING_ENABLED } from "@/constants/speaking";
 import { requireAuth } from "@/lib/rbac";
+
+export const metadata: Metadata = { title: "Resources" };
 
 const prepNovaTools: Array<{
   href: string;

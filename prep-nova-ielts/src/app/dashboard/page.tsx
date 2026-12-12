@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PrepNovaIcon } from "@/components/prepnova/prepnova-assets";
@@ -11,6 +12,8 @@ import {
 } from "@/lib/dashboard";
 import { requireAuth } from "@/lib/rbac";
 import { getSafeInternalPath } from "@/lib/safe-redirect";
+
+export const metadata: Metadata = { title: "Dashboard" };
 
 export const dynamic = "force-dynamic";
 type DashboardData = Awaited<ReturnType<typeof getDashboardData>>;
@@ -98,10 +101,6 @@ function OverallBandCard({ data }: { data: DashboardData }) {
   const progress = band == null ? 0 : Math.min(band / 9, 1);
   return (
     <article className="relative col-span-2 flex flex-col overflow-hidden rounded-3xl pn-learner-hero pn-tone-violet p-5 xl:col-span-1">
-      <div
-        className="absolute -right-10 -top-12 h-40 w-40 rounded-full bg-white/15 blur-2xl"
-        aria-hidden="true"
-      />
       <div className="relative flex items-start justify-between gap-3">
         <div>
           <h3 className="text-sm font-semibold text-white/80">Overall band</h3>
@@ -280,10 +279,6 @@ function RecommendedAction({ data }: { data: DashboardData }) {
       className="pn-learner-hero rounded-3xl p-6"
       aria-labelledby="next-action-title"
     >
-      <div
-        className="absolute -right-16 -top-20 h-52 w-52 rounded-full bg-primary/50 blur-[70px]"
-        aria-hidden="true"
-      />
       <div className="relative">
         <div className="flex items-center gap-2">
           <span className="grid h-8 w-8 place-items-center rounded-xl bg-white/10">
@@ -316,7 +311,7 @@ function RecommendedAction({ data }: { data: DashboardData }) {
         <Link
           href={getSafeInternalPath(item.targetRoute, "/tests")}
           prefetch={false}
-          className="mt-6 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-white px-3 text-sm font-bold text-[#0d1530] transition hover:bg-white/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#0d1530] dark:bg-white dark:text-[#0d1530]"
+          className="mt-6 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-surface px-3 text-sm font-bold text-foreground transition hover:bg-white/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#0d1530] dark:bg-white dark:text-[#0d1530]"
         >
           {item.actionLabel}
           <PrepNovaIcon name="arrow-right" className="h-4 w-4" />

@@ -1,8 +1,11 @@
+import type { Metadata } from "next";
 import { SpeakingPracticeWorkspace } from "@/components/speaking/speaking-practice-workspace";
 import { getSpeakingPracticeData } from "@/lib/speaking";
 import { redirect } from "next/navigation";
 import { SPEAKING_ENABLED } from "@/constants/speaking";
 import { requireAuth } from "@/lib/rbac";
+
+export const metadata: Metadata = { title: "Speaking practice" };
 
 export const dynamic = "force-dynamic";
 

@@ -19,7 +19,7 @@ export default function TermsPage() {
     getPublicSiteConfiguration();
 
   return (
-    <div className="bg-white dark:bg-background">
+    <div className="bg-surface dark:bg-background">
       <PageHeader
         align="left"
         eyebrow="Terms"

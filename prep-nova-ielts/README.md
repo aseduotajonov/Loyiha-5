@@ -73,7 +73,7 @@ OPENAI_SPEAKING_MODEL="gpt-4.1-mini"
 OPENAI_TRANSCRIPTION_MODEL="gpt-4o-mini-transcribe"
 ```
 
-`OPENAI_MODEL` is used for Writing feedback. `OPENAI_SPEAKING_MODEL` is used for
+Writing feedback and the Ask AI chat (`/ask-ai`) use Groq when `GROQ_API_KEY` is set (model `GROQ_MODEL`, default `openai/gpt-oss-120b`), otherwise OpenAI with `OPENAI_MODEL`. Set `AI_PROVIDER` to force one. `OPENAI_SPEAKING_MODEL` is used for
 Speaking feedback, and `OPENAI_TRANSCRIPTION_MODEL` is used to convert uploaded
 audio to text. If the provider call fails, the answer is retained and the app
 falls back to local practice feedback.
@@ -89,9 +89,8 @@ The authenticated `/study-plan`, `/vocabulary`, and `/mistakes` routes use live
 student data. Study plans are generated from profile targets, exam date, study
 time, scored attempts, open mistakes, and Writing/Speaking evaluations.
 
-Vocabulary suggestions use `OPENAI_MODEL` when `OPENAI_API_KEY` is configured.
-Without a key, the same workflow returns documented local fallback suggestions
-based on the learner's weak skill and unresolved mistakes. Flashcard reviews
+Vocabulary suggestions come from a local word list chosen by the learner's weak
+skill and unresolved mistakes. Flashcard reviews
 update mastery and the next review date in PostgreSQL.
 
 ## Stripe Billing

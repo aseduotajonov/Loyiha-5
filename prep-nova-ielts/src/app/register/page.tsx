@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 import { AuthShell } from "@/components/auth/auth-shell";
@@ -5,6 +6,8 @@ import { RegisterForm } from "@/components/auth/register-form";
 import { GoogleSignIn } from "@/components/auth/google-sign-in";
 import { authOptions, isGoogleAuthEnabled } from "@/lib/auth";
 import { getSafePostAuthPath } from "@/lib/safe-redirect";
+
+export const metadata: Metadata = { title: "Create account" };
 
 export const dynamic = "force-dynamic";
 type RegisterPageProps = {
@@ -33,7 +36,7 @@ export default async function RegisterPage({
   return (
     <AuthShell
       title="Create account"
-      description="Start your IELTS preparation profile."
+      description="Free to start. It takes less than a minute."
     >
       {isGoogleAuthEnabled() ? (
         <div className="mb-4">

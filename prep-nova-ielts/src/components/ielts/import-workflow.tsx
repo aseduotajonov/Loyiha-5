@@ -25,12 +25,10 @@ export function ImportWorkflow({
   initialJobs,
   collections,
   ownerId,
-  aiAvailable,
 }: {
   initialJobs: Job[];
   collections: string[];
   ownerId: string;
-  aiAvailable: boolean;
 }) {
   const [jobs, setJobs] = useState(initialJobs);
   const [hydrated, setHydrated] = useState(false);
@@ -52,7 +50,7 @@ export function ImportWorkflow({
       // A failed list refresh must not turn a successfully persisted import into a failed job.
     }
   }
-  async function process(id: string, audioUrl = "") {
+  async function processJob(id: string, audioUrl = "") {
     let body;
     try {
       const response = await fetch(`/api/admin/import-ielts/${id}`);
@@ -210,7 +208,7 @@ export function ImportWorkflow({
         }
       }
       await refresh();
-      for (const id of queued) await process(id, audioUrl);
+      for (const id of queued) await processJob(id, audioUrl);
     } catch (error) {
       setErrors((current) => [
         ...current,
@@ -244,7 +242,10 @@ export function ImportWorkflow({
           "3 · Review and correct",
           "4 · Preview and save",
         ].map((step) => (
-          <li key={step} className="rounded-lg border bg-white p-3 font-medium">
+          <li
+            key={step}
+            className="rounded-2xl border border-violet-500/20 bg-violet-500/5 px-4 py-3 font-semibold text-foreground"
+          >
             {step}
           </li>
         ))}
@@ -267,7 +268,6 @@ export function ImportWorkflow({
           <AuthoringEditor
             key={selected.document.importJobId}
             initial={selected.document}
-            aiAvailable={aiAvailable}
             storageKey={`ielts:${ownerId}:${selected.document.importJobId}`}
             onSaved={() => void refresh()}
           />
@@ -276,9 +276,9 @@ export function ImportWorkflow({
         <>
           <form
             onSubmit={(event) => void upload(event)}
-            className="grid gap-4 rounded-xl border bg-white p-5 sm:grid-cols-2"
+            className="surface-card grid gap-4 rounded-3xl border border-border p-5 sm:grid-cols-2 sm:p-6"
           >
-            <label className="grid gap-1">
+            <label className="grid gap-1.5 text-sm font-semibold text-foreground">
               IELTS PDFs
               <input
                 type="file"
@@ -287,41 +287,52 @@ export function ImportWorkflow({
                 accept="application/pdf,.pdf"
                 multiple
                 disabled={busy}
+                className="rounded-xl border border-dashed border-border bg-card p-2 text-sm text-muted-foreground file:mr-3 file:rounded-lg file:border-0 file:bg-primary/10 file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-primary hover:file:bg-primary/15"
               />
             </label>
-            <label className="grid gap-1">
+            <label className="grid gap-1.5 text-sm font-semibold text-foreground">
               Optional answer-key PDF
               <input
                 type="file"
                 name="answerKey"
                 accept="application/pdf,.pdf"
                 disabled={busy}
+                className="rounded-xl border border-dashed border-border bg-card p-2 text-sm text-muted-foreground file:mr-3 file:rounded-lg file:border-0 file:bg-primary/10 file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-primary hover:file:bg-primary/15"
               />
             </label>
-            <label className="grid gap-1">
+            <label className="grid gap-1.5 text-sm font-semibold text-foreground">
               Module
               <select
                 name="module"
                 value={module}
                 onChange={(e) => setModule(e.target.value as typeof module)}
-                className="rounded border p-2"
+                className="h-11 rounded-xl border border-border bg-card px-3 text-sm text-foreground"
               >
                 <option value="academic">Academic Reading</option>
                 <option value="general">General Training Reading</option>
                 <option value="listening">Listening</option>
               </select>
             </label>
-            <label className="grid gap-1">
+            <label className="grid gap-1.5 text-sm font-semibold text-foreground">
               Title (defaults to each filename)
-              <input name="title" className="rounded border p-2" />
+              <input
+                name="title"
+                className="h-11 rounded-xl border border-border bg-card px-3 text-sm text-foreground"
+              />
             </label>
-            <label className="grid gap-1">
+            <label className="grid gap-1.5 text-sm font-semibold text-foreground">
               Source
-              <input name="source" className="rounded border p-2" />
+              <input
+                name="source"
+                className="h-11 rounded-xl border border-border bg-card px-3 text-sm text-foreground"
+              />
             </label>
-            <label className="grid gap-1">
+            <label className="grid gap-1.5 text-sm font-semibold text-foreground">
               Collection
-              <select name="collection" className="rounded border p-2">
+              <select
+                name="collection"
+                className="h-11 rounded-xl border border-border bg-card px-3 text-sm text-foreground"
+              >
                 <option value="">No collection</option>
                 {collections.map((c) => (
                   <option key={c}>{c}</option>
@@ -329,12 +340,17 @@ export function ImportWorkflow({
               </select>
             </label>
             {module === "listening" && (
-              <label className="grid gap-1">
+              <label className="grid gap-1.5 text-sm font-semibold text-foreground">
                 Optional MP3
-                <input type="file" name="audio" accept="audio/mpeg,.mp3" />
+                <input
+                  type="file"
+                  name="audio"
+                  accept="audio/mpeg,.mp3"
+                  className="rounded-xl border border-dashed border-border bg-card p-2 text-sm text-muted-foreground file:mr-3 file:rounded-lg file:border-0 file:bg-primary/10 file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-primary hover:file:bg-primary/15"
+                />
               </label>
             )}
-            <p className="text-sm text-slate-500 sm:col-span-2">
+            <p className="text-sm text-muted-foreground sm:col-span-2">
               Up to 20 MB and 150 pages per PDF. Each PDF becomes a separate
               draft. Keep this page open during extraction; interrupted jobs can
               be retried. Scanned pages use local English OCR.
@@ -346,7 +362,7 @@ export function ImportWorkflow({
           {errors.length > 0 && (
             <ul
               role="alert"
-              className="rounded border border-red-200 bg-red-50 p-4 text-sm"
+              className="rounded-2xl border border-rose-500/20 bg-rose-500/10 p-4 text-sm text-rose-700 dark:text-rose-300"
             >
               {errors.map((error, i) => (
                 <li key={i}>{error}</li>
@@ -357,29 +373,48 @@ export function ImportWorkflow({
             {jobs.map((job) => (
               <div
                 key={job.id}
-                className="grid gap-2 rounded-xl border bg-white p-4 sm:grid-cols-[1fr_auto]"
+                className="surface-card grid items-center gap-3 rounded-3xl border border-border p-4 sm:grid-cols-[1fr_auto] sm:p-5"
               >
-                <div>
-                  <p className="font-medium">{job.filename}</p>
-                  <p className="text-sm text-slate-500">
+                <div className="grid gap-1.5">
+                  <p className="font-semibold text-foreground">
+                    {job.filename}
+                  </p>
+                  <p className="text-sm capitalize text-muted-foreground">
                     {job.status.replaceAll("_", " ")} · Page {job.page}/
                     {job.pageCount} · {job.progress}%
                   </p>
-                  <progress
-                    className="w-full"
-                    value={job.progress}
-                    max={100}
+                  <div
+                    role="progressbar"
+                    aria-valuenow={job.progress}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
                     aria-label={`${job.filename} progress`}
-                  />
+                    className="h-2 w-full overflow-hidden rounded-full bg-muted"
+                  >
+                    <div
+                      className={`h-full rounded-full transition-[width] duration-500 ${
+                        job.status === "completed"
+                          ? "bg-emerald-500"
+                          : job.error
+                            ? "bg-rose-500"
+                            : "bg-primary"
+                      }`}
+                      style={{
+                        width: `${Math.min(100, Math.max(0, job.progress))}%`,
+                      }}
+                    />
+                  </div>
                   {job.error && (
-                    <p className="text-sm text-red-700">{job.error}</p>
+                    <p className="text-sm text-rose-700 dark:text-rose-300">
+                      {job.error}
+                    </p>
                   )}
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {job.status === "completed" ? (
-                    <a className="text-primary underline" href="/admin/tests">
-                      Open saved test
-                    </a>
+                    <Button asChild variant="outline">
+                      <a href="/admin/tests">Open saved test</a>
+                    </Button>
                   ) : (
                     <>
                       <Button
@@ -402,7 +437,7 @@ export function ImportWorkflow({
                             return;
                           setBusy(true);
                           try {
-                            await process(job.id);
+                            await processJob(job.id);
                           } finally {
                             setBusy(false);
                           }
@@ -416,7 +451,7 @@ export function ImportWorkflow({
               </div>
             ))}
             {!jobs.length && (
-              <p className="rounded border border-dashed p-8 text-center text-slate-500">
+              <p className="rounded-3xl border border-dashed border-border p-8 text-center text-muted-foreground">
                 No imports yet. Upload your first PDF above.
               </p>
             )}

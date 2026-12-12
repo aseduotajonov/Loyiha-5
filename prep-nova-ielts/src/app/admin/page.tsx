@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import {
   Activity,
@@ -18,6 +19,8 @@ import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { AdminStatCard } from "@/components/admin/admin-stat-card";
 import { formatBand, formatCurrencyFromCents, formatDate } from "@/lib/format";
 import { getAdminDashboardData } from "@/lib/admin";
+
+export const metadata: Metadata = { title: "Admin" };
 
 export const dynamic = "force-dynamic";
 
@@ -60,7 +63,7 @@ export default async function AdminDashboardPage() {
         action={
           <Link
             href="/admin/tests/import-ielts"
-            className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl bg-white px-5 text-sm font-bold text-[#0d1530] transition hover:bg-[#eef2ff]"
+            className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl bg-surface px-5 text-sm font-bold text-foreground transition hover:bg-[#eef2ff]"
           >
             <FileUp className="h-4 w-4" aria-hidden="true" />
             Import IELTS PDF

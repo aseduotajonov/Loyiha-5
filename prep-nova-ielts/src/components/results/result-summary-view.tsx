@@ -31,6 +31,8 @@ type ResultSummaryViewProps = {
   analysis: AttemptAnalysis;
   questionTypeLabels: Record<string, string>;
   sectionLabel: string;
+  /** Optional block shown above the result, e.g. full mock progress. */
+  banner?: React.ReactNode;
 };
 
 type Stat = { key: string; label: string; correct: number; total: number; accuracy: number };
@@ -40,6 +42,7 @@ export function ResultSummaryView({
   analysis,
   questionTypeLabels,
   sectionLabel,
+  banner,
 }: ResultSummaryViewProps) {
   const skillPath = skill.toLowerCase();
   const reviewUrl = `/tests/${skillPath}/${analysis.testId}/review/${analysis.attemptId}`;
@@ -109,6 +112,7 @@ export function ResultSummaryView({
         </>
       }
     >
+      {banner}
       <section className="pn-learner-hero rounded-[28px] p-6 sm:p-8">
         <div className="grid gap-8 lg:grid-cols-[auto_minmax(0,1fr)] lg:items-center">
           <div className="flex items-center gap-6">
@@ -117,7 +121,7 @@ export function ResultSummaryView({
               <p className="text-xs font-semibold uppercase tracking-[0.14em] text-white/55">
                 Estimated band
               </p>
-              <p className="mt-1 bg-gradient-to-r from-white to-[#c7d2fe] bg-clip-text text-6xl font-bold tracking-tight text-transparent">
+              <p className="mt-1 bg-gradient-to-r from-surface to-[#c7d2fe] bg-clip-text text-6xl font-bold tracking-tight text-transparent">
                 {bandValue?.toFixed(1) ?? "—"}
               </p>
               <p className="mt-1 text-sm text-white/65">

@@ -31,14 +31,14 @@ export function PageHeader({
         )}
       >
         {eyebrow ? (
-          <p className="inline-flex items-center gap-2 rounded-full border border-primary/15 bg-white/80 px-3.5 py-1.5 text-[13px] font-semibold text-primary shadow-[0_4px_14px_rgba(39,57,108,0.06)] backdrop-blur">
+          <p className="pn-hero-enter pn-hero-enter--one inline-flex items-center gap-2 rounded-full border border-primary/15 bg-surface/80 px-3.5 py-1.5 text-[13px] font-semibold text-primary shadow-[0_4px_14px_rgba(39,57,108,0.06)] backdrop-blur">
             <span className="h-1.5 w-1.5 rounded-full bg-primary" aria-hidden="true" />
             {eyebrow}
           </p>
         ) : null}
         <h1
           className={cn(
-            "text-balance mt-6 text-[clamp(2.4rem,7vw,4.25rem)] font-bold leading-[1.02] tracking-[-0.05em] text-foreground",
+            "pn-hero-enter pn-hero-enter--two text-balance mt-6 text-[clamp(2.4rem,7vw,4.25rem)] font-bold leading-[1.02] tracking-[-0.05em] text-foreground",
             centered ? "mx-auto max-w-4xl" : "max-w-3xl",
           )}
         >
@@ -52,7 +52,7 @@ export function PageHeader({
         </h1>
         <p
           className={cn(
-            "text-balance mt-5 max-w-2xl text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8",
+            "pn-hero-enter pn-hero-enter--three text-balance mt-5 max-w-2xl text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8",
             centered && "mx-auto",
           )}
         >
@@ -61,7 +61,7 @@ export function PageHeader({
         {children ? (
           <div
             className={cn(
-              "mt-8 flex flex-col gap-3 sm:flex-row",
+              "pn-hero-enter pn-hero-enter--four mt-8 flex flex-col gap-3 sm:flex-row",
               centered && "items-center justify-center",
             )}
           >

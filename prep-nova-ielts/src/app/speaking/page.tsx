@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import {
   LearnerPracticeLibrary,
@@ -8,6 +9,8 @@ import { PrepNovaSkillIcon } from "@/components/prepnova/prepnova-assets";
 import { SPEAKING_ENABLED, speakingDisclaimer } from "@/constants/speaking";
 import { filterLearnerLibrary, getLearnerLibrary } from "@/lib/learner-library";
 import { requireAuth } from "@/lib/rbac";
+
+export const metadata: Metadata = { title: "Speaking" };
 
 export const dynamic = "force-dynamic";
 
@@ -62,7 +65,7 @@ export default async function SpeakingPage() {
                 <Link
                   href="/writing"
                   prefetch={false}
-                  className="inline-flex min-h-11 items-center rounded-xl bg-white px-5 text-sm font-bold text-[#0d1530] hover:bg-[#eef2ff] dark:bg-white dark:text-[#0d1530]"
+                  className="inline-flex min-h-11 items-center rounded-xl bg-surface px-5 text-sm font-bold text-foreground hover:bg-[#eef2ff] dark:bg-white dark:text-[#0d1530]"
                 >
                   Practise Writing instead
                 </Link>
@@ -76,7 +79,7 @@ export default async function SpeakingPage() {
               </div>
             </div>
             <div className="mx-auto grid h-40 w-40 place-items-center rounded-[32px] border border-white/15 bg-white/[0.08] lg:h-48 lg:w-48">
-              <div className="grid h-28 w-28 place-items-center rounded-3xl bg-white lg:h-32 lg:w-32">
+              <div className="grid h-28 w-28 place-items-center rounded-3xl bg-surface lg:h-32 lg:w-32">
                 <PrepNovaSkillIcon name="speaking" className="h-16 w-16 lg:h-20 lg:w-20" />
               </div>
             </div>

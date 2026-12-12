@@ -1,4 +1,4 @@
-import { Prisma, SkillType } from "@prisma/client";
+import { SkillType } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import type { vocabularyItemSchema } from "@/lib/validations/learning";
 import type { z } from "zod";
@@ -118,59 +118,17 @@ export async function reviewVocabularyItem(
 }
 
 export async function getVocabularySuggestions(userId: string) {
-  const [mistakes, evaluations, profile, existing] = await Promise.all([
+  const [mistakes, profile, existing] = await Promise.all([
     prisma.mistakeItem.findMany({
       where: { userId, status: { not: "RESOLVED" } },
-      select: {
-        skill: true,
-        category: true,
-        note: true,
-        questionText: true,
-        userAnswer: true,
-        correctAnswer: true,
-      },
+      select: { skill: true },
       orderBy: { updatedAt: "desc" },
       take: 20,
-    }),
-    prisma.aIEvaluation.findMany({
-      where: { userId },
-      select: { criteria: true },
-      orderBy: { createdAt: "desc" },
-      take: 8,
     }),
     prisma.profile.findUnique({ where: { userId }, select: { weakestSkill: true } }),
     prisma.vocabularyItem.findMany({ where: { userId }, select: { word: true } }),
   ]);
   const existingWords = new Set(existing.map((item) => item.word.toLowerCase()));
-  const context = [
-    ...mistakes.map((mistake) =>
-      [
-        mistake.skill,
-        mistake.category,
-        mistake.note,
-        mistake.questionText,
-        mistake.userAnswer,
-        mistake.correctAnswer,
-      ]
-        .filter(Boolean)
-        .join(" | "),
-    ),
-    ...extractVocabularyEvaluationSignals(evaluations),
-  ]
-    .filter(Boolean)
-    .slice(0, 24);
-
-  if (process.env.OPENAI_API_KEY && context.length) {
-    const aiSuggestions = await requestAiVocabularySuggestions(context);
-    if (aiSuggestions.length) {
-      return {
-        suggestions: aiSuggestions
-          .filter((suggestion) => !existingWords.has(suggestion.word.toLowerCase()))
-          .slice(0, 6),
-        provider: "openai" as const,
-      };
-    }
-  }
 
   return {
     suggestions: createFallbackSuggestions(
@@ -178,64 +136,7 @@ export async function getVocabularySuggestions(userId: string) {
       profile?.weakestSkill ?? null,
       existingWords,
     ),
-    provider: "mock" as const,
   };
-}
-
-async function requestAiVocabularySuggestions(context: string[]) {
-  const model = process.env.OPENAI_MODEL || "gpt-4.1-mini";
-
-  try {
-    const response = await fetch("https://api.openai.com/v1/responses", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model,
-        store: false,
-        input: [
-          {
-            role: "system",
-            content:
-              "Suggest useful academic IELTS vocabulary based only on the learner signals. Avoid obscure words and return concise, accurate learner-friendly entries.",
-          },
-          {
-            role: "user",
-            content: `Learner mistakes and feedback:\n${context.join("\n")}\n\nReturn six vocabulary suggestions that would help address these weaknesses.`,
-          },
-        ],
-        text: {
-          format: {
-            type: "json_schema",
-            name: "vocabulary_suggestions",
-            strict: true,
-            schema: vocabularySuggestionSchema,
-          },
-        },
-      }),
-      signal: AbortSignal.timeout(45_000),
-    });
-
-    if (!response.ok) return [];
-    const data = (await response.json()) as {
-      output_text?: string;
-      output?: Array<{ content?: Array<{ text?: string }> }>;
-    };
-    const text =
-      data.output_text ??
-      data.output?.flatMap((item) => item.content ?? []).find((item) => item.text)?.text;
-    if (!text) return [];
-    const parsed = JSON.parse(text) as { suggestions?: unknown[] };
-    return Array.isArray(parsed.suggestions)
-      ? parsed.suggestions
-          .map(normalizeSuggestion)
-          .filter((suggestion): suggestion is VocabularySuggestion => suggestion !== null)
-      : [];
-  } catch {
-    return [];
-  }
 }
 
 function createFallbackSuggestions(
@@ -249,43 +150,6 @@ function createFallbackSuggestions(
   const uniqueSkills = [...new Set(priority)];
   const suggestions = uniqueSkills.flatMap((skill) => fallbackVocabulary[skill]);
   return suggestions.filter((item) => !existingWords.has(item.word.toLowerCase())).slice(0, 6);
-}
-
-function extractVocabularyEvaluationSignals(
-  evaluations: Array<{ criteria: Prisma.JsonValue | null }>,
-) {
-  const signals: string[] = [];
-  for (const evaluation of evaluations) {
-    if (!evaluation.criteria || Array.isArray(evaluation.criteria)) continue;
-    const criteria = evaluation.criteria as Record<string, unknown>;
-    for (const key of ["vocabularySuggestions", "vocabularyRange", "repetition"]) {
-      const value = criteria[key];
-      if (!Array.isArray(value)) continue;
-      for (const item of value) {
-        if (typeof item === "string") signals.push(item);
-      }
-    }
-  }
-  return signals;
-}
-
-function normalizeSuggestion(value: unknown): VocabularySuggestion | null {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
-
-  const item = value as Partial<VocabularySuggestion>;
-  const word = String(item.word ?? "").trim();
-  const meaning = String(item.meaning ?? "").trim();
-  if (!word || !meaning) return null;
-
-  return {
-    word,
-    meaning,
-    example: String(item.example ?? "").trim(),
-    topic: String(item.topic ?? "General").trim(),
-    synonyms: normalizeStringList(item.synonyms),
-    collocations: normalizeStringList(item.collocations),
-    reason: String(item.reason ?? "Suggested from recent learning signals.").trim(),
-  };
 }
 
 function normalizeStringList(value: unknown) {
@@ -302,35 +166,6 @@ function addDays(value: Date, days: number) {
 function clamp(value: number, min: number, max: number) {
   return Math.min(Math.max(value, min), max);
 }
-
-const suggestionProperties = {
-  word: { type: "string" },
-  meaning: { type: "string" },
-  example: { type: "string" },
-  topic: { type: "string" },
-  synonyms: { type: "array", items: { type: "string" } },
-  collocations: { type: "array", items: { type: "string" } },
-  reason: { type: "string" },
-} as const;
-
-const vocabularySuggestionSchema = {
-  type: "object",
-  additionalProperties: false,
-  properties: {
-    suggestions: {
-      type: "array",
-      minItems: 4,
-      maxItems: 6,
-      items: {
-        type: "object",
-        additionalProperties: false,
-        properties: suggestionProperties,
-        required: Object.keys(suggestionProperties),
-      },
-    },
-  },
-  required: ["suggestions"],
-} as const;
 
 const fallbackVocabulary: Record<SkillType, VocabularySuggestion[]> = {
   LISTENING: [

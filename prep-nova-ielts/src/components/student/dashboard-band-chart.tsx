@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { SPEAKING_ENABLED } from "@/constants/speaking";
 import { PrepNovaIcon } from "@/components/prepnova/prepnova-assets";
 import type {
+  DashboardTrendPoint,
   DashboardTrendSeries,
   DashboardTrendSkill,
 } from "@/lib/dashboard-analytics";
@@ -367,38 +368,43 @@ function CompactBandChart({
 }) {
   const [filter, setFilter] = useState<DashboardTrendSkill | "all">("all");
   const [activeId, setActiveId] = useState<string | null>(null);
-  const plotted = series.filter(
+  // Band 0 means the activity was not really attempted: it is not progress.
+  const visibleSeries = series.map((item) => ({
+    ...item,
+    points: item.points.filter((point) => point.band > 0),
+  }));
+  const plotted = visibleSeries.filter(
     (item) => item.points.length && (filter === "all" || item.skill === filter),
   );
   const points = plotted.flatMap((item) => item.points);
   const active = points.find((point) => point.id === activeId);
   const onlySeries = plotted.length === 1 ? plotted[0] : null;
-  const values = plotted.flatMap((item) =>
-    item.points.map((point) => point.band),
-  );
+  const values = points.map((point) => point.band);
   const geometry = buildCompactGeometry(values, targetBand);
-  const dates = [
-    ...new Set(
-      plotted.flatMap((item) =>
-        item.points.map((point) => new Date(point.date).getTime()),
-      ),
-    ),
+
+  // Ordinal time axis: each distinct result time gets its own evenly spaced
+  // slot, so results taken on the same day never collapse into a vertical line.
+  const slots = [
+    ...new Set(points.map((point) => new Date(point.date).getTime())),
   ].sort((left, right) => left - right);
-  const firstDate = dates[0] ?? 0;
-  const lastDate = dates.at(-1) ?? firstDate;
-  const x = (date: number) =>
-    firstDate === lastDate
-      ? 374
-      : 54 + ((date - firstDate) / (lastDate - firstDate)) * 640;
-  const labelDates = dates.reduce<number[]>((labels, date, index) => {
-    if (
-      index === 0 ||
-      index === dates.length - 1 ||
-      (x(date) - x(labels.at(-1)!) >= 90 && x(lastDate) - x(date) >= 90)
-    )
-      labels.push(date);
-    return labels;
-  }, []);
+  const slotIndex = new Map(slots.map((time, index) => [time, index]));
+  const slotX = (index: number) =>
+    slots.length <= 1 ? 374 : 64 + (index / (slots.length - 1)) * 620;
+  // Points of different skills sharing a slot (one full mock) sit side by side.
+  const slotMembers = new Map<number, string[]>();
+  for (const item of plotted) {
+    for (const point of item.points) {
+      const time = new Date(point.date).getTime();
+      slotMembers.set(time, [...(slotMembers.get(time) ?? []), point.id]);
+    }
+  }
+  const pointX = (point: DashboardTrendPoint) => {
+    const time = new Date(point.date).getTime();
+    const members = slotMembers.get(time) ?? [point.id];
+    const offset = (members.indexOf(point.id) - (members.length - 1) / 2) * 11;
+    return slotX(slotIndex.get(time) ?? 0) + offset;
+  };
+  const labelSlots = buildDateLabels(slots, slotX);
 
   return (
     <section
@@ -430,7 +436,7 @@ function CompactBandChart({
           >
             All skills
           </button>
-          {series
+          {visibleSeries
             .filter(
               (item) =>
                 SPEAKING_ENABLED ||
@@ -442,11 +448,14 @@ function CompactBandChart({
                 key={item.skill}
                 type="button"
                 aria-pressed={filter === item.skill}
+                title={
+                  item.points.length ? undefined : "No scored results yet"
+                }
                 onClick={() => {
                   setFilter(item.skill);
                   setActiveId(null);
                 }}
-                className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${filter === item.skill ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+                className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${filter === item.skill ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"} ${item.points.length ? "" : "opacity-50"}`}
               >
                 <span
                   className="h-2 w-2 rounded-full"
@@ -468,8 +477,8 @@ function CompactBandChart({
             aria-label="Scrollable score chart"
           >
             <svg
-              viewBox="0 0 720 220"
-              className="h-auto min-h-[180px] w-full min-w-[520px]"
+              viewBox={`0 0 720 ${geometry.height}`}
+              className="h-auto min-h-[180px] w-full min-w-[520px] select-none"
               role="group"
               aria-label="IELTS band progress by skill"
               aria-describedby="compact-band-chart-description"
@@ -525,7 +534,7 @@ function CompactBandChart({
               ) : null}
               {plotted.map((item) => {
                 const coordinates = item.points.map((point) => ({
-                  x: x(new Date(point.date).getTime()),
+                  x: pointX(point),
                   y: geometry.y(point.band),
                 }));
                 const path = coordinates
@@ -581,20 +590,20 @@ function CompactBandChart({
                   </g>
                 );
               })}
-              {labelDates.map((date) => (
+              {labelSlots.map((index) => (
                 <text
-                  key={date}
-                  x={x(date)}
-                  y="211"
+                  key={slots[index]}
+                  x={slotX(index)}
+                  y={geometry.height - 9}
                   textAnchor="middle"
                   className="fill-muted-foreground text-[10px]"
                 >
-                  {formatChartDate(new Date(date).toISOString())}
+                  {formatChartDate(new Date(slots[index]).toISOString())}
                 </text>
               ))}
               {active ? (
                 <Tooltip
-                  x={x(new Date(active.date).getTime())}
+                  x={pointX(active)}
                   y={geometry.y(active.band)}
                   band={active.band}
                   date={active.date}
@@ -641,8 +650,47 @@ function CompactBandChart({
               ? "Your first scored result will appear here. Your overall band appears after a full mock test."
               : points.length === 1
                 ? "First result recorded. Complete another comparable activity to see how your score changes."
-                : "Each line connects the same skill and assessment type. Select a skill to focus on its progress."}
+                : onlySeries
+                  ? "Each point is one comparable result, in the order you took them."
+                  : "Latest band per skill. Select a skill to focus on its trend."}
           </p>
+          {!onlySeries && plotted.length > 1 ? (
+            <ul className="mt-3 grid gap-2 border-t border-primary/15 pt-3">
+              {plotted.map((item) => {
+                const latest = item.points.at(-1)!;
+                const previous = item.points.at(-2);
+                const change = previous
+                  ? roundToHalf(latest.band - previous.band)
+                  : null;
+                return (
+                  <li
+                    key={item.skill}
+                    className="flex items-center justify-between gap-2 text-xs"
+                  >
+                    <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+                      <span
+                        className="h-2 w-2 rounded-full"
+                        style={{ backgroundColor: compactColors[item.skill] }}
+                        aria-hidden="true"
+                      />
+                      {item.label}
+                    </span>
+                    <span className="font-semibold tabular-nums">
+                      {latest.band.toFixed(1)}
+                      {change ? (
+                        <span
+                          className={`ml-1.5 text-[10px] ${change > 0 ? "text-success" : "text-destructive"}`}
+                        >
+                          {change > 0 ? "+" : ""}
+                          {change.toFixed(1)}
+                        </span>
+                      ) : null}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : null}
           {onlySeries && points.length > 1 ? (
             <dl className="mt-3 grid grid-cols-2 gap-3 border-t border-blue-100 pt-3">
               <div>
@@ -677,21 +725,61 @@ function CompactBandChart({
 }
 
 function buildCompactGeometry(values: number[], targetBand: number | null) {
+  const { min, max, ticks } = niceBandScale(values, targetBand);
+  // Keep at least 13px between half-band rows so tick labels never collide.
+  const plotHeight = Math.max(162, (ticks.length - 1) * 13);
+  const y = (band: number) => 20 + ((max - band) / (max - min)) * plotHeight;
+  return { min, max, y, ticks, height: plotHeight + 58 };
+}
+
+// One tick per half band (IELTS bands move in 0.5 steps), covering the
+// results and the target with half a band of padding.
+function niceBandScale(values: number[], targetBand: number | null) {
   const domain = [...values, ...(targetBand == null ? [] : [targetBand])];
-  const dataMin = domain.length ? Math.min(...domain) : 3;
-  const dataMax = domain.length ? Math.max(...domain) : 9;
-  let min = Math.max(Math.floor((dataMin - 0.75) * 2) / 2, 0);
-  let max = Math.min(Math.ceil((dataMax + 0.75) * 2) / 2, 9);
-  if (max - min < 2) {
-    min = Math.max(min - 0.5, 0);
-    max = Math.min(max + 0.5, 9);
+  let min = Math.max(
+    Math.floor(((domain.length ? Math.min(...domain) : 4) - 0.5) * 2) / 2,
+    0,
+  );
+  let max = Math.min(
+    Math.ceil(((domain.length ? Math.max(...domain) : 9) + 0.5) * 2) / 2,
+    9,
+  );
+  while (max - min < 2) {
+    if (max < 9) max += 0.5;
+    else min -= 0.5;
   }
-  const y = (band: number) =>
-    20 + ((max - band) / Math.max(max - min, 0.5)) * 162;
-  const ticks = Array.from({ length: 5 }, (_, index) =>
-    roundToHalf(min + ((max - min) * index) / 4),
-  ).reverse();
-  return { min, max, y, ticks: [...new Set(ticks)] };
+  const ticks: number[] = [];
+  for (let tick = max; tick >= min; tick -= 0.5) ticks.push(tick);
+  return { min, max, ticks };
+}
+
+// Pick which slots get a date label: no repeated dates, no overlapping text,
+// and the most recent result is always labelled.
+function buildDateLabels(slots: number[], slotX: (index: number) => number) {
+  const minGap = 64;
+  const labels: number[] = [];
+  const day = (index: number) =>
+    formatChartDate(new Date(slots[index]).toISOString());
+  slots.forEach((_, index) => {
+    const last = labels.at(-1);
+    if (last == null) {
+      labels.push(index);
+      return;
+    }
+    if (day(index) === day(last)) return;
+    if (slotX(index) - slotX(last) >= minGap) labels.push(index);
+  });
+  const lastSlot = slots.length - 1;
+  const lastLabel = labels.at(-1);
+  if (lastSlot > 0 && lastLabel != null && day(lastSlot) !== day(lastLabel)) {
+    if (slotX(lastSlot) - slotX(lastLabel) < minGap && labels.length > 1) {
+      labels.pop();
+    }
+    if (slotX(lastSlot) - slotX(labels.at(-1)!) >= minGap) {
+      labels.push(lastSlot);
+    }
+  }
+  return labels;
 }
 
 function Tooltip({
@@ -724,7 +812,7 @@ function Tooltip({
         width={width}
         height={height}
         rx="10"
-        className="fill-foreground"
+        className="fill-[#17213f] dark:fill-[#1b2448] dark:stroke-white/15"
       />
       <text
         x={left + 12}
@@ -741,15 +829,7 @@ function Tooltip({
 }
 
 function buildGeometry(values: number[], targetBand: number | null) {
-  const domainValues = [...values, ...(targetBand == null ? [] : [targetBand])];
-  const dataMin = domainValues.length ? Math.min(...domainValues) : 4;
-  const dataMax = domainValues.length ? Math.max(...domainValues) : 9;
-  let min = Math.max(Math.floor((dataMin - 0.75) * 2) / 2, 0);
-  let max = Math.min(Math.ceil((dataMax + 0.75) * 2) / 2, 9);
-  if (max - min < 2) {
-    min = Math.max(min - 0.5, 0);
-    max = Math.min(max + 0.5, 9);
-  }
+  const { min, max, ticks } = niceBandScale(values, targetBand);
   const usableWidth = chartWidth - plot.left - plot.right;
   const usableHeight = chartHeight - plot.top - plot.bottom;
   const x = (index: number) =>
@@ -768,11 +848,7 @@ function buildGeometry(values: number[], targetBand: number | null) {
         `${index ? "L" : "M"} ${coordinate.x} ${coordinate.y}`,
     )
     .join(" ");
-  const tickCount = 5;
-  const ticks = Array.from({ length: tickCount }, (_, index) =>
-    roundToHalf(min + ((max - min) * index) / (tickCount - 1)),
-  ).reverse();
-  return { min, max, y, coordinates, path, ticks: [...new Set(ticks)] };
+  return { min, max, y, coordinates, path, ticks };
 }
 
 function roundToHalf(value: number) {

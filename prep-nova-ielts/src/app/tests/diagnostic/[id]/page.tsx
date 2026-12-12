@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { TestType } from "@prisma/client";
 import { notFound, redirect } from "next/navigation";
 import { MockTestRunner } from "@/components/mock/mock-test-runner";
@@ -8,6 +9,8 @@ import {
 import { getMockTestForRunner } from "@/lib/mock-tests";
 import { requireAuth } from "@/lib/rbac";
 import { PlanAccessError } from "@/lib/subscription";
+
+export const metadata: Metadata = { title: "Diagnostic test" };
 
 export const dynamic = "force-dynamic";
 

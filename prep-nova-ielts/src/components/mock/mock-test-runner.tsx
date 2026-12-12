@@ -514,7 +514,7 @@ export function MockTestRunner({ mode, resultBaseUrl, test, initialAttempt }: Mo
           </div>
         </div>
       </nav>
-      <header className="sticky top-0 z-30 border-b border-border bg-white/95 shadow-sm backdrop-blur-xl">
+      <header className="sticky top-0 z-30 border-b border-border bg-surface/95 shadow-sm backdrop-blur-xl">
         <div className="mx-auto grid max-w-7xl gap-3 px-4 py-3 sm:px-6 lg:px-8">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div>
@@ -567,7 +567,7 @@ export function MockTestRunner({ mode, resultBaseUrl, test, initialAttempt }: Mo
                 className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-left text-sm transition ${
                   index === safeSectionIndex
                     ? "border-primary bg-primary/5 text-primary"
-                    : "border-border bg-white text-muted-foreground hover:border-primary/25"
+                    : "border-border bg-surface text-muted-foreground hover:border-primary/25"
                 }`}
               >
                 <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -577,7 +577,7 @@ export function MockTestRunner({ mode, resultBaseUrl, test, initialAttempt }: Mo
           })}
         </nav>
 
-        <section className="overflow-hidden rounded-xl border border-border bg-white shadow-card">
+        <section className="overflow-hidden rounded-xl border border-border bg-surface shadow-card">
           <div className="border-b border-primary/15 bg-primary-subtle px-4 py-3">
             <h2 className="font-semibold text-foreground">{section.title}</h2>
             {section.instructions ? (
@@ -638,7 +638,7 @@ export function MockTestRunner({ mode, resultBaseUrl, test, initialAttempt }: Mo
         {message ? (
           <p
             role="status"
-            className="rounded-md border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-950"
+            className="rounded-md border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-950 dark:border-blue-400/30 dark:bg-blue-400/10 dark:text-blue-100"
           >
             {message}
           </p>
@@ -646,13 +646,13 @@ export function MockTestRunner({ mode, resultBaseUrl, test, initialAttempt }: Mo
         {error ? (
           <p
             role="alert"
-            className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900"
+            className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900 dark:border-red-400/30 dark:bg-red-400/10 dark:text-red-200"
           >
             {error}
           </p>
         ) : null}
 
-        <footer className="flex flex-col justify-between gap-3 rounded-md border border-slate-200 bg-white p-4 sm:flex-row sm:items-center">
+        <footer className="flex flex-col justify-between gap-3 rounded-md border border-border bg-surface p-4 sm:flex-row sm:items-center">
           <Button
             type="button"
             variant="outline"
@@ -755,9 +755,9 @@ function ListeningSection({
   return (
     <div className="grid gap-4">
       {section.audio?.url ? (
-        <div className="rounded-md border border-slate-200 bg-white p-4">
-          <p className="font-semibold text-slate-950">Audio Player</p>
-          <p className="mb-3 text-sm text-slate-600">{section.audio.title}</p>
+        <div className="rounded-md border border-border bg-surface p-4">
+          <p className="font-semibold text-foreground">Audio Player</p>
+          <p className="mb-3 text-sm text-muted-foreground">{section.audio.title}</p>
           <audio
             ref={audioRef}
             controls
@@ -776,7 +776,7 @@ function ListeningSection({
           />
           {audioError ? (
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2" role="alert">
-              <p className="text-sm text-red-800">{audioError}</p>
+              <p className="text-sm text-red-800 dark:text-red-300">{audioError}</p>
               <Button type="button" size="sm" variant="outline" onClick={reloadAudio}>
                 Retry audio
               </Button>
@@ -786,7 +786,7 @@ function ListeningSection({
       ) : (
         <p
           role="alert"
-          className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-900"
+          className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-900 dark:border-red-400/30 dark:bg-red-400/10 dark:text-red-200"
         >
           This listening section does not have a usable recording. Exit and choose another practice
           activity.
@@ -815,11 +815,11 @@ function ReadingSection({
 }) {
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_1fr]">
-      <article className="max-h-[68vh] overflow-y-auto rounded-md border border-slate-200 bg-white p-4">
+      <article className="max-h-[68vh] overflow-y-auto rounded-md border border-border bg-surface p-4">
         {section.passages.map((passage) => (
           <div key={passage.id} className="grid gap-3">
-            <h3 className="text-lg font-semibold text-slate-950">{passage.title}</h3>
-            <p className="whitespace-pre-line text-sm leading-7 text-slate-700">
+            <h3 className="text-lg font-semibold text-foreground">{passage.title}</h3>
+            <p className="whitespace-pre-line text-sm leading-7 text-foreground">
               {passage.content}
             </p>
           </div>
@@ -862,7 +862,7 @@ function QuestionList({
             <div
               key={question.id}
               role="alert"
-              className="grid gap-2 rounded-md border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950"
+              className="grid gap-2 rounded-md border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-100"
             >
               <p className="font-semibold">Question {question.order} is unavailable.</p>
               <p>
@@ -878,12 +878,12 @@ function QuestionList({
             key={question.id}
             role="group"
             aria-label={`Question ${question.order}: ${question.prompt}`}
-            className="grid gap-3 rounded-md border border-slate-200 bg-white p-4"
+            className="grid gap-3 rounded-md border border-border bg-surface p-4"
           >
             <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-start">
               <div>
-                <p className="text-sm font-semibold text-slate-950">Question {question.order}</p>
-                <p className="mt-1 whitespace-pre-line text-sm leading-6 text-slate-700">
+                <p className="text-sm font-semibold text-foreground">Question {question.order}</p>
+                <p className="mt-1 whitespace-pre-line text-sm leading-6 text-foreground">
                   {question.prompt}
                 </p>
               </div>
@@ -907,7 +907,7 @@ function QuestionList({
                 {question.options.map((option) => (
                   <label
                     key={option.id}
-                    className="flex cursor-pointer gap-2 rounded-md border border-slate-200 px-3 py-2 text-sm"
+                    className="flex cursor-pointer gap-2 rounded-md border border-border px-3 py-2 text-sm"
                   >
                     <input
                       type="radio"
@@ -946,12 +946,12 @@ function WritingSection({
   wordCount: number;
 }) {
   const task = section.writingTasks[0];
-  if (!task) return <p className="text-sm text-slate-600">No writing prompt is available.</p>;
+  if (!task) return <p className="text-sm text-muted-foreground">No writing prompt is available.</p>;
   return (
     <div className="grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
-      <aside className="grid gap-3 rounded-md border border-slate-200 bg-white p-4">
-        <h3 className="font-semibold text-slate-950">{task.title}</h3>
-        <p className="whitespace-pre-line text-sm leading-6 text-slate-700">{task.prompt}</p>
+      <aside className="grid gap-3 rounded-md border border-border bg-surface p-4">
+        <h3 className="font-semibold text-foreground">{task.title}</h3>
+        <p className="whitespace-pre-line text-sm leading-6 text-foreground">{task.prompt}</p>
         {task.imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -960,10 +960,10 @@ function WritingSection({
             className="max-h-80 w-full rounded-md object-contain"
           />
         ) : null}
-        <p className="text-sm text-slate-600">Minimum guide: {task.wordMin ?? 150} words</p>
+        <p className="text-sm text-muted-foreground">Minimum guide: {task.wordMin ?? 150} words</p>
       </aside>
       <section className="grid gap-2">
-        <div className="flex justify-between text-sm text-slate-600">
+        <div className="flex justify-between text-sm text-muted-foreground">
           <span>Word count: {wordCount}</span>
           <span>Draft saved into this mock attempt</span>
         </div>
@@ -973,7 +973,7 @@ function WritingSection({
             setWriting({ ...writing, taskId: task.id, content: event.target.value })
           }
           aria-label={`Writing response for ${task.title}`}
-          className="min-h-[56vh] rounded-md border border-slate-300 bg-white px-4 py-3 text-sm leading-7 outline-none focus:ring-2 focus:ring-primary"
+          className="min-h-[56vh] rounded-md border border-border bg-surface px-4 py-3 text-sm leading-7 outline-none focus:ring-2 focus:ring-primary"
           placeholder="Write your response here..."
         />
       </section>
@@ -1001,20 +1001,20 @@ function SpeakingSection({
   stopRecording: () => void;
 }) {
   const question = section.speakingQuestions[0];
-  if (!question) return <p className="text-sm text-slate-600">No speaking prompt is available.</p>;
+  if (!question) return <p className="text-sm text-muted-foreground">No speaking prompt is available.</p>;
   return (
     <div className="grid gap-4 lg:grid-cols-[0.85fr_1.15fr]">
-      <aside className="grid gap-3 rounded-md border border-slate-200 bg-white p-4">
+      <aside className="grid gap-3 rounded-md border border-border bg-surface p-4">
         <p className="text-sm font-semibold text-primary">{question.title}</p>
-        <h3 className="text-lg font-semibold text-slate-950">{question.prompt}</h3>
+        <h3 className="text-lg font-semibold text-foreground">{question.prompt}</h3>
         {question.cuePoints.length ? (
-          <ul className="grid gap-2 text-sm text-slate-700">
+          <ul className="grid gap-2 text-sm text-foreground">
             {question.cuePoints.map((point) => (
               <li key={point}>- {point}</li>
             ))}
           </ul>
         ) : null}
-        <div className="grid gap-1 rounded-md bg-slate-50 p-3 text-sm text-slate-600">
+        <div className="grid gap-1 rounded-md bg-surface-sunken p-3 text-sm text-muted-foreground">
           <span>Preparation: {question.preparationSeconds ?? 0}s</span>
           <span>Speaking: {question.answerSeconds ?? 60}s</span>
         </div>
@@ -1032,7 +1032,7 @@ function SpeakingSection({
               Stop <span role="timer">{formatTime(recordingSeconds)}</span>
             </Button>
           )}
-          <span className="text-sm text-slate-600">
+          <span className="text-sm text-muted-foreground">
             The recording stays in this tab. A transcript is required for saved scoring.
           </span>
         </div>
@@ -1055,7 +1055,7 @@ function SpeakingSection({
             })
           }
           aria-label={`Transcript for ${question.title}`}
-          className="min-h-[44vh] rounded-md border border-slate-300 bg-white px-4 py-3 text-sm leading-7 outline-none focus:ring-2 focus:ring-primary"
+          className="min-h-[44vh] rounded-md border border-border bg-surface px-4 py-3 text-sm leading-7 outline-none focus:ring-2 focus:ring-primary"
           placeholder="Type or edit your spoken transcript here..."
         />
       </section>

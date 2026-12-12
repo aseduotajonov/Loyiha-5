@@ -23,7 +23,18 @@ import {
   getMockAttemptResultRoute,
   getWritingTaskRoute,
 } from "@/lib/dashboard-routes";
+import {
+  fullMockHeadlineBand,
+  fullMockOverviewHref,
+  fullMockScopeLabel,
+  listFullMockRuns,
+  type FullMockProgress,
+  type FullMockRunSummary,
+  type FullMockScope,
+} from "@/lib/full-mock-plan";
+import { estimateListeningBand } from "@/lib/listening";
 import { prisma } from "@/lib/prisma";
+import { estimateReadingBand } from "@/lib/reading";
 import { normalizeSpeakingEvaluation } from "@/lib/speaking";
 import { getSubscriptionAccess } from "@/lib/subscription";
 import { normalizeWritingEvaluation } from "@/lib/writing-evaluation";
@@ -269,17 +280,18 @@ export async function getDashboardData(
       take: 40,
     }),
     accessPromise,
+    listFullMockRuns(userId, { progressFor: DASHBOARD_MOCK_DETAIL }),
   ] as const);
   const [user, results] = await Promise.all([userPromise, resultsPromise]);
 
   const partialIssues: string[] = [];
-  const attempts = settledValue(
+  const allAttempts = settledValue(
     results[0],
     [],
     "attempt history",
     partialIssues,
   );
-  const writing = settledValue(
+  const allWriting = settledValue(
     results[1],
     [],
     "Writing evaluations",
@@ -299,13 +311,40 @@ export async function getDashboardData(
     partialIssues,
   );
   const access = settledValue(results[5], null, "subscription", partialIssues);
+  const mockRuns = settledValue(
+    results[6],
+    [],
+    "full mock results",
+    partialIssues,
+  );
+  const mockGroups = mockRuns.filter(hasProgress);
 
-  const rawTrendPoints = buildRawTrendPoints(attempts, writing, speaking);
+  // A full mock's parts (four Listening parts, three Reading passages, both
+  // Writing tasks) are stored as separate attempts; on the dashboard they count
+  // as the one mock they belong to, not as separate practice results.
+  const attempts = allAttempts.filter(
+    (attempt) =>
+      !findMockGroup(mockRuns, "test", attempt.testId, attempt.updatedAt),
+  );
+  const writing = allWriting.filter(
+    (submission) =>
+      !findMockGroup(
+        mockRuns,
+        "task",
+        submission.writingTask.id,
+        submission.updatedAt,
+      ),
+  );
+
+  const rawTrendPoints = [
+    ...buildRawTrendPoints(attempts, writing, speaking),
+    ...buildFullMockTrendPoints(mockGroups),
+  ];
   const trends = buildAllTrendSeries(rawTrendPoints);
   const targetBand = user.profile?.targetBand ?? null;
   const weakness = buildPriorityWeakness({
-    attempts,
-    writing,
+    attempts: allAttempts,
+    writing: allWriting,
     speaking,
     mistakes,
     trends,
@@ -324,9 +363,15 @@ export async function getDashboardData(
     speaking,
     studyPlan,
     weakness,
+    mockGroups,
     now,
   });
-  const recentAttempts = buildRecentAttempts(attempts, writing, speaking).map(
+  const recentAttempts = buildRecentAttempts(
+    attempts,
+    writing,
+    speaking,
+    mockGroups,
+  ).map(
     (row) => {
       const skill = row.skill.toLowerCase();
       const point = rawTrendPoints.find(
@@ -343,10 +388,11 @@ export async function getDashboardData(
     },
   );
   const activity = buildActivitySummary({
-    attempts,
-    writing,
+    attempts: allAttempts,
+    writing: allWriting,
     speaking,
     studyPlan,
+    mockGroups,
     now,
   });
   const examDate = user.profile?.examDate ?? null;
@@ -389,6 +435,8 @@ export async function getDashboardData(
     recommendation,
     weakness,
     recentAttempts,
+    fullMocks: buildDashboardFullMocks(mockGroups),
+    fullMockRuns: mockRuns,
     upcomingPlan,
     activity,
     partialIssues,
@@ -435,11 +483,15 @@ function buildRawTrendPoints(
 
     for (const skill of [SkillType.LISTENING, SkillType.READING] as const) {
       if (!skills.has(skill)) continue;
-      const band =
+      const storedBand =
         skill === SkillType.LISTENING
           ? attempt.result.listeningScore
           : attempt.result.readingScore;
+      // A single passage or part is stored without a band; estimate one for
+      // the dashboard by scaling its accuracy to the 40-question test.
+      const band = storedBand ?? estimatePartialBand(attempt, skill);
       if (band == null) continue;
+      const estimated = storedBand == null;
       const key = skillKeys[skill];
       points.push({
         id: `${key}-${attempt.id}`,
@@ -448,9 +500,11 @@ function buildRawTrendPoints(
         band,
         title: attempt.test.title,
         skill: key,
-        assessmentType: `${skillLabels[skill]} · ${testTypeLabel(attempt.test.type)}`,
+        assessmentType: estimated
+          ? `${skillLabels[skill]} · ${skill === SkillType.READING ? "Passage" : "Part"} estimate`
+          : `${skillLabels[skill]} · ${testTypeLabel(attempt.test.type)}`,
         evaluationMethod: "objective_conversion",
-        confidence: "high",
+        confidence: estimated ? "low" : "high",
         comparisonKey: `${key}:${attempt.test.type}`,
         rawScore: skills.size === 1 ? attempt.result.totalScore : null,
         actionRoute: attemptResultRoute(attempt),
@@ -844,12 +898,43 @@ function buildRecommendation(input: {
     dailyTasks: Array<DashboardTask>;
   } | null;
   weakness: DashboardWeakness | null;
+  mockGroups: FullMockGroup[];
   now: Date;
 }): DashboardRecommendation {
   const resumeCandidates: Array<{
     updatedAt: Date;
     recommendation: DashboardRecommendation;
   }> = [];
+  const openMock = input.mockGroups.find(
+    (group) => group.until == null && mockStatus(group) === "in_progress",
+  );
+  if (openMock) {
+    const next = openMock.progress.nextStage;
+    const stages = openMock.progress.stages;
+    resumeCandidates.push({
+      updatedAt: mockActivityDate(openMock),
+      recommendation: {
+        type: "resume",
+        title: `Continue your ${fullMockScopeLabel(openMock.scope).toLowerCase()}`,
+        skill: next ? skillKeys[next.skill] : null,
+        reason: next
+          ? `${next.label} is next; your finished sections are saved.`
+          : "Your finished sections are saved.",
+        expectedOutcome:
+          openMock.scope === "FULL"
+            ? "Finish every section to get one Listening, Reading, Writing and overall band for this mock."
+            : "Finish every part to get one band for the whole paper.",
+        estimatedMinutes: null,
+        targetRoute: fullMockOverviewHref(openMock.scope),
+        progressPercent: Math.round(
+          (stages.filter((stage) => stage.status === "done").length /
+            Math.max(stages.length, 1)) *
+            100,
+        ),
+        actionLabel: "Continue mock",
+      },
+    });
+  }
   const activeAttempt = input.attempts.find(
     (attempt) => attempt.status === AttemptStatus.IN_PROGRESS,
   );
@@ -985,7 +1070,7 @@ function buildRecommendation(input: {
       "Not enough comparable evidence is available for a personalized recommendation.",
     expectedOutcome:
       "Create a baseline across skills and see where to focus first.",
-    estimatedMinutes: 25,
+    estimatedMinutes: 50,
     targetRoute: "/tests/diagnostic",
     progressPercent: null,
     actionLabel: "Take the diagnostic",
@@ -1008,6 +1093,7 @@ function buildRecentAttempts(
   attempts: DashboardAttemptRow[],
   writing: DashboardWritingRow[],
   speaking: DashboardSpeakingRow[],
+  mockGroups: FullMockGroup[],
 ) {
   const rows: DashboardRecentAttempt[] = attempts.map((attempt) => {
     const status = attemptStatus(attempt.status, Boolean(attempt.result));
@@ -1101,6 +1187,44 @@ function buildRecentAttempts(
     });
   }
 
+  for (const group of mockGroups) {
+    const status = mockStatus(group);
+    if (!status) continue;
+    rows.push({
+      id: mockPointKey(group),
+      title: mockTitle(group),
+      skill:
+        group.scope === "LISTENING"
+          ? "Listening"
+          : group.scope === "READING"
+            ? "Reading"
+            : "All skills",
+      ieltsType: null,
+      status,
+      band: mockBand(group),
+      rawScore:
+        group.scope === "LISTENING"
+          ? (group.progress.raw.listening?.correct ?? null)
+          : group.scope === "READING"
+            ? (group.progress.raw.reading?.correct ?? null)
+            : null,
+      evaluationMethod:
+        mockBand(group) == null
+          ? null
+          : group.scope === "FULL"
+            ? "Combined practice estimate"
+            : "Objective conversion",
+      date: mockActivityDate(group).toISOString(),
+      actionRoute: mockRoute(group),
+      actionLabel:
+        status === "in_progress"
+          ? "Continue"
+          : status === "completed"
+            ? "Review"
+            : "View",
+    });
+  }
+
   return rows
     .sort(
       (left, right) =>
@@ -1117,9 +1241,23 @@ function buildActivitySummary(input: {
     dailyStudyMinutes: number | null;
     dailyTasks: DashboardTask[];
   } | null;
+  mockGroups: FullMockGroup[];
   now: Date;
 }) {
   const standaloneWriting = input.writing.filter((item) => !item.attemptId);
+  const isMockPart = (kind: "test" | "task", id: string, date: Date) =>
+    Boolean(findMockGroup(input.mockGroups, kind, id, date));
+  // Mock sections finished this week count once per section, not per part.
+  const weekMockSections = input.mockGroups.reduce(
+    (sum, group) =>
+      sum +
+      group.progress.stages.filter((stage) => {
+        if (stage.status !== "done") return false;
+        const finished = stageFinishedAt(group, stage.skill);
+        return finished != null && isDateInCurrentUtcWeek(finished, input.now);
+      }).length,
+    0,
+  );
   const standaloneSpeaking = input.speaking.filter((item) => !item.attemptId);
   const activityDates = [
     ...input.attempts.map((item) => item.completedAt ?? item.updatedAt),
@@ -1175,13 +1313,186 @@ function buildActivitySummary(input: {
       (item) => item.status === TaskStatus.DONE,
     ).length,
     recordedActivities:
-      weekAttempts.length + weekWriting.length + weekSpeaking.length,
+      weekAttempts.filter(
+        (item) => !isMockPart("test", item.testId, item.updatedAt),
+      ).length +
+      weekWriting.filter(
+        (item) => !isMockPart("task", item.writingTask.id, item.updatedAt),
+      ).length +
+      weekSpeaking.length +
+      weekMockSections,
     studyMinutesThisWeek: Math.round(
       (attemptSeconds + writingSeconds + speakingSeconds) / 60,
     ),
     activeDaysThisWeek: activeDays,
     plannedMinutesPerDay: input.studyPlan?.dailyStudyMinutes ?? null,
   };
+}
+
+/** A full mock whose section progress was read (the newest ones). */
+type FullMockGroup = FullMockRunSummary & { progress: FullMockProgress };
+
+/** How many of the newest mocks the dashboard reads in detail. */
+const DASHBOARD_MOCK_DETAIL = 12;
+
+export type DashboardFullMock = {
+  id: string;
+  scope: FullMockScope;
+  title: string;
+  /** Overall band for a full mock, the section band for a one-section mock. */
+  band: number | null;
+  date: string;
+  status: DashboardRecentAttempt["status"];
+  bands: FullMockProgress["bands"];
+  raw: FullMockProgress["raw"];
+  detailRoute: string;
+};
+
+/** Whether a piece of work (a test attempt or a Writing submission) is part of a full mock. */
+export function isFullMockPart(
+  runs: Pick<FullMockRunSummary, "testIds" | "taskIds" | "since" | "until">[],
+  kind: "test" | "task",
+  id: string,
+  date: Date,
+) {
+  return Boolean(findMockGroup(runs, kind, id, date));
+}
+
+function findMockGroup<
+  T extends Pick<FullMockRunSummary, "testIds" | "taskIds" | "since" | "until">,
+>(groups: T[], kind: "test" | "task", id: string, date: Date) {
+  return groups.find(
+    (group) =>
+      (kind === "test" ? group.testIds : group.taskIds).includes(id) &&
+      date >= group.since &&
+      (!group.until || date < group.until),
+  );
+}
+
+function hasProgress(run: FullMockRunSummary): run is FullMockGroup {
+  return run.progress != null;
+}
+
+function mockPointKey(group: FullMockGroup) {
+  return `fullmock-${group.id}`;
+}
+
+function mockTitle(group: FullMockRunSummary) {
+  const label = fullMockScopeLabel(group.scope);
+  return group.number != null ? `${label} #${group.number}` : label;
+}
+
+function mockBand(group: FullMockRunSummary) {
+  return fullMockHeadlineBand(group.scope, group.bands);
+}
+
+/** The open mock continues on /full-mock; any other has its own result page. */
+function mockRoute(group: FullMockGroup) {
+  return group.until == null && mockStatus(group) === "in_progress"
+    ? fullMockOverviewHref(group.scope)
+    : `/full-mock/history/${group.id}`;
+}
+
+function stageFinishedAt(
+  group: FullMockGroup,
+  skill: "LISTENING" | "READING" | "WRITING",
+) {
+  const steps = group.progress.steps.filter((step) => step.skill === skill);
+  if (!steps.length || steps.some((step) => !step.finishedAt)) return null;
+  return new Date(
+    Math.max(...steps.map((step) => step.finishedAt!.getTime())),
+  );
+}
+
+function mockActivityDate(group: FullMockGroup) {
+  const finished = group.progress.steps
+    .map((step) => step.finishedAt?.getTime() ?? 0)
+    .filter(Boolean);
+  return finished.length ? new Date(Math.max(...finished)) : group.since;
+}
+
+function mockStatus(
+  group: FullMockGroup,
+): DashboardRecentAttempt["status"] | null {
+  const stages = group.progress.stages;
+  if (stages.every((stage) => stage.status === "not-started")) return null;
+  if (stages.every((stage) => stage.status === "done")) {
+    return mockBand(group) != null ? "completed" : "awaiting_evaluation";
+  }
+  // A newer mock has replaced this one, so it can no longer be finished.
+  return group.until ? "abandoned" : "in_progress";
+}
+
+function buildDashboardFullMocks(groups: FullMockGroup[]) {
+  const mocks: DashboardFullMock[] = [];
+  for (const group of groups) {
+    const status = mockStatus(group);
+    if (!status) continue;
+    mocks.push({
+      id: group.id,
+      scope: group.scope,
+      title: mockTitle(group),
+      band: mockBand(group),
+      date: mockActivityDate(group).toISOString(),
+      status,
+      bands: group.progress.bands,
+      raw: group.progress.raw,
+      detailRoute: mockRoute(group),
+    });
+  }
+  return mocks.sort(
+    (left, right) => new Date(right.date).getTime() - new Date(left.date).getTime(),
+  );
+}
+
+/** One point per finished mock section, plus the mock's overall band. */
+function buildFullMockTrendPoints(groups: FullMockGroup[]) {
+  const points: DashboardTrendPoint[] = [];
+  for (const group of groups) {
+    const { bands, raw } = group.progress;
+    const sections = [
+      { skill: SkillType.LISTENING, band: bands.listening, raw: raw.listening },
+      { skill: SkillType.READING, band: bands.reading, raw: raw.reading },
+      { skill: SkillType.WRITING, band: bands.writing, raw: null },
+    ] as const;
+    for (const section of sections) {
+      const finished = stageFinishedAt(group, section.skill);
+      if (section.band == null || !finished) continue;
+      const key = skillKeys[section.skill];
+      const isWriting = section.skill === SkillType.WRITING;
+      points.push({
+        id: `${key}-${mockPointKey(group)}`,
+        attemptId: mockPointKey(group),
+        date: finished.toISOString(),
+        band: section.band,
+        title: `${mockTitle(group)} · ${skillLabels[section.skill]}`,
+        skill: key,
+        assessmentType: `${skillLabels[section.skill]} · Full mock`,
+        evaluationMethod: isWriting ? "ai" : "objective_conversion",
+        confidence: isWriting ? "medium" : "high",
+        comparisonKey: `${key}:full-mock`,
+        rawScore: section.raw?.correct ?? null,
+        actionRoute: mockRoute(group),
+      });
+    }
+    if (bands.overall != null) {
+      points.push({
+        id: `overall-${mockPointKey(group)}`,
+        attemptId: mockPointKey(group),
+        date: mockActivityDate(group).toISOString(),
+        band: bands.overall,
+        title: mockTitle(group),
+        skill: "overall",
+        assessmentType: "Full mock",
+        evaluationMethod: "combined",
+        confidence: "medium",
+        comparisonKey: "overall:full-mock",
+        rawScore: null,
+        actionRoute: mockRoute(group),
+      });
+    }
+  }
+  return points;
 }
 
 function settledValue<T>(
@@ -1205,6 +1516,20 @@ function methodStatus(
   if (method === "objective_conversion") return "converted";
   if (method === "human") return "human_reviewed";
   return "ai_estimated";
+}
+
+function estimatePartialBand(
+  attempt: DashboardAttemptRow,
+  skill: typeof SkillType.LISTENING | typeof SkillType.READING,
+) {
+  const raw = attempt.result?.totalScore;
+  if (raw == null || attempt.test.sections.length !== 1) return null;
+  const total = attempt.test.sections[0]._count.questions;
+  if (total <= 0 || total >= 40) return null;
+  const scaled = Math.round((Math.min(raw, total) / total) * 40);
+  return skill === SkillType.LISTENING
+    ? estimateListeningBand(scaled)
+    : estimateReadingBand(scaled);
 }
 
 function methodLabel(method: DashboardEvaluationMethod) {

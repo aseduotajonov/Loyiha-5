@@ -98,7 +98,7 @@ export function Navbar() {
         "sticky top-0 z-50 border-b backdrop-blur",
         isLandingHome
           ? "border-[#e7eaf2]/80 bg-[#fbfbfd]/90 backdrop-blur-xl dark:border-border dark:bg-background/80"
-          : "border-border bg-white/95 dark:bg-background/90",
+          : "border-border bg-surface/95 dark:bg-background/90",
       )}
     >
       <div
@@ -222,7 +222,7 @@ export function Navbar() {
             ref={menuButtonRef}
             type="button"
             className={cn(
-              "flex h-11 w-11 items-center justify-center border border-border bg-white text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 lg:hidden",
+              "flex h-11 w-11 items-center justify-center border border-border bg-surface text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 lg:hidden",
               isLandingHome ? "rounded-xl" : "rounded-md",
             )}
             aria-label={
@@ -248,7 +248,7 @@ export function Navbar() {
             aria-modal="true"
             aria-labelledby="mobile-navigation-title"
             className={cn(
-              "absolute top-[calc(100%+0.5rem)] z-50 max-h-[calc(100svh-5rem)] overflow-y-auto border border-border bg-white p-2 shadow-[0_24px_70px_rgba(16,24,40,0.16)] lg:hidden",
+              "absolute top-[calc(100%+0.5rem)] z-50 max-h-[calc(100svh-5rem)] overflow-y-auto border border-border bg-surface p-2 shadow-[0_24px_70px_rgba(16,24,40,0.16)] lg:hidden",
               isLandingHome
                 ? "left-0 right-0 rounded-2xl sm:left-6 sm:right-6"
                 : "left-0 right-0 rounded-lg",

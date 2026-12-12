@@ -66,7 +66,7 @@ export function SourceViewer({
     };
   }, [pdf, currentPage]);
   return (
-    <div className="sticky top-4 space-y-3 rounded-xl border bg-white p-3">
+    <div className="sticky top-4 space-y-3 rounded-xl border bg-surface p-3">
       <div className="flex flex-wrap items-center gap-2">
         <Button
           size="sm"
@@ -117,7 +117,7 @@ export function SourceViewer({
         </select>
       </div>
       {source && (
-        <p className="text-xs text-slate-600">
+        <p className="text-xs text-muted-foreground">
           Selected source: page {source.page}, {source.method},{" "}
           {source.confidence} confidence. Clear selection to navigate pages.
         </p>
@@ -136,7 +136,7 @@ export function SourceViewer({
           {cropping ? "Cancel crop" : "Crop diagram region"}
         </Button>
       )}
-      <div className="max-h-[75vh] overflow-auto bg-slate-100">
+      <div className="max-h-[75vh] overflow-auto bg-muted">
         <div
           className={`relative ${cropping ? "touch-none cursor-crosshair" : ""}`}
           style={{ width: `${zoom * 100}%` }}

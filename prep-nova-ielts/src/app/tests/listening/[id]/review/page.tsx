@@ -1,9 +1,12 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ReviewView } from "@/components/results/review-view";
 import { listeningQuestionTypeLabels } from "@/constants/listening";
 import { buildAttemptAnalysis } from "@/lib/attempt-analysis";
 import { getLatestListeningResult } from "@/lib/listening";
 import { requireAuth } from "@/lib/rbac";
+
+export const metadata: Metadata = { title: "Listening review" };
 
 export const dynamic = "force-dynamic";
 

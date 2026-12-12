@@ -4,7 +4,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex min-h-11 max-w-full items-center justify-center gap-2 rounded-xl px-4 py-2 text-center text-sm font-semibold leading-5 whitespace-normal transition-[background-color,border-color,color,box-shadow,filter] duration-200 active:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+  "inline-flex min-h-11 max-w-full items-center justify-center gap-2 rounded-xl px-4 py-2 text-center text-sm font-semibold leading-5 whitespace-normal transition-[background-color,border-color,color,box-shadow,filter,scale] duration-200 active:scale-[0.97] active:brightness-95 motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0",
   {
     variants: {
       variant: {
@@ -13,11 +13,11 @@ const buttonVariants = cva(
         destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90",
         dangerSolid: "bg-destructive text-destructive-foreground hover:bg-destructive/90",
         outline:
-          "border border-input bg-white/70 text-foreground hover:border-primary/35 hover:bg-primary-subtle hover:text-primary",
+          "border border-input bg-surface/70 text-foreground hover:border-primary/35 hover:bg-primary-subtle hover:text-primary",
         pricingContrast:
-          "border border-white bg-white text-[#111827] shadow-sm hover:border-[#e2e8f0] hover:bg-[#e2e8f0] hover:text-[#111827] active:border-[#cbd5e1] active:bg-[#cbd5e1] active:text-[#111827] focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#111827] disabled:border-[#cbd5e1] disabled:bg-[#cbd5e1] disabled:text-[#475569] disabled:opacity-100",
+          "border border-white bg-surface text-foreground shadow-sm hover:border-[#e2e8f0] hover:bg-[#e2e8f0] hover:text-[#111827] active:border-[#cbd5e1] active:bg-[#cbd5e1] active:text-[#111827] focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#111827] disabled:border-[#cbd5e1] disabled:bg-[#cbd5e1] disabled:text-[#475569] disabled:opacity-100",
         secondary:
-          "border border-border bg-white/65 text-foreground hover:border-primary/30 hover:bg-white/85 hover:text-primary",
+          "border border-border bg-surface/65 text-foreground hover:border-primary/30 hover:bg-white/85 hover:text-primary",
         ghost: "text-muted-foreground hover:bg-muted hover:text-foreground",
         dangerGhost: "text-destructive hover:bg-destructive-subtle hover:text-destructive",
         skillListening:

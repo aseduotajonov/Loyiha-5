@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import {
   studentGroups,
   studentScoring,
@@ -7,6 +8,8 @@ import { notFound } from "next/navigation";
 import { ReadingTestRunner } from "@/components/reading/reading-test-runner";
 import { getReadingTestForAttempt } from "@/lib/reading";
 import { requireAuth } from "@/lib/rbac";
+
+export const metadata: Metadata = { title: "Reading test" };
 
 export const dynamic = "force-dynamic";
 type ReadingAttemptPageProps = {

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { CSSProperties } from "react";
 import { SPEAKING_ENABLED, visiblePlanFeatures } from "@/constants/speaking";
 import Link from "next/link";
+import { Reveal } from "@/components/motion/reveal";
 import {
   ArrowRight,
   BookOpenCheck,
@@ -71,7 +72,7 @@ const steps = [
   {
     number: "01",
     title: "Find your band",
-    text: "A free 25-minute diagnostic sets your starting point.",
+    text: "A free 50-minute diagnostic sets your starting point.",
   },
   {
     number: "02",
@@ -110,11 +111,11 @@ function Hero() {
     >
       <div className="mx-auto grid max-w-[1200px] items-center gap-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.92fr)] lg:gap-10">
         <div className="text-center lg:text-left">
-          <p className="pn-hero-enter pn-hero-enter--one inline-flex items-center gap-2 rounded-full border border-primary/15 bg-white/80 py-1 pl-1 pr-3.5 text-[13px] font-semibold text-foreground shadow-[0_4px_14px_rgba(39,57,108,0.06)] backdrop-blur">
+          <p className="pn-hero-enter pn-hero-enter--one inline-flex items-center gap-2 rounded-full border border-primary/15 bg-surface/80 py-1 pl-1 pr-3.5 text-[13px] font-semibold text-foreground shadow-[0_4px_14px_rgba(39,57,108,0.06)] backdrop-blur">
             <span className="grid h-6 w-6 place-items-center rounded-full bg-primary text-white">
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
             </span>
-            Free diagnostic · 25 min
+            Free diagnostic · 50 min
           </p>
 
           <h1 className="pn-hero-enter pn-hero-enter--two mt-6 text-[clamp(2.7rem,12vw,3.6rem)] font-bold leading-[0.98] tracking-[-0.055em] text-foreground md:text-[4.25rem] xl:text-[4.9rem]">
@@ -183,12 +184,7 @@ function HeroVisual() {
       aria-label="Sample progress: overall band 6.5 with a target of 7.5"
       className="relative mx-auto w-full max-w-[440px] select-none"
     >
-      <div
-        className="absolute -inset-10 -z-10 rounded-full bg-[radial-gradient(circle_at_50%_45%,rgba(99,102,241,0.28),transparent_65%)] blur-2xl"
-        aria-hidden="true"
-      />
-
-      <div className="rounded-[28px] border border-white/70 bg-white/85 p-6 pb-12 shadow-[0_30px_80px_rgba(39,57,108,0.16),0_2px_6px_rgba(39,57,108,0.05)] backdrop-blur-xl sm:p-7 sm:pb-12">
+      <div className="rounded-[28px] border border-border bg-surface p-6 pb-12 shadow-[0_30px_80px_rgba(39,57,108,0.16),0_2px_6px_rgba(39,57,108,0.05)] sm:p-7 sm:pb-12">
         <div className="flex items-center justify-between">
           <p className="text-sm font-bold text-foreground">Your progress</p>
           <span className="rounded-full bg-primary-subtle px-2.5 py-1 text-[11px] font-bold text-primary">
@@ -253,7 +249,7 @@ function HeroVisual() {
               <span className="w-[68px] text-xs font-semibold text-muted-foreground">
                 {skill.label}
               </span>
-              <span className="h-2 flex-1 overflow-hidden rounded-full bg-[#edf0f8]">
+              <span className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
                 <span
                   className={`pn-bar-grow block h-full rounded-full ${skill.bar}`}
                   style={{ width: `${(skill.band / 9) * 100}%` }}
@@ -267,7 +263,7 @@ function HeroVisual() {
         </div>
       </div>
 
-      <div className="pn-float absolute -right-3 top-[36%] flex items-center gap-2 rounded-2xl border border-white/80 bg-white px-3 py-2 shadow-[0_14px_30px_rgba(39,57,108,0.14)] sm:-right-8">
+      <div className="pn-float absolute -right-3 top-[36%] flex items-center gap-2 rounded-2xl border border-white/80 bg-surface px-3 py-2 shadow-[0_14px_30px_rgba(39,57,108,0.14)] sm:-right-8">
         <span className="grid h-7 w-7 place-items-center rounded-lg bg-success/15 text-success">
           <TrendingUp className="h-4 w-4" aria-hidden="true" />
         </span>
@@ -300,10 +296,10 @@ function SkillsSection() {
   return (
     <section
       id="skills"
-      className="scroll-mt-20 border-t border-border bg-white px-4 py-20 sm:px-6 lg:px-8 lg:py-24"
+      className="scroll-mt-20 border-t border-border bg-surface px-4 py-20 sm:px-6 lg:px-8 lg:py-24"
     >
       <div className="mx-auto max-w-[1200px]">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <Reveal className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="text-sm font-semibold text-primary">IELTS skills</p>
             <h2 className="text-balance mt-2 max-w-xl text-3xl font-bold tracking-[-0.04em] sm:text-[2.6rem] sm:leading-[1.1]">
@@ -317,15 +313,18 @@ function SkillsSection() {
           >
             All tests <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
-        </div>
+        </Reveal>
 
-        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Reveal
+          variant="group"
+          className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
+        >
           {skills.map((skill) => (
             <Link
               key={skill.title}
               href={skill.href}
               prefetch={false}
-              className={`group relative flex flex-col overflow-hidden rounded-3xl border border-border bg-gradient-to-b ${skill.accent} to-white to-60% p-6 transition duration-200 hover:-translate-y-1 hover:shadow-[0_20px_44px_rgba(16,24,40,0.1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}
+              className={`group relative flex flex-col overflow-hidden rounded-3xl border border-border bg-gradient-to-b ${skill.accent} to-surface to-60% p-6 transition duration-200 hover:-translate-y-1 hover:shadow-[0_20px_44px_rgba(16,24,40,0.1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}
             >
               <span
                 className={`grid h-12 w-12 place-items-center rounded-2xl ${skill.tone}`}
@@ -352,7 +351,7 @@ function SkillsSection() {
               </span>
             </Link>
           ))}
-        </div>
+        </Reveal>
       </div>
     </section>
   );
@@ -368,23 +367,21 @@ function HowItWorks() {
       id="how-it-works"
       className="scroll-mt-20 px-4 py-6 sm:px-6 lg:px-8"
     >
-      <div className="pn-learner-hero mx-auto max-w-[1240px] rounded-[32px] px-6 py-16 sm:px-10 lg:px-16 lg:py-20">
-        <div
-          className="absolute -left-24 -top-32 h-80 w-80 rounded-full bg-primary/40 blur-[90px]"
-          aria-hidden="true"
-        />
-        <div
-          className="absolute -bottom-40 right-0 h-80 w-80 rounded-full bg-[#8b5cf6]/30 blur-[90px]"
-          aria-hidden="true"
-        />
-
+      <Reveal
+        variant="scale"
+        className="pn-learner-hero mx-auto max-w-[1240px] rounded-[32px] px-6 py-16 sm:px-10 lg:px-16 lg:py-20"
+      >
         <div className="relative">
           <p className="text-sm font-semibold text-[#a9b8ff]">How it works</p>
           <h2 className="text-balance mt-2 max-w-xl text-3xl font-bold tracking-[-0.04em] sm:text-[2.6rem] sm:leading-[1.1]">
             Three steps. No guesswork.
           </h2>
 
-          <ol className="mt-12 grid gap-8 md:grid-cols-3 md:gap-6">
+          <Reveal
+            as="ol"
+            variant="group"
+            className="mt-12 grid gap-8 md:grid-cols-3 md:gap-6"
+          >
             {steps.map((step, index) => (
               <li key={step.number} className="relative">
                 <div className="flex items-center gap-4">
@@ -404,7 +401,7 @@ function HowItWorks() {
                 </p>
               </li>
             ))}
-          </ol>
+          </Reveal>
 
           <Button
             asChild
@@ -418,7 +415,7 @@ function HowItWorks() {
             </Link>
           </Button>
         </div>
-      </div>
+      </Reveal>
     </section>
   );
 }
@@ -435,14 +432,14 @@ function PricingSection() {
       className="scroll-mt-20 px-4 py-20 sm:px-6 lg:px-8 lg:py-24"
     >
       <div className="mx-auto max-w-[1200px]">
-        <div className="mx-auto max-w-2xl text-center">
+        <Reveal className="mx-auto max-w-2xl text-center">
           <p className="text-sm font-semibold text-primary">Pricing</p>
           <h2 className="text-balance mt-2 text-3xl font-bold tracking-[-0.04em] sm:text-[2.6rem] sm:leading-[1.1]">
             Start free. Upgrade when you need more.
           </h2>
-        </div>
+        </Reveal>
 
-        <div className="mt-12 grid gap-5 lg:grid-cols-3">
+        <Reveal variant="group" className="mt-12 grid gap-5 lg:grid-cols-3">
           {plans.map(([slug, plan]) => {
             const popular = plan.isPopular;
             return (
@@ -451,7 +448,7 @@ function PricingSection() {
                 className={`relative flex flex-col rounded-3xl p-7 ${
                   popular
                     ? "pn-learner-hero ring-2 ring-primary/25 lg:-my-3 lg:py-10"
-                    : "border border-border bg-white"
+                    : "border border-border bg-surface"
                 }`}
               >
                 <div className="flex items-center justify-between">
@@ -513,7 +510,7 @@ function PricingSection() {
               </div>
             );
           })}
-        </div>
+        </Reveal>
       </div>
     </section>
   );
@@ -527,10 +524,10 @@ function FaqSection() {
   return (
     <section
       id="faq"
-      className="scroll-mt-20 border-t border-border bg-white px-4 py-20 sm:px-6 lg:px-8 lg:py-24"
+      className="scroll-mt-20 border-t border-border bg-surface px-4 py-20 sm:px-6 lg:px-8 lg:py-24"
     >
       <div className="mx-auto grid max-w-[1200px] gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
-        <div>
+        <Reveal>
           <p className="text-sm font-semibold text-primary">FAQ</p>
           <h2 className="text-balance mt-2 text-3xl font-bold tracking-[-0.04em] sm:text-[2.6rem] sm:leading-[1.1]">
             Questions, answered.
@@ -543,10 +540,13 @@ function FaqSection() {
             View all questions
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
-        </div>
-        <div className="divide-y divide-border border-y border-border">
+        </Reveal>
+        <Reveal
+          delay={120}
+          className="divide-y divide-border border-y border-border"
+        >
           {faqs.slice(0, 5).map((faq) => (
-            <details key={faq.question} className="group py-5">
+            <details key={faq.question} className="pn-accordion group py-5">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[17px] font-semibold marker:content-none [&::-webkit-details-marker]:hidden">
                 {faq.question}
                 <Plus
@@ -559,7 +559,7 @@ function FaqSection() {
               </p>
             </details>
           ))}
-        </div>
+        </Reveal>
       </div>
     </section>
   );
@@ -572,7 +572,7 @@ function FaqSection() {
 function FinalCta() {
   return (
     <section className="px-4 py-20 sm:px-6 lg:px-8 lg:py-24">
-      <div className="mx-auto max-w-3xl text-center">
+      <Reveal variant="scale" className="mx-auto max-w-3xl text-center">
         <h2 className="text-balance text-3xl font-bold tracking-[-0.04em] sm:text-5xl">
           Ready to find your{" "}
           <span className="pn-hero-gradient-text">starting band</span>?
@@ -587,7 +587,7 @@ function FinalCta() {
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </Button>
-      </div>
+      </Reveal>
     </section>
   );
 }

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -6,6 +7,8 @@ import { EmptyState } from "@/components/student/empty-state";
 import { writingTaskTypeLabels } from "@/constants/writing";
 import { getWritingSubmissions } from "@/lib/writing";
 import { requireAuth } from "@/lib/rbac";
+
+export const metadata: Metadata = { title: "Writing submissions" };
 
 export const dynamic = "force-dynamic";
 export default async function WritingSubmissionsPage() {

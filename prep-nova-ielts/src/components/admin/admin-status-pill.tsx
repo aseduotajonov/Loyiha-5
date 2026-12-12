@@ -8,6 +8,9 @@ const tones: Record<string, string> = {
 
 const statusTone: Record<string, keyof typeof tones> = {
   ACTIVE: "good",
+  PUBLISHED: "good",
+  DRAFT: "warn",
+  ARCHIVED: "muted",
   PAID: "good",
   SUCCEEDED: "good",
   TRIALING: "info",

@@ -13,7 +13,7 @@ export default function ContactPage() {
   const { supportEmail } = getPublicSiteConfiguration();
 
   return (
-    <div className="bg-white dark:bg-background">
+    <div className="bg-surface dark:bg-background">
       <PageHeader
         eyebrow="Contact"
         title="How can we"
@@ -24,10 +24,6 @@ export default function ContactPage() {
       <section className="px-5 py-16 sm:px-6 lg:px-8 lg:py-20">
         <div className="mx-auto grid max-w-[1100px] gap-5 lg:grid-cols-[1.15fr_1fr]">
           <div className="pn-learner-hero pn-tone-sky rounded-[28px] p-8 sm:p-10">
-            <div
-              className="absolute -right-16 -top-20 h-64 w-64 rounded-full bg-primary/45 blur-[80px]"
-              aria-hidden="true"
-            />
             <div className="relative">
               <span className="grid h-12 w-12 place-items-center rounded-2xl bg-white/10">
                 <Mail className="h-5 w-5" aria-hidden="true" />
@@ -43,7 +39,7 @@ export default function ContactPage() {
               {supportEmail ? (
                 <Link
                   href={`mailto:${supportEmail}`}
-                  className="mt-8 inline-flex min-h-12 items-center gap-2 rounded-xl bg-white px-5 font-semibold text-[#0d1530] transition hover:bg-white/90"
+                  className="mt-8 inline-flex min-h-12 items-center gap-2 rounded-xl bg-surface px-5 font-semibold text-foreground transition hover:bg-white/90"
                 >
                   {supportEmail}
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -94,7 +90,7 @@ function SelfServiceLink({
     <Link
       href={href}
       prefetch={false}
-      className="group flex items-center gap-5 rounded-[28px] border border-border bg-[#fbfbfd] p-6 transition duration-200 hover:-translate-y-0.5 hover:bg-white hover:shadow-[0_20px_44px_rgba(16,24,40,0.08)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:p-8"
+      className="group flex items-center gap-5 rounded-[28px] border border-border bg-surface-sunken p-6 transition duration-200 hover:-translate-y-0.5 hover:bg-white hover:shadow-[0_20px_44px_rgba(16,24,40,0.08)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:p-8"
     >
       <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-primary-subtle text-primary">
         <Icon className="h-5 w-5" aria-hidden="true" />

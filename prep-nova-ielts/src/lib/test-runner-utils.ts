@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect } from "react";
 
 export function formatTime(seconds: number): string {
   const mins = Math.floor(seconds / 60);
@@ -7,26 +7,35 @@ export function formatTime(seconds: number): string {
 }
 
 export function isAnswered(
-  answer: { value?: string | null; selectedOptionId?: string | null } | undefined,
+  answer:
+    { value?: string | null; selectedOptionId?: string | null } | undefined,
 ): boolean {
   return Boolean(answer?.selectedOptionId || answer?.value?.trim());
+}
+
+/** 1-based position of a question in the runner's flat question list. */
+export function getQuestionNumber(
+  questions: { id: string }[],
+  questionId: string,
+) {
+  return questions.findIndex((question) => question.id === questionId) + 1;
 }
 
 export function useFullscreen() {
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   useEffect(() => {
-    if (typeof document === 'undefined') return;
+    if (typeof document === "undefined") return;
     function handleFullscreenChange() {
       setIsFullscreen(Boolean(document.fullscreenElement));
     }
-    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    document.addEventListener("fullscreenchange", handleFullscreenChange);
     return () =>
-      document.removeEventListener('fullscreenchange', handleFullscreenChange);
+      document.removeEventListener("fullscreenchange", handleFullscreenChange);
   }, []);
 
   function toggleFullscreen() {
-    if (typeof document === 'undefined') return;
+    if (typeof document === "undefined") return;
     if (!document.fullscreenElement) {
       document.documentElement.requestFullscreen().catch(() => {});
     } else {
@@ -44,14 +53,14 @@ export function useFullscreen() {
  * Persists via sessionStorage so the user's preference is kept within
  * the same exam session tab.
  */
-const EXPANDED_KEY = 'prepnova:runner-expanded';
-const SIDEBAR_STORAGE_KEY = 'prepnova:sidebar-collapsed';
-const SIDEBAR_CHANGE_EVENT = 'prepnova:sidebar-change';
+const EXPANDED_KEY = "prepnova:runner-expanded";
+const SIDEBAR_STORAGE_KEY = "prepnova:sidebar-collapsed";
+const SIDEBAR_CHANGE_EVENT = "prepnova:sidebar-change";
 
 export function useRunnerExpanded() {
   const [expanded, setExpanded] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    return sessionStorage.getItem(EXPANDED_KEY) === 'true';
+    if (typeof window === "undefined") return false;
+    return sessionStorage.getItem(EXPANDED_KEY) === "true";
   });
 
   function toggleExpanded() {

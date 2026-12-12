@@ -68,7 +68,7 @@ export default async function PricingPage({ searchParams }: PricingPageProps) {
   };
 
   return (
-    <div className="bg-white dark:bg-background">
+    <div className="bg-surface dark:bg-background">
       <PageHeader
         eyebrow="Pricing"
         title="Start free."
@@ -104,7 +104,7 @@ export default async function PricingPage({ searchParams }: PricingPageProps) {
               className={`relative h-full overflow-hidden rounded-[28px] ${
                 plan.isPopular
                   ? "pn-learner-hero border-primary/30 ring-2 ring-primary/25 md:-my-3"
-                  : "border-border bg-[#fbfbfd] shadow-none"
+                  : "border-border bg-surface-sunken shadow-none"
               } ${query.plan === plan.slug ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : ""}`}
             >
               {plan.isPopular ? (
@@ -198,7 +198,7 @@ export default async function PricingPage({ searchParams }: PricingPageProps) {
             </Card>
           ))}
         </div>
-        <div className="mt-4 grid gap-5 rounded-[28px] border border-border bg-[#fbfbfd] p-7 text-sm leading-6 text-muted-foreground md:grid-cols-[1fr_auto] md:items-center sm:p-8">
+        <div className="mt-4 grid gap-5 rounded-[28px] border border-border bg-surface-sunken p-7 text-sm leading-6 text-muted-foreground md:grid-cols-[1fr_auto] md:items-center sm:p-8">
           <div className="grid gap-1">
             <p>
               Stripe processes paid checkout and confirms the final total before

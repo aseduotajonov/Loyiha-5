@@ -24,3 +24,11 @@ export function formatCurrencyFromCents(value: number) {
     currency: "USD",
   }).format(value / 100);
 }
+
+/**
+ * Drops the catalogue number from titles like "P1 · Test 129: Campsite Reservation Form"
+ * when the test has its own name. Untitled tests ("P1 · Test 106") keep the number.
+ */
+export function displayTestTitle(title: string) {
+  return title.replace(/\bTest\s+\d+\s*:\s*(?=\S)/i, "").trim() || title;
+}

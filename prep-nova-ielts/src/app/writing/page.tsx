@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { History } from "lucide-react";
 import {
@@ -7,6 +8,8 @@ import {
 import { StudentShell } from "@/components/student/student-shell";
 import { filterLearnerLibrary, getLearnerLibrary } from "@/lib/learner-library";
 import { requireAuth } from "@/lib/rbac";
+
+export const metadata: Metadata = { title: "Writing" };
 
 export const dynamic = "force-dynamic";
 

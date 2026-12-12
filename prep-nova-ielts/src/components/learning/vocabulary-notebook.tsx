@@ -101,9 +101,6 @@ export function VocabularyNotebook({
   const [revealed, setRevealed] = useState(false);
   const [visibleCount, setVisibleCount] = useState(NOTEBOOK_PAGE_SIZE);
   const [suggestions, setSuggestions] = useState<VocabularySuggestion[]>([]);
-  const [suggestionProvider, setSuggestionProvider] = useState<string | null>(
-    null,
-  );
   const [message, setMessage] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const dueItems = useMemo(
@@ -331,13 +328,12 @@ export function VocabularyNotebook({
 
   function loadSuggestions() {
     startTransition(async () => {
-      setMessage("Preparing suggestions from mistakes and feedback...");
+      setMessage("Preparing suggestions...");
       const response = await fetch("/api/vocabulary/suggestions", {
         method: "POST",
       });
       const body = (await response.json().catch(() => null)) as {
         suggestions?: VocabularySuggestion[];
-        provider?: string;
         error?: string;
       } | null;
       if (!response.ok || !body?.suggestions) {
@@ -345,7 +341,6 @@ export function VocabularyNotebook({
         return;
       }
       setSuggestions(body.suggestions);
-      setSuggestionProvider(body.provider ?? null);
       setMessage(`${body.suggestions.length} suggestions ready.`);
     });
   }
@@ -406,7 +401,7 @@ export function VocabularyNotebook({
             {items.length ? (
               <button
                 type="button"
-                className="mt-7 inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-5 text-sm font-bold text-[#0d1530] transition hover:bg-[#eef2ff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 dark:bg-white dark:text-[#0d1530]"
+                className="mt-7 inline-flex min-h-11 items-center gap-2 rounded-xl bg-surface px-5 text-sm font-bold text-foreground transition hover:bg-[#eef2ff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 dark:bg-white dark:text-[#0d1530]"
                 onClick={startReview}
               >
                 <PrepNovaIcon name="play" className="h-4 w-4" />
@@ -936,14 +931,6 @@ export function VocabularyNotebook({
               Generate suggestions
             </Button>
           </div>
-          {suggestionProvider ? (
-            <p className="text-sm text-muted-foreground">
-              Source:{" "}
-              {suggestionProvider === "openai"
-                ? "AI-generated"
-                : "local fallback"}
-            </p>
-          ) : null}
           <div className="grid gap-4 md:grid-cols-2">
             {suggestions.map((suggestion) => (
               <Card key={suggestion.word}>

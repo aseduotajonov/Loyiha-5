@@ -302,14 +302,14 @@ export function AdminArticleManager({
         <CardContent className="overflow-x-auto">
           {articles.length ? (
             <table className="w-full min-w-[860px] text-sm">
-              <thead className="border-b border-border bg-muted text-left text-muted-foreground">
+              <thead className="border-b border-border bg-muted/50 text-left text-xs uppercase tracking-wide text-muted-foreground">
                 <tr>
-                  <th className="px-3 py-2 font-medium">Article</th>
-                  <th className="px-3 py-2 font-medium">Category</th>
-                  <th className="px-3 py-2 font-medium">Status</th>
-                  <th className="px-3 py-2 font-medium">Read time</th>
-                  <th className="px-3 py-2 font-medium">Updated</th>
-                  <th className="px-3 py-2 font-medium">Actions</th>
+                  <th className="px-3 py-3 font-semibold">Article</th>
+                  <th className="px-3 py-3 font-semibold">Category</th>
+                  <th className="px-3 py-3 font-semibold">Status</th>
+                  <th className="px-3 py-3 font-semibold">Read time</th>
+                  <th className="px-3 py-3 font-semibold">Updated</th>
+                  <th className="px-3 py-3 font-semibold">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -685,7 +685,7 @@ function ArticlePreview({
     );
   }
   return (
-    <article className="rounded-xl border border-border bg-white p-6 sm:p-8">
+    <article className="rounded-xl border border-border bg-card p-6 sm:p-8">
       {form.coverImageUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
@@ -733,7 +733,7 @@ function FormattingHelp() {
         {rows.map(([syntax, meaning]) => (
           <div key={syntax} className="flex items-center gap-3">
             <dt>
-              <code className="rounded bg-white px-1.5 py-0.5 text-xs text-foreground ring-1 ring-border">
+              <code className="rounded bg-card px-1.5 py-0.5 text-xs text-foreground ring-1 ring-border">
                 {syntax}
               </code>
             </dt>

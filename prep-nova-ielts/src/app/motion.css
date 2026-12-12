@@ -1,0 +1,316 @@
+/*
+ * Motion system: loading skeletons, the route progress bar, page entrances
+ * and scroll reveals. Every effect here is switched off by the
+ * prefers-reduced-motion block at the end of this file.
+ */
+
+:root {
+  --pn-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --pn-skeleton-base: #e3e8f6;
+  --pn-skeleton-shine: rgba(255, 255, 255, 0.7);
+}
+
+html.dark {
+  --pn-skeleton-base: #1a2342;
+  --pn-skeleton-shine: rgba(148, 170, 255, 0.08);
+}
+
+/* ---------------------------------------------------------------- */
+/* Skeleton shimmer                                                  */
+/* ---------------------------------------------------------------- */
+
+@keyframes pn-shimmer {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+.pn-skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--pn-skeleton-base);
+  isolation: isolate;
+}
+
+.pn-skeleton::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--pn-skeleton-shine) 50%,
+    transparent 100%
+  );
+  transform: translateX(-100%);
+  animation: pn-shimmer 1.5s ease-in-out infinite;
+}
+
+/* A card-shaped placeholder keeps the card surface and shimmers across it. */
+.pn-skeleton-card {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.pn-skeleton-card::after {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  content: "";
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--pn-skeleton-shine) 50%,
+    transparent 100%
+  );
+  transform: translateX(-100%);
+  animation: pn-shimmer 1.6s ease-in-out infinite;
+}
+
+/* ---------------------------------------------------------------- */
+/* Loading screens: fade in after a beat so fast loads do not flash. */
+/* ---------------------------------------------------------------- */
+
+@keyframes pn-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.pn-loading-enter {
+  animation: pn-fade-in 260ms ease-out 140ms backwards;
+}
+
+/* Branded spinner: a ring with a travelling arc and a soft pulse. */
+@keyframes pn-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes pn-breathe {
+  0%,
+  100% {
+    transform: scale(0.92);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.pn-spinner {
+  position: relative;
+  display: inline-grid;
+  width: var(--pn-spinner-size, 2.75rem);
+  height: var(--pn-spinner-size, 2.75rem);
+  place-items: center;
+}
+
+.pn-spinner::before {
+  position: absolute;
+  inset: 0;
+  content: "";
+  border: 3px solid color-mix(in srgb, var(--primary) 14%, transparent);
+  border-top-color: var(--primary);
+  border-right-color: color-mix(in srgb, #7c5cfc 80%, transparent);
+  border-radius: 999px;
+  animation: pn-spin 0.9s linear infinite;
+}
+
+.pn-spinner::after {
+  width: 38%;
+  height: 38%;
+  content: "";
+  background: linear-gradient(135deg, var(--primary), #7c5cfc);
+  border-radius: 999px;
+  animation: pn-breathe 1.8s ease-in-out infinite;
+}
+
+/* ---------------------------------------------------------------- */
+/* Route progress bar                                                */
+/* ---------------------------------------------------------------- */
+
+.pn-route-progress {
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 120;
+  height: 3px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 200ms ease-out;
+}
+
+.pn-route-progress__bar {
+  height: 100%;
+  background: linear-gradient(90deg, #3157e1, #7c5cfc 60%, #22c7e8);
+  border-radius: 0 999px 999px 0;
+  box-shadow: 0 0 10px color-mix(in srgb, var(--primary) 55%, transparent);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.pn-route-progress[data-state="loading"] {
+  opacity: 1;
+  /* Short navigations finish before the bar ever shows. */
+  transition-delay: 120ms;
+}
+
+.pn-route-progress[data-state="loading"] .pn-route-progress__bar {
+  transform: scaleX(0.85);
+  transition: transform 9s cubic-bezier(0.08, 0.72, 0.18, 1);
+}
+
+.pn-route-progress[data-state="done"] {
+  opacity: 0;
+  transition: opacity 260ms ease-out 220ms;
+}
+
+.pn-route-progress[data-state="done"] .pn-route-progress__bar {
+  transform: scaleX(1);
+  transition: transform 220ms ease-out;
+}
+
+/* ---------------------------------------------------------------- */
+/* Page entrance                                                     */
+/* ---------------------------------------------------------------- */
+
+@keyframes pn-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* "backwards" keeps no transform once finished, so fixed-position
+   children (dialogs, toasts) position against the viewport again. */
+.pn-page-enter {
+  animation: pn-rise-in 380ms var(--pn-ease-out) backwards;
+}
+
+.pn-fade-enter {
+  animation: pn-fade-in 320ms ease-out backwards;
+}
+
+/* Direct children cascade in one after another. */
+.pn-stagger > * {
+  animation: pn-rise-in 460ms var(--pn-ease-out) backwards;
+}
+
+.pn-stagger > :nth-child(2) {
+  animation-delay: 60ms;
+}
+.pn-stagger > :nth-child(3) {
+  animation-delay: 120ms;
+}
+.pn-stagger > :nth-child(4) {
+  animation-delay: 180ms;
+}
+.pn-stagger > :nth-child(5) {
+  animation-delay: 230ms;
+}
+.pn-stagger > :nth-child(6) {
+  animation-delay: 270ms;
+}
+.pn-stagger > :nth-child(n + 7) {
+  animation-delay: 300ms;
+}
+
+/* ---------------------------------------------------------------- */
+/* Scroll reveal                                                     */
+/* ---------------------------------------------------------------- */
+
+/* html.pn-motion is set before first paint only when motion is allowed;
+   without it (no JS, reduced motion) everything stays visible. Reveals use
+   animations, not transitions, so an element keeps its own hover timing. */
+@keyframes pn-reveal-up {
+  from {
+    opacity: 0;
+    transform: translateY(26px);
+  }
+}
+
+@keyframes pn-reveal-scale {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
+  }
+}
+
+html.pn-motion .pn-reveal:not(.is-revealed),
+html.pn-motion .pn-reveal-group:not(.is-revealed) > * {
+  opacity: 0;
+}
+
+html.pn-motion .pn-reveal.is-revealed {
+  animation: pn-reveal-up 720ms var(--pn-ease-out) var(--pn-reveal-delay, 0ms)
+    backwards;
+}
+
+html.pn-motion .pn-reveal--scale.is-revealed {
+  animation-name: pn-reveal-scale;
+}
+
+/* Children of a reveal group follow one another in a short cascade. */
+html.pn-motion .pn-reveal-group.is-revealed > * {
+  animation: pn-reveal-up 640ms var(--pn-ease-out) backwards;
+}
+
+html.pn-motion .pn-reveal-group.is-revealed > :nth-child(2) {
+  animation-delay: 80ms;
+}
+html.pn-motion .pn-reveal-group.is-revealed > :nth-child(3) {
+  animation-delay: 160ms;
+}
+html.pn-motion .pn-reveal-group.is-revealed > :nth-child(4) {
+  animation-delay: 240ms;
+}
+html.pn-motion .pn-reveal-group.is-revealed > :nth-child(n + 5) {
+  animation-delay: 300ms;
+}
+
+/* ---------------------------------------------------------------- */
+/* Small interactions                                                */
+/* ---------------------------------------------------------------- */
+
+@keyframes pn-pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-4px);
+  }
+}
+
+.pn-pop-in {
+  transform-origin: top center;
+  animation: pn-pop-in 180ms var(--pn-ease-out) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pn-skeleton::after,
+  .pn-skeleton-card::after {
+    display: none;
+  }
+
+  .pn-route-progress {
+    display: none;
+  }
+
+  html.pn-motion .pn-reveal,
+  html.pn-motion .pn-reveal-group > * {
+    opacity: 1 !important;
+    animation: none !important;
+  }
+}
+
+/* Accordion answers slide in when a <details> opens. */
+.pn-accordion[open] > :not(summary) {
+  animation: pn-rise-in 280ms var(--pn-ease-out) backwards;
+}

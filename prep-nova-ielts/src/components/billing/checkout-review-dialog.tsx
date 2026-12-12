@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { ExternalLink, LockKeyhole } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -59,24 +60,34 @@ export function CheckoutReviewDialog({
       }
     }
 
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     document.addEventListener("keydown", onKeyDown);
     return () => {
+      document.body.style.overflow = previousOverflow;
       document.removeEventListener("keydown", onKeyDown);
       restoreFocusRef.current?.focus();
     };
   }, [loading, onClose, open]);
 
-  if (!open) return null;
+  if (!open || typeof document === "undefined") return null;
 
-  return (
-    <div className="fixed inset-0 z-[70] grid place-items-end bg-foreground/45 sm:place-items-center sm:p-4">
+  // Portal to <body>: pricing cards use transforms/backdrop filters, which turn
+  // `position: fixed` into card-relative positioning and clip the dialog.
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[100] grid place-items-end bg-black/60 backdrop-blur-sm sm:place-items-center sm:p-4"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget && !loading) onClose();
+      }}
+    >
       <div
         ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="checkout-review-title"
         aria-describedby="checkout-review-description"
-        className="safe-bottom max-h-[92svh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-border bg-white p-5 shadow-2xl sm:rounded-2xl sm:p-6"
+        className="safe-bottom max-h-[92svh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-border bg-surface p-5 shadow-2xl sm:rounded-2xl sm:p-6"
       >
         <div className="flex h-11 w-11 items-center justify-center rounded-md bg-primary-subtle text-primary">
           <LockKeyhole className="h-5 w-5" aria-hidden="true" />
@@ -153,7 +164,8 @@ export function CheckoutReviewDialog({
           </Button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -161,7 +173,7 @@ function SummaryRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="grid grid-cols-[0.7fr_1.3fr] gap-3 px-4 py-3 text-sm">
       <dt className="font-medium text-muted-foreground">{label}</dt>
-      <dd className="text-right font-semibold text-foreground">{value}</dd>
+      <dd className="break-words text-right font-semibold text-foreground">{value}</dd>
     </div>
   );
 }

@@ -21,6 +21,16 @@ test("coerces valid onboarding form values and accepts uncertain optional answer
   }
 });
 
+test("accepts onboarding without study time or focus skill", () => {
+  const result = onboardingSchema.safeParse({ targetBand: "7.0" });
+
+  assert.equal(result.success, true);
+  if (result.success) {
+    assert.equal(result.data.studyTimePerDay, undefined);
+    assert.equal(result.data.weakestSkill, undefined);
+  }
+});
+
 test("rejects non-half-band values", () => {
   const result = onboardingSchema.safeParse({
     targetBand: 6.3,
@@ -38,4 +48,13 @@ test("rejects impossible calendar dates before database conversion", () => {
   });
 
   assert.equal(result.success, false);
+});
+
+test("rejects exam dates in the past and accepts upcoming ones", () => {
+  const past = onboardingSchema.safeParse({ targetBand: 7, examDate: "2012-02-05" });
+  assert.equal(past.success, false);
+
+  const soon = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const upcoming = onboardingSchema.safeParse({ targetBand: 7, examDate: soon });
+  assert.equal(upcoming.success, true);
 });

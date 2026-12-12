@@ -1,5 +1,8 @@
+import type { Metadata } from "next";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { AdminSectionPlaceholder } from "@/components/admin/admin-section-placeholder";
+
+export const metadata: Metadata = { title: "Admin · Settings" };
 
 export default function AdminSettingsPage() {
   return (

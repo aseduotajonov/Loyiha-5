@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -9,6 +10,7 @@ import {
   RefreshCw,
   Target,
 } from "lucide-react";
+import { FullMockReturnBanner } from "@/components/mock/full-mock-return-banner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { StudentShell } from "@/components/student/student-shell";
@@ -20,6 +22,9 @@ import {
   type WritingEvaluationJson,
 } from "@/lib/writing";
 import { requireAuth } from "@/lib/rbac";
+import { computeWritingTaskBand } from "@/lib/writing-evaluation";
+
+export const metadata: Metadata = { title: "Writing feedback" };
 
 export const dynamic = "force-dynamic";
 
@@ -81,6 +86,10 @@ export default async function WritingSubmissionPage({ params }: WritingSubmissio
         </div>
       }
     >
+      <FullMockReturnBanner
+        userId={session.user.id}
+        itemId={submission.writingTaskId}
+      />
       <CompletionReceipt
         status={submission.status}
         submissionId={submission.id}
@@ -280,6 +289,8 @@ function WritingFeedback({
   provider: string | null;
 }) {
   const breakdown = getCriterionBreakdown(criteria, taskType);
+  const taskBand = computeWritingTaskBand(criteria, taskType);
+  const taskName = taskType === "TASK_1" ? "Task 1" : "Task 2";
   const strongest = [...breakdown]
     .filter((item): item is { label: string; score: number } => item.score !== null)
     .sort((a, b) => b.score - a.score)[0];
@@ -322,11 +333,17 @@ function WritingFeedback({
               Estimated result
             </h2>
             <p className="mt-5 text-xs font-semibold uppercase tracking-[0.14em] text-white/55">
-              Estimated overall band
+              Estimated {taskName} band
             </p>
-            <p className="mt-1 bg-gradient-to-r from-white to-[#c7d2fe] bg-clip-text text-7xl font-bold tracking-tight text-transparent">
-              {formatBand(criteria.estimatedBand)}
+            <p className="mt-1 bg-gradient-to-r from-surface to-[#c7d2fe] bg-clip-text text-7xl font-bold tracking-tight text-transparent">
+              {formatBand(taskBand?.band ?? criteria.estimatedBand)}
             </p>
+            {taskBand ? (
+              <p className="mt-3 max-w-sm rounded-xl border border-white/12 bg-white/[0.07] px-3 py-2 font-mono text-xs leading-5 text-white/80">
+                {taskName} = ({taskBand.scores.map((item) => `${item.short} ${item.score.toFixed(1)}`).join(" + ")}) ÷ 4 ={" "}
+                {(Math.round(taskBand.mean * 100) / 100).toString()} → <strong className="text-white">{taskBand.band.toFixed(1)}</strong>
+              </p>
+            ) : null}
             <p className="mt-3 max-w-xs text-xs leading-5 text-white/60">
               Automated practice feedback using IELTS Writing criterion
               categories. Not an official score or a human examiner decision.
@@ -339,11 +356,17 @@ function WritingFeedback({
                 className="rounded-2xl border border-white/12 bg-white/[0.07] p-4"
               >
                 <div className="flex items-start justify-between gap-3">
-                  <dt className="text-sm font-semibold leading-snug text-white/85">
+                  <dt className="min-w-0 text-sm font-semibold leading-snug text-white/85">
                     {item.label}
                   </dt>
-                  <dd className="text-2xl font-bold tracking-tight text-white">
-                    {formatBand(item.score)}
+                  <dd
+                    className={
+                      item.score == null
+                        ? "shrink-0 whitespace-nowrap pt-0.5 text-sm font-semibold text-white/60"
+                        : "shrink-0 whitespace-nowrap text-2xl font-bold tabular-nums tracking-tight text-white"
+                    }
+                  >
+                    {item.score == null ? "Not scored" : formatBand(item.score)}
                   </dd>
                 </div>
                 <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/10">
@@ -412,7 +435,7 @@ function WritingFeedback({
         </div>
         <Link
           href={actionUrl}
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-white px-5 text-sm font-bold text-[#0d1530] transition hover:bg-[#eef2ff] dark:bg-white dark:text-[#0d1530]"
+          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-surface px-5 text-sm font-bold text-foreground transition hover:bg-[#eef2ff] dark:bg-white dark:text-[#0d1530]"
         >
           {actionLabel}
           <ArrowRight className="h-4 w-4" aria-hidden="true" />

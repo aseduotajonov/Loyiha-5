@@ -41,11 +41,11 @@ export function LayoutEditor({
     }
   }
   return (
-    <div className="space-y-3 rounded-lg bg-slate-50 p-3">
+    <div className="space-y-3 rounded-lg bg-surface-sunken p-3">
       <label className="grid gap-1 text-sm">
         Layout
         <select
-          className="rounded border bg-white p-2"
+          className="rounded border bg-surface p-2"
           value={layout.type}
           onChange={(e) => patch({ type: e.target.value as Layout["type"] })}
         >
@@ -56,7 +56,7 @@ export function LayoutEditor({
           )}
         </select>
       </label>
-      <p className="text-xs text-slate-600">
+      <p className="text-xs text-muted-foreground">
         Insert a blank with [[12]] or [[12:20]] for question 12 with a
         20-character input width. Accepted answers are edited in the question
         below.
@@ -138,11 +138,11 @@ export function LayoutEditor({
                             key={ci}
                             rowSpan={c.rowspan}
                             colSpan={c.colspan}
-                            className={`border p-1 ${selected[0] === ri && selected[1] === ci ? "bg-blue-100" : ""}`}
+                            className={`border p-1 ${selected[0] === ri && selected[1] === ci ? "bg-blue-100 dark:bg-blue-500/25" : ""}`}
                           >
                             <textarea
                               aria-label={`Row ${ri + 1} column ${ci + 1}`}
-                              className="min-w-24 w-full border bg-white p-2 text-sm"
+                              className="min-w-24 w-full border bg-surface p-2 text-sm"
                               value={c.text}
                               onFocus={() => setSelected([ri, ci])}
                               onChange={(e) => {
@@ -433,13 +433,13 @@ export function LayoutEditor({
                   draggable={false}
                 />
               ) : (
-                <div className="aspect-[4/3] bg-slate-200" />
+                <div className="aspect-[4/3] bg-slate-200 dark:bg-slate-700" />
               )}
               {layout.inputs.map((item, i) => (
                 <button
                   key={i}
                   type="button"
-                  className={`absolute touch-none border-2 bg-white/80 text-xs ${inputIndex === i ? "border-blue-600" : "border-slate-400"}`}
+                  className={`absolute touch-none border-2 bg-surface/80 text-xs ${inputIndex === i ? "border-blue-600" : "border-border"}`}
                   style={{
                     left: `${item.box.x}%`,
                     top: `${item.box.y}%`,

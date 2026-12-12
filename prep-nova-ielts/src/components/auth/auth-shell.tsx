@@ -19,14 +19,6 @@ export function AuthShell({ title, description, children }: AuthShellProps) {
     <div className="mx-auto grid min-h-[80vh] w-full max-w-[1200px] gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[1fr_0.9fr] lg:gap-8 lg:px-8 lg:py-12">
       <div className="pn-learner-hero hidden rounded-[32px] p-12 lg:flex lg:flex-col">
         <div
-          className="absolute -left-24 -top-24 h-80 w-80 rounded-full bg-primary/45 blur-[90px]"
-          aria-hidden="true"
-        />
-        <div
-          className="absolute -bottom-32 -right-16 h-80 w-80 rounded-full bg-[#8b5cf6]/35 blur-[90px]"
-          aria-hidden="true"
-        />
-        <div
           className="absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.08)_1px,transparent_1px)] [background-size:22px_22px] [mask-image:radial-gradient(ellipse_70%_60%_at_70%_30%,#000_20%,transparent_70%)]"
           aria-hidden="true"
         />
@@ -43,7 +35,7 @@ export function AuthShell({ title, description, children }: AuthShellProps) {
             {context.items.map((item) => (
               <li
                 key={item.label}
-                className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.05] p-3.5 backdrop-blur"
+                className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.05] p-3.5"
               >
                 <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/10 text-white">
                   <PrepNovaIcon name={item.icon} className="h-5 w-5" />
@@ -81,19 +73,26 @@ function getAuthContext(title: string): {
 } {
   if (title === "Create account") {
     return {
-      eyebrow: "Create your workspace",
-      headline: "Save your practice and build a plan around your goal.",
-      body: "Your account connects attempts, feedback, saved mistakes, and study preferences. Setup can be changed later.",
+      eyebrow: "Create your account",
+      headline: "Practise real IELTS tests and track your band.",
+      body: "Your attempts, feedback and mistakes are saved in one place.",
       items: [
-        {
-          icon: "headphones",
-          label: "Keep test attempts and drafts connected",
-        },
-        { icon: "writing", label: "Review criterion-based practice feedback" },
-        {
-          icon: "results",
-          label: "Choose a useful next step from your evidence",
-        },
+        { icon: "headphones", label: "Listening and Reading tests with instant scores" },
+        { icon: "writing", label: "Writing feedback by IELTS criteria" },
+        { icon: "results", label: "Progress and a study plan for your goal" },
+      ],
+    };
+  }
+
+  if (title === "Confirm your email") {
+    return {
+      eyebrow: "Almost there",
+      headline: "Confirm your email to start practising.",
+      body: "One click activates your account. Then sign in and take your first test.",
+      items: [
+        { icon: "headphones", label: "Listening and Reading tests with instant scores" },
+        { icon: "writing", label: "Writing feedback by IELTS criteria" },
+        { icon: "results", label: "Progress and a study plan for your goal" },
       ],
     };
   }

@@ -14,6 +14,7 @@ import {
 import { useLearnerContext } from "@/components/student/learner-context-provider";
 import { BrandLogo } from "@/components/prepnova/brand-logo";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
+import { Skeleton } from "@/components/ui/skeleton";
 import type { BooleanEntitlement } from "@/constants/billing";
 import { SPEAKING_ENABLED } from "@/constants/speaking";
 
@@ -106,6 +107,11 @@ type StudentShellProps = {
   action?: ReactNode;
   children: ReactNode;
   guest?: boolean;
+  /**
+   * Loading placeholder (loading.tsx). With an empty title the header shows
+   * shimmering bars; pass description="" when the real page has none.
+   */
+  pending?: boolean;
 };
 
 type LearnerWorkspaceChromeProps = {
@@ -128,6 +134,7 @@ export function StudentShell({
   action,
   children,
   guest = false,
+  pending = false,
 }: StudentShellProps) {
   const pathname = usePathname();
   const dashboardHeader = pathname === "/dashboard";
@@ -203,31 +210,52 @@ export function StudentShell({
           <header
             className={`learner-page-header grid ${dashboardHeader ? "learner-page-header--dashboard gap-4" : "gap-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start"}`}
           >
-            <div className={dashboardHeader ? "min-w-0" : "min-w-0"}>
-              <div className={dashboardHeader ? "relative z-10 max-w-3xl" : ""}>
-                {eyebrow ? (
-                  <p className="mb-1.5 text-xs font-semibold uppercase tracking-[0.08em] text-primary">
-                    {eyebrow}
-                  </p>
-                ) : null}
-                <h1 className="text-balance text-[1.8rem] font-bold leading-tight tracking-[-0.04em] text-foreground sm:text-[2rem]">
-                  {title}
-                </h1>
-                {description ? (
-                  <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
-                    {description}
-                  </p>
-                ) : null}
-                {action ? (
-                  <div className="mt-4 flex flex-wrap gap-2">{action}</div>
-                ) : null}
-              </div>
+            {/* No entrance animation here: a loading.tsx usually shows the
+                same title first, and replaying it would make it blink. */}
+            <div className="min-w-0">
+              {pending && !title ? (
+                // Title not known yet: placeholders sized like the real text.
+                <div
+                  className={
+                    dashboardHeader ? "relative z-10 max-w-3xl" : undefined
+                  }
+                >
+                  <h1 className="sr-only">Loading</h1>
+                  <Skeleton className="h-9 w-full max-w-sm rounded-xl sm:h-10" />
+                  {description === "" ? null : (
+                    <div className="mt-2 flex h-6 items-center">
+                      <Skeleton className="h-4 w-full max-w-xl" />
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div
+                  className={dashboardHeader ? "relative z-10 max-w-3xl" : ""}
+                >
+                  {eyebrow ? (
+                    <p className="mb-1.5 text-xs font-semibold uppercase tracking-[0.08em] text-primary">
+                      {eyebrow}
+                    </p>
+                  ) : null}
+                  <h1 className="text-balance text-[1.8rem] font-bold leading-tight tracking-[-0.04em] text-foreground sm:text-[2rem]">
+                    {title}
+                  </h1>
+                  {description ? (
+                    <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
+                      {description}
+                    </p>
+                  ) : null}
+                  {action ? (
+                    <div className="mt-4 flex flex-wrap gap-2">{action}</div>
+                  ) : null}
+                </div>
+              )}
             </div>
             {dashboardHeader ? <LearnerUtilities guest={guest} /> : null}
           </header>
 
           <div
-            className={`grid min-w-0 ${dashboardHeader ? "gap-[18px]" : "gap-6"}`}
+            className={`grid min-w-0 ${dashboardHeader ? "gap-[18px]" : "gap-6"} ${pending ? "pn-loading-enter" : "pn-stagger"}`}
           >
             {children}
           </div>
@@ -434,7 +462,7 @@ function Brand({
         <button
           type="button"
           onClick={onToggle}
-          className={`absolute grid h-11 w-11 place-items-center rounded-xl text-muted-foreground transition hover:bg-white/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${collapsed ? "-right-[22px] top-7 bg-white shadow-sm" : "right-1 top-7"}`}
+          className={`absolute grid h-11 w-11 place-items-center rounded-xl text-muted-foreground transition hover:bg-white/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${collapsed ? "-right-[22px] top-7 bg-surface shadow-sm" : "right-1 top-7"}`}
           aria-label={
             collapsed ? "Expand learner sidebar" : "Collapse learner sidebar"
           }
@@ -548,7 +576,7 @@ function NavigationGroup({
         aria-expanded={expanded && !collapsed}
         aria-controls={panelId}
         title={collapsed ? group.label : undefined}
-        className={`flex min-h-10 w-full items-center rounded-xl text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${collapsed ? "justify-center px-2" : "gap-3 px-4"} ${active ? "bg-primary-subtle/75 text-primary" : "text-[#344054] hover:bg-white/55 hover:text-foreground"}`}
+        className={`flex min-h-10 w-full items-center rounded-xl text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${collapsed ? "justify-center px-2" : "gap-3 px-4"} ${active ? "bg-primary-subtle/75 text-primary" : "text-foreground hover:bg-white/55 hover:text-foreground"}`}
       >
         <PrepNovaIcon
           name={group.icon}
@@ -639,8 +667,7 @@ function LearnerNavLink({
 
 function PlanCard({ collapsed = false }: { collapsed?: boolean }) {
   const { data, loading } = useLearnerContext();
-  if (loading)
-    return <div className="mx-4 mb-3 h-12 animate-pulse rounded-xl bg-muted" />;
+  if (loading) return <Skeleton className="mx-4 mb-3 h-12 rounded-xl" />;
   if (!data) return null;
 
   if (collapsed) {
@@ -715,39 +742,52 @@ function SidebarAccount({
     );
   }
   return (
-    <Link
-      href="/billing"
-      prefetch={false}
-      className={`mx-4 mb-8 flex min-h-[5.4rem] items-center rounded-2xl border border-border/70 bg-white/45 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${collapsed ? "justify-center px-2" : "gap-3 px-3"}`}
-      aria-label={collapsed ? "Open account and plan" : undefined}
-      title={collapsed ? "Account & Plan" : undefined}
+    <div
+      className={`mx-4 mb-8 flex gap-2 ${collapsed ? "flex-col items-center" : "items-stretch"}`}
     >
-      {loading || !data ? (
-        <span className="h-9 w-9 animate-pulse rounded-full bg-muted" />
-      ) : (
-        <Avatar
-          name={data.user.name}
-          image={data.user.image}
-          className="h-9 w-9"
-        />
-      )}
-      {!collapsed ? (
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-xs font-bold text-foreground">
-            {data?.user.name ?? "Account"}
+      <Link
+        href="/billing"
+        prefetch={false}
+        className={`flex min-h-[5.4rem] min-w-0 flex-1 items-center rounded-2xl border border-border/70 bg-surface/45 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${collapsed ? "w-full justify-center px-2" : "gap-3 px-3"}`}
+        aria-label={collapsed ? "Open account and plan" : undefined}
+        title={collapsed ? "Account & Plan" : undefined}
+      >
+        {loading || !data ? (
+          <Skeleton className="h-9 w-9 shrink-0 rounded-full" />
+        ) : (
+          <Avatar
+            name={data.user.name}
+            image={data.user.image}
+            className="h-9 w-9"
+          />
+        )}
+        {!collapsed ? (
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-xs font-bold text-foreground">
+              {data?.user.name ?? "Account"}
+            </span>
+            <span className="block truncate text-[10px] text-muted-foreground">
+              {data?.plan.name ? `${data.plan.name} plan` : "Account & Plan"}
+            </span>
           </span>
-          <span className="block truncate text-[10px] text-muted-foreground">
-            {data?.plan.name ? `${data.plan.name} plan` : "Account & Plan"}
-          </span>
-        </span>
-      ) : null}
-      {!collapsed ? (
-        <PrepNovaIcon
-          name="chevron-right"
-          className="h-4 w-4 text-muted-foreground"
-        />
-      ) : null}
-    </Link>
+        ) : null}
+        {!collapsed ? (
+          <PrepNovaIcon
+            name="chevron-right"
+            className="h-4 w-4 text-muted-foreground"
+          />
+        ) : null}
+      </Link>
+      <button
+        type="button"
+        onClick={() => void signOut({ callbackUrl: "/login" })}
+        aria-label="Sign out"
+        title="Sign out"
+        className={`grid shrink-0 place-items-center rounded-2xl border border-border/70 bg-surface/45 text-muted-foreground transition hover:border-destructive/30 hover:bg-destructive-subtle hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${collapsed ? "h-11 w-11" : "w-11"}`}
+      >
+        <PrepNovaIcon name="logout" className="h-4 w-4" />
+      </button>
+    </div>
   );
 }
 
@@ -828,25 +868,30 @@ function LearnerUtilities({ guest }: { guest: boolean }) {
         <span className="block text-[10px] font-medium text-muted-foreground">
           Exam Date
         </span>
-        <span className="block text-xs font-bold text-foreground">
-          {loading
-            ? "Loading..."
-            : error
-              ? "Unavailable"
-              : formatExamDate(data?.examDate ?? null)}
-        </span>
-        <span className="block text-[10px] text-muted-foreground">
-          {examValue}
-        </span>
+        {loading ? (
+          <>
+            <Skeleton className="my-1 h-3 w-20" />
+            <Skeleton className="h-2.5 w-14" />
+          </>
+        ) : (
+          <>
+            <span className="block text-xs font-bold text-foreground">
+              {error ? "Unavailable" : formatExamDate(data?.examDate ?? null)}
+            </span>
+            <span className="block text-[10px] text-muted-foreground">
+              {examValue}
+            </span>
+          </>
+        )}
       </UtilityLink>
       <UtilityLink href="/study-plan" icon="streak" tone="text-speaking-strong">
-        <span className="block text-xs font-bold text-foreground">
-          {loading
-            ? "Loading..."
-            : error
-              ? "Unavailable"
-              : `${data?.streak ?? 0} Day Streak`}
-        </span>
+        {loading ? (
+          <Skeleton className="my-1 h-3 w-24" />
+        ) : (
+          <span className="block text-xs font-bold text-foreground">
+            {error ? "Unavailable" : `${data?.streak ?? 0} Day Streak`}
+          </span>
+        )}
         <span className="block text-[10px] text-muted-foreground">
           Recorded study activity
         </span>
@@ -870,7 +915,7 @@ function UtilityLink({
     <Link
       href={href}
       prefetch={false}
-      className="flex min-h-16 min-w-40 items-center gap-3 rounded-xl border border-border/80 bg-white/90 px-4 py-2.5 transition hover:border-primary/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="flex min-h-16 min-w-40 items-center gap-3 rounded-xl border border-border/80 bg-surface/90 px-4 py-2.5 transition hover:border-primary/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <PrepNovaIcon name={Icon} className={`h-5 w-5 shrink-0 ${tone}`} />
       <span>{children}</span>

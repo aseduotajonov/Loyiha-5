@@ -1,8 +1,11 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { AdminReadingManager } from "@/components/reading/admin-reading-manager";
 import { getAdminReadingTests } from "@/lib/reading";
 import { requireRole } from "@/lib/rbac";
+
+export const metadata: Metadata = { title: "Admin · Reading" };
 
 export const dynamic = "force-dynamic";
 export default async function AdminReadingPage({

@@ -123,9 +123,9 @@ validatePublicEmail("SUPPORT_EMAIL", production);
 validateOperatorName("LEGAL_OPERATOR_NAME", production);
 validateIsoDate("LEGAL_POLICY_EFFECTIVE_DATE", production);
 
-if (!process.env.OPENAI_API_KEY) {
+if (!process.env.GROQ_API_KEY && !process.env.OPENAI_API_KEY) {
   warnings.push(
-    "OPENAI_API_KEY is missing; Writing and Speaking will use practice fallback mode.",
+    "No AI key (GROQ_API_KEY or OPENAI_API_KEY); Writing uses practice fallback mode and Ask AI is unavailable.",
   );
 }
 

@@ -174,7 +174,7 @@ export function CheckoutButton({
               className={`rounded-lg border px-2 py-2 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                 provider === item
                   ? contrastOnDark
-                    ? "border-white bg-white text-[#111827]"
+                    ? "border-white bg-surface text-foreground"
                     : "border-primary bg-primary-subtle text-primary"
                   : contrastOnDark
                     ? "border-white/30 text-white/80 hover:border-white/60"
@@ -222,7 +222,7 @@ export function CheckoutButton({
             maxLength={50}
             className={
               contrastOnDark
-                ? "border-white/40 bg-white text-[#111827] placeholder:text-[#667085] focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#111827]"
+                ? "border-white/40 bg-surface text-foreground placeholder:text-[#667085] focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#111827]"
                 : undefined
             }
             autoFocus
