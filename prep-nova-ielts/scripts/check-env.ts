@@ -66,7 +66,7 @@ const configuredPayments = paymentGroups.filter(([, names]) =>
 if (!configuredPayments.length) {
   report(
     "No payment provider is configured (Stripe, Payme or Click).",
-    production,
+    false,
   );
 }
 for (const [label, names] of configuredPayments)
